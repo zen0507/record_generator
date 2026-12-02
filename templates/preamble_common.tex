@@ -1,0 +1,30 @@
+% Shared preamble settings for Practical Record Book
+\usepackage[a4paper, top=@@TOP_MM@@mm, bottom=@@BOTTOM_MM@@mm, left=@@LEFT_MM@@mm, right=@@RIGHT_MM@@mm, footskip=@@FOOTSKIP_PT@@pt]{geometry}
+\usepackage{fontspec}
+\setmainfont{@@MAIN_FONT@@}
+\newfontfamily\codefont[Ligatures={NoRequired,NoCommon,NoContextual}]{@@MAIN_FONT@@}
+\setsansfont{@@FOOTER_FONT@@}
+\usepackage{graphicx}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{ragged2e}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+
+\lstset{
+  basicstyle=\fontsize{@@CODE_PT@@}{@@CODE_LEADING_PT@@}\selectfont\codefont,
+  columns=fullflexible,
+  keepspaces=true,
+  breaklines=true,
+  breakatwhitespace=true,
+  breakindent=0pt,
+  postbreak={},
+  tabsize=@@TAB_SIZE@@,
+  showstringspaces=false,
+  aboveskip=2pt,
+  belowskip=4pt,
+  escapeinside={((*@}{@*))},
+  literate={"}{{\char34}}1 {'}{{\char39}}1 {-}{{\char45}}1
+}

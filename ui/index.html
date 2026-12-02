@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Practical Record Generator</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --border: #dce1e8;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --danger: #dc2626;
+      --success: #15803d;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    header {
+      background: #111827;
+      color: #fff;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 600;
+    }
+
+    header p {
+      margin: 2px 0 0;
+      font-size: 0.82rem;
+      color: #9ca3af;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn:hover {
+      background: #f9fafb;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-success {
+      background: var(--success);
+      border-color: var(--success);
+      color: #fff;
+    }
+
+    .btn-success:hover {
+      background: #166534;
+    }
+
+    .btn-danger {
+      color: var(--danger);
+      border-color: #fecaca;
+      background: #fef2f2;
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 0.82rem;
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 20px;
+      max-width: 1400px;
+      margin: 20px auto;
+      padding: 0 20px 40px;
+    }
+
+    @media (max-width: 900px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 1.05rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .cycle-group {
+      margin-bottom: 14px;
+    }
+
+    .cycle-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 6px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .exp-item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      background: #fafafa;
+      cursor: pointer;
+    }
+
+    .exp-item.active {
+      border-color: var(--primary);
+      background: #eff6ff;
+    }
+
+    .exp-item-title {
+      font-weight: 600;
+      font-size: 0.9rem;
+      margin-bottom: 3px;
+    }
+
+    .exp-item-meta {
+      font-size: 0.78rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 110px 110px 1fr 150px;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    @media (max-width: 720px) {
+      .form-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    label {
+      display: block;
+      font-size: 0.83rem;
+      font-weight: 600;
+      margin-bottom: 5px;
+      color: #374151;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.92rem;
+    }
+
+    textarea.code-area {
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 0.86rem;
+      line-height: 1.45;
+      tab-size: 4;
+    }
+
+    .section-box {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 14px;
+      background: #fcfcfd;
+    }
+
+    .code-block-card {
+      border: 1px solid #e2e8f0;
+      background: #fff;
+      border-radius: 6px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+
+    .code-block-header {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .output-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .output-card {
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 8px;
+      background: #fff;
+    }
+
+    .output-card img {
+      width: 100%;
+      height: 130px;
+      object-fit: contain;
+      background: #f8fafc;
+      border-radius: 4px;
+      margin-bottom: 8px;
+    }
+
+    .status-banner {
+      margin: 14px 20px 0;
+      max-width: 1360px;
+      margin-left: auto;
+      margin-right: auto;
+      padding: 10px 14px;
+      border-radius: 8px;
+      display: none;
+      font-size: 0.9rem;
+    }
+
+    .status-banner.info {
+      display: block;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e3a8a;
+    }
+
+    .status-banner.success {
+      display: block;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      color: #166534;
+    }
+
+    .status-banner.error {
+      display: block;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+      white-space: pre-wrap;
+    }
+
+    .hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <div>
+      <h1>Practical Record Generator</h1>
+      <p>Add experiments (Aim, Program, Output screenshots) and generate your formatted A4 LaTeX PDF</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn" id="btnLoadSample" type="button">Load Sample Record</button>
+      <button class="btn btn-success" id="btnGenerate" type="button">Generate Final PDF</button>
+      <a class="btn btn-primary" id="btnOpenPdf" href="/api/download-pdf" target="_blank" style="display:none;">Open
+        Generated PDF</a>
+    </div>
+  </header>
+
+  <div id="statusBanner" class="status-banner"></div>
+
+  <div class="layout">
+    <!-- Left Sidebar: Experiments -->
+    <div class="card">
+      <h2>
+        <span>Experiments</span>
+        <button class="btn btn-sm btn-primary" id="btnNewExp" type="button">+ Add New</button>
+      </h2>
+      <div id="experimentList"></div>
+    </div>
+
+    <!-- Right Main Panel: Form -->
+    <div class="card">
+      <h2>
+        <span id="formHeading">Add New Experiment</span>
+        <button class="btn btn-sm btn-danger" id="btnDeleteCurrent" type="button" style="display:none;">Delete
+          Experiment</button>
+      </h2>
+
+      <form id="expForm">
+        <div class="form-grid">
+          <div>
+            <label for="cycleInput">Cycle</label>
+            <input type="number" id="cycleInput" min="1" value="1" required />
+          </div>
+          <div>
+            <label for="expNumInput">Exp. No</label>
+            <input type="number" id="expNumInput" min="1" value="1" required />
+          </div>
+          <div>
+            <label for="titleInput">Experiment Title</label>
+            <input type="text" id="titleInput" placeholder="e.g., STATIC WEBPAGE FOR COLLEGE" required />
+          </div>
+          <div>
+            <label for="dateInput">Date (Optional)</label>
+            <input type="text" id="dateInput" placeholder="DD/MM/YYYY" />
+          </div>
+        </div>
+
+        <div class="section-box">
+          <label for="aimInput">1. AIM</label>
+          <textarea id="aimInput" rows="5"
+            placeholder="Enter the aim of the experiment. Use '1. ...' or '- ...' on new lines for bulleted sub-items."
+            required></textarea>
+          <div class="hint">Supports plain paragraphs, numbered lists (1. ...), and nested bullets ( - ...).</div>
+        </div>
+
+        <div class="section-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <label style="margin:0;">2. PROGRAM (Source Code)</label>
+            <button class="btn btn-sm" id="btnAddCodeBlock" type="button">+ Add Another File</button>
+          </div>
+          <div id="codeBlocksContainer"></div>
+          <div class="hint">Indentation, symbols (&lt;, &gt;, $, %, &amp;, #), and long lines are preserved
+            automatically.</div>
+        </div>
+
+        <div class="section-box">
+          <div
+            style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:8px;">
+            <label style="margin:0;">3. OUTPUT Screenshots</label>
+            <input type="file" id="outputFilesInput" accept="image/*" multiple />
+          </div>
+          <div id="outputsContainer" class="output-grid"></div>
+          <div class="hint">Upload one or more screenshots. Images are automatically placed on the left-hand Output
+            page(s) without distortion.</div>
+        </div>
+
+        <div class="section-box">
+          <label for="resultInput">RESULT</label>
+          <input type="text" id="resultInput" value="{{ default_result }}" />
+        </div>
+
+        <div style="display:flex; gap:10px; justify-content:flex-end;">
+          <button class="btn" id="btnResetForm" type="button">Clear Form</button>
+          <button class="btn btn-primary" type="submit">Save Experiment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_RESULT = document.getElementById("resultInput").value;
+    let experiments = [];
+    let editIndex = null;
+    let codeBlocks = [{ filename: "", code: "" }];
+    let outputs = [];
+
+    const statusBanner = document.getElementById("statusBanner");
+    function showStatus(msg, type = "info") {
+      statusBanner.className = "status-banner " + type;
+      statusBanner.textContent = msg;
+      if (type !== "error") {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    }
+
+    function renderCodeBlocks() {
+      const container = document.getElementById("codeBlocksContainer");
+      container.innerHTML = "";
+      codeBlocks.forEach((blk, idx) => {
+        const card = document.createElement("div");
+        card.className = "code-block-card";
+
+        const hdr = document.createElement("div");
+        hdr.className = "code-block-header";
+
+        const fnInput = document.createElement("input");
+        fnInput.type = "text";
+        fnInput.placeholder = codeBlocks.length > 1 ? "Filename (e.g., main.php)" : "Optional filename (leave blank if single program)";
+        fnInput.value = blk.filename || "";
+        fnInput.oninput = (e) => { codeBlocks[idx].filename = e.target.value; };
+        hdr.appendChild(fnInput);
+
+        const loadBtn = document.createElement("input");
+        loadBtn.type = "file";
+        loadBtn.title = "Load code from file";
+        loadBtn.style.maxWidth = "210px";
+        loadBtn.onchange = async (e) => {
+          const f = e.target.files[0];
+          if (!f) return;
+          const txt = await f.text();
+          codeBlocks[idx].code = txt;
+          if (!codeBlocks[idx].filename && codeBlocks.length > 1) {
+            codeBlocks[idx].filename = f.name;
+          }
+          renderCodeBlocks();
+        };
+        hdr.appendChild(loadBtn);
+
+        if (codeBlocks.length > 1) {
+          const rmBtn = document.createElement("button");
+          rmBtn.type = "button";
+          rmBtn.className = "btn btn-sm btn-danger";
+          rmBtn.textContent = "Remove";
+          rmBtn.onclick = () => {
+            codeBlocks.splice(idx, 1);
+            renderCodeBlocks();
+          };
+          hdr.appendChild(rmBtn);
+        }
+
+        const ta = document.createElement("textarea");
+        ta.className = "code-area";
+        ta.rows = 10;
+        ta.placeholder = "Paste complete source code here...";
+        ta.value = blk.code || "";
+        ta.oninput = (e) => { codeBlocks[idx].code = e.target.value; };
+
+        card.appendChild(hdr);
+        card.appendChild(ta);
+        container.appendChild(card);
+      });
+    }
+
+    function renderOutputs() {
+      const container = document.getElementById("outputsContainer");
+      container.innerHTML = "";
+      outputs.forEach((out, idx) => {
+        const card = document.createElement("div");
+        card.className = "output-card";
+
+        const img = document.createElement("img");
+        img.src = "/api/image?path=" + encodeURIComponent(out.path);
+        card.appendChild(img);
+
+        const cap = document.createElement("input");
+        cap.type = "text";
+        cap.placeholder = "Optional caption (e.g., main.php)";
+        cap.value = out.caption || "";
+        cap.style.marginBottom = "6px";
+        cap.oninput = (e) => { outputs[idx].caption = e.target.value; };
+        card.appendChild(cap);
+
+        const pos = document.createElement("select");
+        pos.style.marginBottom = "6px";
+        pos.innerHTML = `<option value="above">Caption above image</option><option value="below">Caption below image</option>`;
+        pos.value = out.caption_position || "above";
+        pos.onchange = (e) => { outputs[idx].caption_position = e.target.value; };
+        card.appendChild(pos);
+
+        const actions = document.createElement("div");
+        actions.style.display = "flex";
+        actions.style.gap = "6px";
+        actions.style.justifyContent = "space-between";
+
+        if (idx > 0) {
+          const up = document.createElement("button");
+          up.type = "button";
+          up.className = "btn btn-sm";
+          up.textContent = "↑";
+          up.onclick = () => {
+            [outputs[idx - 1], outputs[idx]] = [outputs[idx], outputs[idx - 1]];
+            renderOutputs();
+          };
+          actions.appendChild(up);
+        }
+        const rm = document.createElement("button");
+        rm.type = "button";
+        rm.className = "btn btn-sm btn-danger";
+        rm.textContent = "Remove";
+        rm.onclick = () => {
+          outputs.splice(idx, 1);
+          renderOutputs();
+        };
+        actions.appendChild(rm);
+        card.appendChild(actions);
+        container.appendChild(card);
+      });
+    }
+
+    function renderExperimentList() {
+      const listEl = document.getElementById("experimentList");
+      listEl.innerHTML = "";
+      if (!experiments.length) {
+        listEl.innerHTML = `<p class="hint">No experiments added yet. Click <strong>+ Add New</strong> or <strong>Load Sample Record</strong>.</p>`;
+        return;
+      }
+
+      const grouped = new Map();
+      experiments.forEach((exp, idx) => {
+        if (!grouped.has(exp.cycle)) grouped.set(exp.cycle, []);
+        grouped.get(exp.cycle).push({ exp, idx });
+      });
+
+      for (const [cycle, entries] of grouped.entries()) {
+        const grp = document.createElement("div");
+        grp.className = "cycle-group";
+        grp.innerHTML = `<div class="cycle-label">Cycle ${cycle}</div>`;
+        entries.forEach(({ exp, idx }) => {
+          const item = document.createElement("div");
+          item.className = "exp-item" + (editIndex === idx ? " active" : "");
+          const filesCount = Array.isArray(exp.program) ? exp.program.length : (exp.program ? 1 : 0);
+          const outCount = (exp.outputs || []).length;
+          item.innerHTML = `
+            <div class="exp-item-title">Exp ${exp.experiment}: ${exp.title}</div>
+            <div class="exp-item-meta">
+              <span>${exp.date || "No date"}</span>
+              <span>${filesCount} file(s) • ${outCount} img(s)</span>
+            </div>
+          `;
+          item.onclick = () => loadIntoForm(idx);
+          grp.appendChild(item);
+        });
+        listEl.appendChild(grp);
+      }
+    }
+
+    function resetForm() {
+      editIndex = null;
+      document.getElementById("formHeading").textContent = "Add New Experiment";
+      document.getElementById("btnDeleteCurrent").style.display = "none";
+      const maxCycle = experiments.length ? Math.max(...experiments.map(e => e.cycle)) : 1;
+      const maxExp = experiments.length ? Math.max(...experiments.map(e => e.experiment)) + 1 : 1;
+      document.getElementById("cycleInput").value = maxCycle;
+      document.getElementById("expNumInput").value = maxExp;
+      document.getElementById("titleInput").value = "";
+      document.getElementById("dateInput").value = "";
+      document.getElementById("aimInput").value = "";
+      document.getElementById("resultInput").value = DEFAULT_RESULT;
+      codeBlocks = [{ filename: "", code: "" }];
+      outputs = [];
+      renderCodeBlocks();
+      renderOutputs();
+      renderExperimentList();
+    }
+
+    function loadIntoForm(idx) {
+      const exp = experiments[idx];
+      editIndex = idx;
+      document.getElementById("formHeading").textContent = `Editing Experiment ${exp.experiment}`;
+      document.getElementById("btnDeleteCurrent").style.display = "inline-flex";
+      document.getElementById("cycleInput").value = exp.cycle;
+      document.getElementById("expNumInput").value = exp.experiment;
+      document.getElementById("titleInput").value = exp.title || "";
+      document.getElementById("dateInput").value = exp.date || "";
+      document.getElementById("aimInput").value = exp.aim || "";
+      document.getElementById("resultInput").value = exp.result || DEFAULT_RESULT;
+
+      if (Array.isArray(exp.program)) {
+        codeBlocks = exp.program.map(b => ({ filename: b.filename || "", code: b.code || "" }));
+      } else {
+        codeBlocks = [{ filename: "", code: exp.program || "" }];
+      }
+      if (!codeBlocks.length) codeBlocks = [{ filename: "", code: "" }];
+
+      outputs = (exp.outputs || []).map(o => ({
+        path: o.path,
+        caption: o.caption || "",
+        caption_position: o.caption_position || "above",
+      }));
+      renderCodeBlocks();
+      renderOutputs();
+      renderExperimentList();
+    }
+
+    async function refreshExperiments() {
+      try {
+        const res = await fetch("/api/experiments");
+        const ct = res.headers.get("content-type") || "";
+        if (!res.ok || !ct.includes("application/json")) {
+          showStatus(
+            "Python backend is not running on this port. Do not open index.html with Live Server (port 5500). Instead, run 'python app.py' (or double-click start_ui.bat) and open http://127.0.0.1:5050",
+            "error"
+          );
+          return;
+        }
+        const data = await res.json();
+        experiments = data.experiments || [];
+        document.getElementById("btnOpenPdf").style.display = data.pdf_exists ? "inline-flex" : "none";
+        renderExperimentList();
+      } catch (err) {
+        showStatus("Cannot connect to Python backend. Run 'python app.py' and open http://127.0.0.1:5050", "error");
+      }
+    }
+
+    document.getElementById("btnAddCodeBlock").onclick = () => {
+      codeBlocks.push({ filename: "", code: "" });
+      renderCodeBlocks();
+    };
+
+    document.getElementById("outputFilesInput").onchange = async (e) => {
+      const files = e.target.files;
+      if (!files.length) return;
+      const fd = new FormData();
+      for (const f of files) fd.append("files", f);
+      showStatus("Uploading screenshot(s)...", "info");
+      const res = await fetch("/api/upload-image", { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok) {
+        showStatus(data.error || "Upload failed", "error");
+        return;
+      }
+      for (const item of data.uploaded) {
+        outputs.push({ path: item.path, caption: "", caption_position: "above" });
+      }
+      e.target.value = "";
+      renderOutputs();
+      showStatus(`Uploaded ${data.uploaded.length} screenshot(s).`, "success");
+    };
+
+    document.getElementById("expForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const payload = {
+        edit_index: editIndex,
+        experiment: {
+          cycle: parseInt(document.getElementById("cycleInput").value, 10) || 1,
+          experiment: parseInt(document.getElementById("expNumInput").value, 10) || 1,
+          title: document.getElementById("titleInput").value,
+          date: document.getElementById("dateInput").value,
+          aim: document.getElementById("aimInput").value,
+          program: codeBlocks,
+          outputs: outputs,
+          result: document.getElementById("resultInput").value,
+        },
+      };
+      const res = await fetch("/api/experiments", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showStatus(data.error || "Failed to save", "error");
+        return;
+      }
+      experiments = data.experiments;
+      showStatus("Experiment saved!", "success");
+      resetForm();
+    };
+
+    document.getElementById("btnDeleteCurrent").onclick = async () => {
+      if (editIndex === null) return;
+      const res = await fetch(`/api/experiments/${editIndex}`, { method: "DELETE" });
+      const data = await res.json();
+      if (res.ok) {
+        experiments = data.experiments;
+        showStatus("Experiment deleted.", "info");
+        resetForm();
+      }
+    };
+
+    document.getElementById("btnNewExp").onclick = resetForm;
+    document.getElementById("btnResetForm").onclick = resetForm;
+
+    document.getElementById("btnLoadSample").onclick = async () => {
+      const res = await fetch("/api/load-sample", { method: "POST" });
+      const data = await res.json();
+      if (res.ok) {
+        experiments = data.experiments;
+        resetForm();
+        showStatus("Sample experiments loaded.", "success");
+      } else {
+        showStatus(data.error || "Could not load sample data", "error");
+      }
+    };
+
+    document.getElementById("btnGenerate").onclick = async () => {
+      const btn = document.getElementById("btnGenerate");
+      btn.disabled = true;
+      btn.textContent = "Compiling LaTeX PDF...";
+      showStatus("Compiling LaTeX document (two-pass XeLaTeX). Please wait...", "info");
+      try {
+        const res = await fetch("/api/generate", { method: "POST" });
+        const data = await res.json();
+        if (!res.ok) {
+          showStatus(data.error || "PDF generation failed", "error");
+        } else {
+          document.getElementById("btnOpenPdf").style.display = "inline-flex";
+          showStatus(`Success! Generated ${data.page_count}-page PDF at: ${data.pdf_path}`, "success");
+        }
+      } catch (err) {
+        showStatus("Error: " + err.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Generate Final PDF";
+      }
+    };
+
+    refreshExperiments().then(resetForm);
+  </script>
+</body>
+
+</html>

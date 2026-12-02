@@ -1,0 +1,53 @@
+{
+  "paper": "a4paper",
+  "margins": {
+    "top_mm": 10.5,
+    "bottom_mm": 20.0,
+    "left_mm": 20.0,
+    "right_mm": 20.0,
+    "footskip_pt": 21.0
+  },
+  "border": {
+    "enabled": true,
+    "inset_pt": 24.0,
+    "thickness_pt": 0.5,
+    "color": "black"
+  },
+  "fonts": {
+    "main": "Times New Roman",
+    "footer": "Calibri"
+  },
+  "sizes": {
+    "cycle_title_pt": 36,
+    "exp_title_pt": 16,
+    "section_heading_pt": 14,
+    "sub_heading_pt": 12,
+    "meta_pt": 12,
+    "aim_pt": 12,
+    "aim_leading_pt": 16,
+    "code_pt": 12,
+    "code_leading_pt": 16,
+    "result_pt": 12,
+    "result_leading_pt": 16,
+    "page_num_pt": 8
+  },
+  "layout": {
+    "aim_indent_in": 0.5,
+    "result_indent_in": 0.5,
+    "tab_size": 4,
+    "uppercase_title": true,
+    "include_cycle_pages": true,
+    "output_top_space_mm": 20.0,
+    "output_cont_top_space_mm": 8.0,
+    "output_max_single_height_mm": 225.0,
+    "output_max_page_height_mm": 240.0,
+    "output_image_gap_mm": 8.0
+  },
+  "defaults": {
+    "result_text": "The program has been executed successfully and output is verified."
+  },
+  "latex": {
+    "engine": "xelatex",
+    "extra_args": ["--disable-installer", "-interaction=nonstopmode"]
+  }
+}
