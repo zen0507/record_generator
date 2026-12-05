@@ -14,6 +14,7 @@ from flask import Flask, jsonify, render_template, request, send_file
 from werkzeug.utils import secure_filename
 
 from src.config import load_config
+from src.latex_utils import normalize_source_code
 from src.layout_engine import generate_record_pdf
 from src.models import CodeBlock, Experiment, OutputItem, load_experiments, save_experiments_json
 
@@ -70,7 +71,7 @@ def api_save_experiment():
     # Normalize incoming single experiment via models
     norm_prog: list[dict[str, str]] = []
     for blk in exp_data.get("program", []):
-        code = blk.get("code", "")
+        code = normalize_source_code(blk.get("code", ""))
         if code.strip() or len(exp_data.get("program", [])) == 1:
             norm_prog.append({"filename": blk.get("filename", "").strip(), "code": code})
 
@@ -109,16 +110,28 @@ def api_upload_image():
     files = request.files.getlist("files")
     if not files:
         return jsonify({"error": "No files uploaded"}), 400
+    mime_ext = {
+        "image/png": ".png",
+        "image/jpeg": ".jpg",
+        "image/jpg": ".jpg",
+        "image/webp": ".webp",
+        "image/gif": ".gif",
+        "image/bmp": ".bmp",
+    }
     uploaded = []
     for f in files:
-        if not f.filename:
-            continue
-        safe = secure_filename(f.filename)
+        raw_name = (f.filename or "").strip()
+        if not raw_name:
+            ext = mime_ext.get((f.mimetype or "").lower(), ".png")
+            raw_name = f"pasted_image{ext}"
+        safe = secure_filename(raw_name) or "pasted_image.png"
         unique_name = f"{uuid.uuid4().hex[:8]}_{safe}"
         dest = UPLOADS_DIR / unique_name
         f.save(str(dest))
         rel_path = dest.relative_to(ROOT_DIR).as_posix()
-        uploaded.append({"path": rel_path, "original_name": f.filename})
+        uploaded.append({"path": rel_path, "original_name": raw_name})
+    if not uploaded:
+        return jsonify({"error": "No valid image files uploaded"}), 400
     return jsonify({"uploaded": uploaded})
 
 

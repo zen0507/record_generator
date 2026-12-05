@@ -312,6 +312,27 @@
       color: var(--muted);
       margin-top: 4px;
     }
+
+    .paste-zone {
+      border: 2px dashed #cbd5e1;
+      border-radius: 8px;
+      padding: 12px 14px;
+      background: #f8fafc;
+      text-align: center;
+      font-size: 0.86rem;
+      color: #475569;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+      outline: none;
+    }
+
+    .paste-zone:hover,
+    .paste-zone:focus,
+    .paste-zone.dragover {
+      border-color: var(--primary);
+      background: #eff6ff;
+      color: #1e3a8a;
+    }
   </style>
 </head>
 
@@ -370,11 +391,14 @@
         </div>
 
         <div class="section-box">
-          <label for="aimInput">1. AIM</label>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:8px;">
+            <label for="aimInput" style="margin:0;">1. AIM</label>
+            <button class="btn btn-sm" id="btnFormatAim" type="button">Auto-Format Bullets</button>
+          </div>
           <textarea id="aimInput" rows="5"
-            placeholder="Enter the aim of the experiment. Use '1. ...' or '- ...' on new lines for bulleted sub-items."
+            placeholder="Enter the aim of the experiment. Multi-line or multi-sentence aims auto-format into bullet points."
             required></textarea>
-          <div class="hint">Supports plain paragraphs, numbered lists (1. ...), and nested bullets ( - ...).</div>
+          <div class="hint">Auto-formats bullet points on paste/blur (or click <strong>Auto-Format Bullets</strong>). Supports numbered lists (1. ...) and nested bullets ( - ...).</div>
         </div>
 
         <div class="section-box">
@@ -391,11 +415,16 @@
           <div
             style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:8px;">
             <label style="margin:0;">3. OUTPUT Screenshots</label>
-            <input type="file" id="outputFilesInput" accept="image/*" multiple />
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <button class="btn btn-sm" id="btnPasteImage" type="button">Paste from Clipboard</button>
+              <input type="file" id="outputFilesInput" accept="image/*" multiple />
+            </div>
+          </div>
+          <div id="outputPasteZone" class="paste-zone" tabindex="0">
+            Click here and press <strong>Ctrl+V</strong> to paste a screenshot, drag &amp; drop images, or use <strong>Choose Files</strong> above.
           </div>
           <div id="outputsContainer" class="output-grid"></div>
-          <div class="hint">Upload one or more screenshots. Images are automatically placed on the left-hand Output
-            page(s) without distortion.</div>
+          <div class="hint">Upload via file picker or copy-paste (Ctrl+V). Images are automatically placed on the left-hand Output page(s) without distortion.</div>
         </div>
 
         <div class="section-box">
@@ -427,6 +456,116 @@
       }
     }
 
+    function normalizeSourceCode(code) {
+      if (!code) return "";
+      return code
+        .replace(/\r\n/g, "\n")
+        .replace(/\r/g, "\n")
+        .replace(/\u00a0/g, " ")
+        .replace(/\n(?:[ \t]*\n){2,}/g, "\n\n")
+        .replace(/^\n+|\n+$/g, "");
+    }
+
+    function capitalizeFirst(text) {
+      if (!text) return text;
+      return text.charAt(0).toUpperCase() + text.slice(1);
+    }
+
+    function autoFormatAim(raw, forceBulletSingle = false) {
+      if (!raw || !raw.trim()) return "";
+      let text = raw.replace(/\r\n/g, "\n").replace(/\r/g, "\n").replace(/\u00a0/g, " ").trim();
+      text = text.replace(/\n(?:[ \t]*\n){2,}/g, "\n\n");
+
+      const numRe = /^(\s*)(\d+|[a-zA-Z])[.)]\s+(.*)$/;
+      const bulletRe = /^(\s*)(?:[-*•●◦▪▫‣➢➣➤–—→+]|o\s)\s*(.*)$/;
+
+      const rawLines = text.split("\n");
+      let hasStructure = false;
+      let inNumberedList = false;
+      let nextNum = 1;
+      const normalizedLines = rawLines.map((line) => {
+        const trimmed = line.trim();
+        if (!trimmed) return "";
+        const nm = line.match(numRe);
+        if (nm) {
+          hasStructure = true;
+          const indent = nm[1].replace(/\t/g, "  ");
+          let marker = nm[2];
+          if (indent.length === 0) {
+            inNumberedList = true;
+            if (/^\d+$/.test(marker)) {
+              const parsed = parseInt(marker, 10);
+              if (parsed === 1 && nextNum > 1) {
+                marker = String(nextNum);
+              } else {
+                nextNum = parsed;
+              }
+              nextNum += 1;
+            }
+          }
+          return `${indent}${marker}. ${capitalizeFirst(nm[3].trim())}`;
+        }
+        const bm = line.match(bulletRe);
+        if (bm) {
+          hasStructure = true;
+          let indent = bm[1].replace(/\t/g, "  ");
+          if (!indent && inNumberedList) {
+            indent = "  ";
+          }
+          return `${indent}- ${capitalizeFirst(bm[2].trim())}`;
+        }
+        inNumberedList = false;
+        nextNum = 1;
+        return trimmed;
+      });
+
+      if (hasStructure) {
+        return normalizedLines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+      }
+
+      const nonEmpty = normalizedLines.filter((l) => l.length > 0);
+      if (nonEmpty.length > 1) {
+        const out = [];
+        const firstEndsColon = nonEmpty[0].endsWith(":");
+        nonEmpty.forEach((line, i) => {
+          if (i === 0 && firstEndsColon) {
+            out.push(capitalizeFirst(line));
+          } else {
+            out.push(`- ${capitalizeFirst(line)}`);
+          }
+        });
+        return out.join("\n");
+      }
+
+      // Single-line text: check for "Intro: item1; item2; ..." or multiple sentences
+      const single = nonEmpty[0] || "";
+      const colonIdx = single.indexOf(":");
+      if (colonIdx > 0 && colonIdx < single.length - 1) {
+        const intro = single.slice(0, colonIdx + 1).trim();
+        const rest = single.slice(colonIdx + 1).trim();
+        const sep = rest.includes(";") ? ";" : null;
+        if (sep) {
+          const items = rest.split(";").map((s) => s.trim()).filter(Boolean);
+          if (items.length >= 2) {
+            return [capitalizeFirst(intro), ...items.map((it) => `- ${capitalizeFirst(it)}`)].join("\n");
+          }
+        }
+      }
+
+      const sentences = single.split(/(?<=[.!?])\s+(?=[A-Z0-9])/).map((s) => s.trim()).filter(Boolean);
+      if (sentences.length >= 2) {
+        if (sentences[0].endsWith(":")) {
+          return [capitalizeFirst(sentences[0]), ...sentences.slice(1).map((s) => `- ${capitalizeFirst(s)}`)].join("\n");
+        }
+        return sentences.map((s) => `- ${capitalizeFirst(s)}`).join("\n");
+      }
+
+      if (forceBulletSingle && single) {
+        return `- ${capitalizeFirst(single)}`;
+      }
+      return capitalizeFirst(single);
+    }
+
     function renderCodeBlocks() {
       const container = document.getElementById("codeBlocksContainer");
       container.innerHTML = "";
@@ -452,7 +591,7 @@
           const f = e.target.files[0];
           if (!f) return;
           const txt = await f.text();
-          codeBlocks[idx].code = txt;
+          codeBlocks[idx].code = normalizeSourceCode(txt);
           if (!codeBlocks[idx].filename && codeBlocks.length > 1) {
             codeBlocks[idx].filename = f.name;
           }
@@ -478,6 +617,22 @@
         ta.placeholder = "Paste complete source code here...";
         ta.value = blk.code || "";
         ta.oninput = (e) => { codeBlocks[idx].code = e.target.value; };
+        ta.onpaste = () => {
+          setTimeout(() => {
+            const cleaned = normalizeSourceCode(ta.value);
+            if (cleaned !== ta.value) {
+              ta.value = cleaned;
+              codeBlocks[idx].code = cleaned;
+            }
+          }, 0);
+        };
+        ta.onblur = () => {
+          const cleaned = normalizeSourceCode(ta.value);
+          if (cleaned !== ta.value) {
+            ta.value = cleaned;
+            codeBlocks[idx].code = cleaned;
+          }
+        };
 
         card.appendChild(hdr);
         card.appendChild(ta);
@@ -651,11 +806,18 @@
       renderCodeBlocks();
     };
 
-    document.getElementById("outputFilesInput").onchange = async (e) => {
-      const files = e.target.files;
-      if (!files.length) return;
+    async function uploadOutputFiles(fileList) {
+      const files = Array.from(fileList || []).filter((f) => !f.type || f.type.startsWith("image/"));
+      if (!files.length) {
+        showStatus("No image files found to upload.", "error");
+        return;
+      }
       const fd = new FormData();
-      for (const f of files) fd.append("files", f);
+      files.forEach((f, i) => {
+        const ext = (f.type && f.type.split("/")[1]) ? f.type.split("/")[1].replace("jpeg", "jpg") : "png";
+        const name = f.name || `pasted_${Date.now()}_${i}.${ext}`;
+        fd.append("files", f, name);
+      });
       showStatus("Uploading screenshot(s)...", "info");
       const res = await fetch("/api/upload-image", { method: "POST", body: fd });
       const data = await res.json();
@@ -666,13 +828,116 @@
       for (const item of data.uploaded) {
         outputs.push({ path: item.path, caption: "", caption_position: "above" });
       }
-      e.target.value = "";
       renderOutputs();
       showStatus(`Uploaded ${data.uploaded.length} screenshot(s).`, "success");
+    }
+
+    function extractClipboardImages(clipboardData) {
+      if (!clipboardData) return [];
+      const imgs = [];
+      for (const item of Array.from(clipboardData.items || [])) {
+        if (item.kind === "file" && item.type.startsWith("image/")) {
+          const file = item.getAsFile();
+          if (file) imgs.push(file);
+        }
+      }
+      if (!imgs.length && clipboardData.files && clipboardData.files.length) {
+        for (const f of Array.from(clipboardData.files)) {
+          if (f.type.startsWith("image/")) imgs.push(f);
+        }
+      }
+      return imgs;
+    }
+
+    document.getElementById("outputFilesInput").onchange = async (e) => {
+      if (!e.target.files.length) return;
+      await uploadOutputFiles(e.target.files);
+      e.target.value = "";
     };
+
+    const outputPasteZone = document.getElementById("outputPasteZone");
+    outputPasteZone.addEventListener("paste", async (e) => {
+      const imgs = extractClipboardImages(e.clipboardData);
+      if (imgs.length) {
+        e.preventDefault();
+        await uploadOutputFiles(imgs);
+      }
+    });
+    outputPasteZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      outputPasteZone.classList.add("dragover");
+    });
+    outputPasteZone.addEventListener("dragleave", () => {
+      outputPasteZone.classList.remove("dragover");
+    });
+    outputPasteZone.addEventListener("drop", async (e) => {
+      e.preventDefault();
+      outputPasteZone.classList.remove("dragover");
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+        await uploadOutputFiles(e.dataTransfer.files);
+      }
+    });
+
+    document.getElementById("btnPasteImage").onclick = async () => {
+      if (!navigator.clipboard || !navigator.clipboard.read) {
+        outputPasteZone.focus();
+        showStatus("Click the paste box and press Ctrl+V to paste your screenshot.", "info");
+        return;
+      }
+      try {
+        const items = await navigator.clipboard.read();
+        const files = [];
+        for (const item of items) {
+          const imgType = item.types.find((t) => t.startsWith("image/"));
+          if (imgType) {
+            const blob = await item.getType(imgType);
+            const ext = imgType.split("/")[1].replace("jpeg", "jpg");
+            files.push(new File([blob], `clipboard_${Date.now()}.${ext}`, { type: imgType }));
+          }
+        }
+        if (files.length) {
+          await uploadOutputFiles(files);
+        } else {
+          showStatus("No image found in clipboard. Copy a screenshot first, then paste.", "error");
+        }
+      } catch (err) {
+        outputPasteZone.focus();
+        showStatus("Clipboard permission blocked — click the paste box and press Ctrl+V.", "info");
+      }
+    };
+
+    document.addEventListener("paste", async (e) => {
+      if (e.target === outputPasteZone || outputPasteZone.contains(e.target)) return;
+      const imgs = extractClipboardImages(e.clipboardData);
+      if (!imgs.length) return;
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : "";
+      const hasText = Boolean(e.clipboardData && e.clipboardData.getData("text/plain"));
+      if ((tag === "INPUT" || tag === "TEXTAREA") && hasText) return;
+      e.preventDefault();
+      await uploadOutputFiles(imgs);
+    });
+
+    const aimInputEl = document.getElementById("aimInput");
+    document.getElementById("btnFormatAim").onclick = () => {
+      aimInputEl.value = autoFormatAim(aimInputEl.value, true);
+    };
+    aimInputEl.addEventListener("paste", () => {
+      setTimeout(() => {
+        aimInputEl.value = autoFormatAim(aimInputEl.value, false);
+      }, 0);
+    });
+    aimInputEl.addEventListener("blur", () => {
+      aimInputEl.value = autoFormatAim(aimInputEl.value, false);
+    });
 
     document.getElementById("expForm").onsubmit = async (e) => {
       e.preventDefault();
+      aimInputEl.value = autoFormatAim(aimInputEl.value, false);
+      codeBlocks = codeBlocks.map((b) => ({
+        filename: b.filename || "",
+        code: normalizeSourceCode(b.code || ""),
+      }));
+      renderCodeBlocks();
       const payload = {
         edit_index: editIndex,
         experiment: {
@@ -680,7 +945,7 @@
           experiment: parseInt(document.getElementById("expNumInput").value, 10) || 1,
           title: document.getElementById("titleInput").value,
           date: document.getElementById("dateInput").value,
-          aim: document.getElementById("aimInput").value,
+          aim: aimInputEl.value,
           program: codeBlocks,
           outputs: outputs,
           result: document.getElementById("resultInput").value,

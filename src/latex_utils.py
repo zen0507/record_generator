@@ -24,7 +24,17 @@ _LATEX_ESCAPES = {
 
 _ESCAPE_RE = re.compile("|".join(re.escape(k) for k in _LATEX_ESCAPES))
 _NUM_ITEM_RE = re.compile(r"^(\s*)(\d+|[a-zA-Z])\.\s+(.*)$")
-_BULLET_ITEM_RE = re.compile(r"^(\s*)(?:[-*•]|o\s)\s*(.*)$")
+_BULLET_ITEM_RE = re.compile(r"^(\s*)(?:[-*•●◦▪▫‣➢➣➤–—]|o\s)\s*(.*)$")
+
+
+def normalize_source_code(code: str) -> str:
+    """Normalize line endings and collapse 2+ consecutive blank lines to at most 1."""
+    if not code:
+        return ""
+    normalized = code.replace("\r\n", "\n").replace("\r", "\n").replace("\u00a0", " ")
+    # Collapse 2 or more consecutive blank lines (including whitespace-only lines) into a single blank line
+    normalized = re.sub(r"\n(?:[ \t]*\n){2,}", "\n\n", normalized)
+    return normalized.strip("\n")
 
 
 def escape_latex_text(text: str) -> str:
@@ -46,6 +56,7 @@ def format_aim_latex(aim_text: str, indent_in: float, font_pt: float, leading_pt
     ]
 
     state_stack: list[str] = []  # "enum" or "item"
+    pending_blank = False
 
     def close_lists(target_depth: int = 0) -> None:
         while len(state_stack) > target_depth:
@@ -55,14 +66,14 @@ def format_aim_latex(aim_text: str, indent_in: float, font_pt: float, leading_pt
     for raw_line in lines:
         stripped = raw_line.strip()
         if not stripped:
-            close_lists(0)
-            out.append(r"\par\vspace{3pt}")
+            pending_blank = True
             continue
 
         num_match = _NUM_ITEM_RE.match(raw_line)
         bul_match = _BULLET_ITEM_RE.match(raw_line)
 
         if num_match:
+            pending_blank = False
             indent_len = len(num_match.group(1).replace("\t", "    "))
             marker = num_match.group(2)
             body = escape_latex_text(num_match.group(3).strip())
@@ -72,28 +83,35 @@ def format_aim_latex(aim_text: str, indent_in: float, font_pt: float, leading_pt
                     close_lists(0)
                     label_style = r"\alph*." if marker.isalpha() else r"\arabic*."
                     out.append(
-                        rf"\begin{{enumerate}}[label={label_style}, leftmargin=0.25in, itemsep=1pt, parsep=0pt, topsep=2pt]"
+                        rf"\begin{{enumerate}}[label={label_style}, leftmargin=0.25in, itemsep=3pt, parsep=0pt, topsep=4pt]"
                     )
+                    if marker.isdigit() and int(marker) > 1:
+                        out.append(rf"\setcounter{{enumi}}{{{int(marker) - 1}}}")
+                    elif marker.isalpha() and marker.lower() != "a":
+                        out.append(rf"\setcounter{{enumi}}{{{ord(marker.lower()) - ord('a')}}}")
                     state_stack.append("enum")
                 out.append(rf"\item {body}")
             else:
                 if not state_stack:
-                    out.append(r"\begin{enumerate}[leftmargin=0.25in, itemsep=1pt, parsep=0pt, topsep=2pt]")
+                    out.append(r"\begin{enumerate}[leftmargin=0.25in, itemsep=3pt, parsep=0pt, topsep=4pt]")
                     state_stack.append("enum")
                 if len(state_stack) < 2:
                     label_style = r"\alph*." if marker.isalpha() else r"\arabic*."
                     out.append(
-                        rf"\begin{{enumerate}}[label={label_style}, leftmargin=0.25in, itemsep=1pt, parsep=0pt, topsep=1pt]"
+                        rf"\begin{{enumerate}}[label={label_style}, leftmargin=0.28in, itemsep=2pt, parsep=0pt, topsep=2pt]"
                     )
                     state_stack.append("enum")
                 out.append(rf"\item {body}")
         elif bul_match:
+            pending_blank = False
             indent_len = len(bul_match.group(1).replace("\t", "    "))
             body = escape_latex_text(bul_match.group(2).strip())
-            if indent_len > 0 and state_stack:
+            # Nest bullets inside an active numbered list (even if unindented) so numbering never resets
+            if state_stack and (indent_len > 0 or state_stack[0] == "enum"):
                 if len(state_stack) < 2:
+                    bullet_label = r"$\circ$" if state_stack[0] == "item" else r"\textbullet"
                     out.append(
-                        r"\begin{itemize}[label=$\circ$, leftmargin=0.25in, itemsep=1pt, parsep=0pt, topsep=1pt]"
+                        rf"\begin{{itemize}}[label={bullet_label}, leftmargin=0.28in, itemsep=2pt, parsep=0pt, topsep=2pt]"
                     )
                     state_stack.append("item")
                 out.append(rf"\item {body}")
@@ -102,12 +120,17 @@ def format_aim_latex(aim_text: str, indent_in: float, font_pt: float, leading_pt
                 if not state_stack or state_stack[0] != "item":
                     close_lists(0)
                     out.append(
-                        r"\begin{itemize}[label=\textbullet, leftmargin=0.25in, itemsep=1pt, parsep=0pt, topsep=2pt]"
+                        r"\begin{itemize}[label=\textbullet, leftmargin=0.25in, itemsep=3pt, parsep=0pt, topsep=4pt]"
                     )
                     state_stack.append("item")
                 out.append(rf"\item {body}")
         else:
-            close_lists(0)
+            if pending_blank:
+                close_lists(0)
+                out.append(r"\par\vspace{4pt}")
+                pending_blank = False
+            else:
+                close_lists(0)
             out.append(rf"{escape_latex_text(stripped)}\par")
 
     close_lists(0)
@@ -120,7 +143,7 @@ def prepare_code_file(code: str, target_path: Path) -> tuple[Path, str, str]:
 
     Returns (target_path, escape_open, escape_close).
     """
-    normalized = code.replace("\r\n", "\n").replace("\r", "\n").replace("\u00a0", " ")
+    normalized = normalize_source_code(code)
 
     # Pick an escapeinside delimiter guaranteed not to appear in the user's code
     escape_open = "((*@"
