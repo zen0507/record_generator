@@ -937,7 +937,8 @@
 
     el.innerHTML = `
       <div class="sub-card">
-        <h3>Paper, Orientation &amp; Margins</h3>
+        <h3>Paper, Orientation &amp; Visual Margins</h3>
+        <p class="hint" style="margin-top:0; margin-bottom:10px;">Margins control the blank space between the edge of the paper and your content.</p>
         <div class="grid-3">
           <div>
             <label>Page Size</label>
@@ -955,13 +956,29 @@
               <option value="landscape" ${c.orientation === "landscape" ? "selected" : ""}>Landscape</option>
             </select>
           </div>
-          <div>
+          <div class="advanced-only">
             <label>Page Background (Hex)</label>
             <input type="text" id="desBgColor" value="${pd.background_color || ""}" placeholder="e.g. #FFFFFF (blank=white)" />
           </div>
-          <div><label>Top Margin (mm)</label><input type="number" step="0.5" id="desTop" value="${m.top_mm}" /></div>
-          <div><label>Bottom Margin (mm)</label><input type="number" step="0.5" id="desBot" value="${m.bottom_mm}" /></div>
-          <div><label>Left / Right Margin (mm)</label><input type="number" step="0.5" id="desLR" value="${m.left_mm}" /></div>
+        </div>
+        <div class="margin-diagram">
+          <div style="grid-area:top; text-align:center;">
+            <label style="margin:0 0 2px;">Top (mm)</label>
+            <input type="number" step="0.5" id="desTop" value="${m.top_mm}" style="width:76px; text-align:center;" />
+          </div>
+          <div style="grid-area:left; text-align:center;">
+            <label style="margin:0 0 2px;">Left (mm)</label>
+            <input type="number" step="0.5" id="desLR" value="${m.left_mm}" style="width:68px; text-align:center;" />
+          </div>
+          <div class="margin-box-center">Printable Content Area</div>
+          <div style="grid-area:right; text-align:center;">
+            <label style="margin:0 0 2px;">Right (mm)</label>
+            <input type="number" step="0.5" id="desRight" value="${m.right_mm}" style="width:68px; text-align:center;" />
+          </div>
+          <div style="grid-area:bottom; text-align:center;">
+            <label style="margin:0 0 2px;">Bottom (mm)</label>
+            <input type="number" step="0.5" id="desBot" value="${m.bottom_mm}" style="width:76px; text-align:center;" />
+          </div>
         </div>
       </div>
 
@@ -1056,7 +1073,8 @@
     bind("desBgColor", (v) => { pd.background_color = v; });
     bind("desTop", (v) => { m.top_mm = parseFloat(v) || 10; });
     bind("desBot", (v) => { m.bottom_mm = parseFloat(v) || 20; });
-    bind("desLR", (v) => { m.left_mm = parseFloat(v) || 20; m.right_mm = parseFloat(v) || 20; });
+    bind("desLR", (v) => { m.left_mm = parseFloat(v) || 20; });
+    bind("desRight", (v) => { m.right_mm = parseFloat(v) || 20; });
     bind("desBorderOn", (v) => { b.enabled = v; });
     bind("desBorderStyle", (v) => { b.style = v; });
     bind("desBorderPos", (v) => { b.position = v; });

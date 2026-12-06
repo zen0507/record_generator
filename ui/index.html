@@ -1,1627 +1,394 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="system">
 
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Practical Record Generator</title>
-  <style>
-    :root {
-      --bg: #f4f6f9;
-      --card: #ffffff;
-      --border: #dce1e8;
-      --text: #1f2937;
-      --muted: #6b7280;
-      --primary: #1d4ed8;
-      --primary-hover: #1e40af;
-      --danger: #dc2626;
-      --success: #15803d;
-    }
-
-    * {
-      box-sizing: border-box;
-    }
-
-    body {
-      margin: 0;
-      font-family: "Segoe UI", Tahoma, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-    }
-
-    header {
-      background: #111827;
-      color: #fff;
-      padding: 14px 24px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      flex-wrap: wrap;
-    }
-
-    header h1 {
-      margin: 0;
-      font-size: 1.2rem;
-      font-weight: 600;
-    }
-
-    header p {
-      margin: 2px 0 0;
-      font-size: 0.82rem;
-      color: #9ca3af;
-    }
-
-    .header-actions {
-      display: flex;
-      gap: 10px;
-      align-items: center;
-      flex-wrap: wrap;
-    }
-
-    .btn {
-      border: 1px solid var(--border);
-      background: #fff;
-      color: var(--text);
-      padding: 8px 14px;
-      border-radius: 6px;
-      font-size: 0.9rem;
-      font-weight: 500;
-      cursor: pointer;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .btn:hover {
-      background: #f9fafb;
-    }
-
-    .btn-primary {
-      background: var(--primary);
-      border-color: var(--primary);
-      color: #fff;
-    }
-
-    .btn-primary:hover {
-      background: var(--primary-hover);
-    }
-
-    .btn-success {
-      background: var(--success);
-      border-color: var(--success);
-      color: #fff;
-    }
-
-    .btn-success:hover {
-      background: #166534;
-    }
-
-    .btn-danger {
-      color: var(--danger);
-      border-color: #fecaca;
-      background: #fef2f2;
-    }
-
-    .btn-sm {
-      padding: 5px 10px;
-      font-size: 0.82rem;
-    }
-
-    .btn:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
-
-    .layout {
-      display: grid;
-      grid-template-columns: 340px 1fr;
-      gap: 20px;
-      max-width: 1400px;
-      margin: 20px auto;
-      padding: 0 20px 40px;
-    }
-
-    @media (max-width: 900px) {
-      .layout {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 18px;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
-    }
-
-    .card h2 {
-      margin: 0 0 14px;
-      font-size: 1.05rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .cycle-group {
-      margin-bottom: 14px;
-    }
-
-    .cycle-label {
-      font-size: 0.78rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--muted);
-      margin-bottom: 6px;
-      padding-bottom: 4px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .exp-item {
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px 12px;
-      margin-bottom: 8px;
-      background: #fafafa;
-      cursor: pointer;
-    }
-
-    .exp-item.active {
-      border-color: var(--primary);
-      background: #eff6ff;
-    }
-
-    .exp-item-title {
-      font-weight: 600;
-      font-size: 0.9rem;
-      margin-bottom: 3px;
-    }
-
-    .exp-item-meta {
-      font-size: 0.78rem;
-      color: var(--muted);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .form-grid {
-      display: grid;
-      grid-template-columns: 110px 110px 1fr 150px;
-      gap: 12px;
-      margin-bottom: 14px;
-    }
-
-    @media (max-width: 720px) {
-      .form-grid {
-        grid-template-columns: 1fr 1fr;
-      }
-    }
-
-    label {
-      display: block;
-      font-size: 0.83rem;
-      font-weight: 600;
-      margin-bottom: 5px;
-      color: #374151;
-    }
-
-    input[type="text"],
-    input[type="number"],
-    select,
-    textarea {
-      width: 100%;
-      padding: 8px 10px;
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      font-family: inherit;
-      font-size: 0.92rem;
-    }
-
-    textarea.code-area {
-      font-family: Consolas, "Courier New", monospace;
-      font-size: 0.86rem;
-      line-height: 1.45;
-      tab-size: 4;
-    }
-
-    .section-box {
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 12px;
-      margin-bottom: 14px;
-      background: #fcfcfd;
-    }
-
-    .code-block-card {
-      border: 1px solid #e2e8f0;
-      background: #fff;
-      border-radius: 6px;
-      padding: 10px;
-      margin-bottom: 10px;
-    }
-
-    .code-block-header {
-      display: flex;
-      gap: 10px;
-      align-items: center;
-      margin-bottom: 8px;
-    }
-
-    .output-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-      gap: 12px;
-      margin-top: 10px;
-    }
-
-    .output-card {
-      border: 1px solid #e2e8f0;
-      border-radius: 8px;
-      padding: 8px;
-      background: #fff;
-    }
-
-    .output-card img {
-      width: 100%;
-      height: 130px;
-      object-fit: contain;
-      background: #f8fafc;
-      border-radius: 4px;
-      margin-bottom: 8px;
-    }
-
-    .status-banner {
-      margin: 14px 20px 0;
-      max-width: 1360px;
-      margin-left: auto;
-      margin-right: auto;
-      padding: 10px 14px;
-      border-radius: 8px;
-      display: none;
-      font-size: 0.9rem;
-    }
-
-    .status-banner.info {
-      display: block;
-      background: #eff6ff;
-      border: 1px solid #bfdbfe;
-      color: #1e3a8a;
-    }
-
-    .status-banner.success {
-      display: block;
-      background: #f0fdf4;
-      border: 1px solid #bbf7d0;
-      color: #166534;
-    }
-
-    .status-banner.error {
-      display: block;
-      background: #fef2f2;
-      border: 1px solid #fecaca;
-      color: #991b1b;
-      white-space: pre-wrap;
-    }
-
-    .hint {
-      font-size: 0.78rem;
-      color: var(--muted);
-      margin-top: 4px;
-    }
-
-    .paste-zone {
-      border: 2px dashed #cbd5e1;
-      border-radius: 8px;
-      padding: 12px 14px;
-      background: #f8fafc;
-      text-align: center;
-      font-size: 0.86rem;
-      color: #475569;
-      cursor: pointer;
-      transition: border-color 0.15s, background 0.15s;
-      outline: none;
-    }
-
-    .paste-zone:hover,
-    .paste-zone:focus,
-    .paste-zone.dragover {
-      border-color: var(--primary);
-      background: #eff6ff;
-      color: #1e3a8a;
-    }
-
-    .nav-tabs {
-      display: flex;
-      gap: 6px;
-      background: #1f2937;
-      padding: 4px;
-      border-radius: 8px;
-    }
-
-    .nav-tab {
-      background: transparent;
-      border: none;
-      color: #9ca3af;
-      padding: 7px 14px;
-      border-radius: 6px;
-      cursor: pointer;
-      font-weight: 600;
-      font-size: 0.88rem;
-    }
-
-    .nav-tab.active {
-      background: #2563eb;
-      color: #fff;
-    }
-
-    .settings-layout {
-      display: grid;
-      grid-template-columns: 1fr 380px;
-      gap: 20px;
-      max-width: 1400px;
-      margin: 20px auto;
-      padding: 0 20px 40px;
-      align-items: start;
-    }
-
-    @media (max-width: 1050px) {
-      .settings-layout {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .cat-tabs {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 10px;
-      margin-bottom: 14px;
-    }
-
-    .cat-tab {
-      border: 1px solid var(--border);
-      background: #f8fafc;
-      padding: 6px 12px;
-      border-radius: 6px;
-      font-size: 0.84rem;
-      font-weight: 600;
-      cursor: pointer;
-      color: #374151;
-    }
-
-    .cat-tab.active {
-      background: var(--primary);
-      border-color: var(--primary);
-      color: #fff;
-    }
-
-    .cat-panel {
-      display: none;
-    }
-
-    .cat-panel.active {
-      display: block;
-    }
-
-    .sub-card {
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 14px;
-      margin-bottom: 14px;
-      background: #fcfcfd;
-    }
-
-    .sub-card h3 {
-      margin: 0 0 10px;
-      font-size: 0.95rem;
-      color: #111827;
-    }
-
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 12px;
-    }
-
-    .grid-3 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-      gap: 10px;
-    }
-
-    .settings-actions-row {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-bottom: 12px;
-    }
-
-    .preset-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 12px;
-    }
-
-    .preset-card {
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 12px;
-      background: #fff;
-    }
-
-    .preset-card.active {
-      border-color: var(--primary);
-      background: #eff6ff;
-    }
-
-    .preset-card-hdr {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .preset-card-btns {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    .badge {
-      font-size: 0.72rem;
-      padding: 2px 7px;
-      border-radius: 999px;
-      background: #e2e8f0;
-      color: #334155;
-      font-weight: 600;
-    }
-
-    .badge-blue {
-      background: #dbeafe;
-      color: #1e40af;
-    }
-
-    .section-item-card {
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      padding: 8px 10px;
-      margin-bottom: 8px;
-      background: #fff;
-      cursor: grab;
-    }
-
-    .section-item-top {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      flex-wrap: wrap;
-    }
-
-    .drag-handle {
-      cursor: grab;
-      color: #64748b;
-      font-weight: 700;
-      user-select: none;
-    }
-
-    .toggle-grid {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .toggle-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-weight: 500;
-      font-size: 0.88rem;
-      margin: 0;
-      cursor: pointer;
-    }
-
-    .toggle-row input[type="checkbox"] {
-      width: auto;
-    }
-
-    .radio-card {
-      display: flex;
-      gap: 10px;
-      align-items: flex-start;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px;
-      background: #fff;
-      cursor: pointer;
-    }
-
-    .radio-card.active {
-      border-color: var(--primary);
-      background: #eff6ff;
-    }
-
-    .radio-card input {
-      width: auto;
-      margin-top: 3px;
-    }
-
-    .plan-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.82rem;
-    }
-
-    .plan-table th,
-    .plan-table td {
-      border-bottom: 1px solid var(--border);
-      padding: 6px 8px;
-      text-align: left;
-    }
-
-    .pv-sticky {
-      position: sticky;
-      top: 16px;
-    }
-
-    .pv-stack {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-      align-items: center;
-    }
-
-    .pv-page {
-      width: 210px;
-      height: 297px;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
-      padding: 10px;
-      position: relative;
-      overflow: hidden;
-    }
-
-    .pv-stack.pv-landscape .pv-page {
-      width: 297px;
-      height: 210px;
-    }
-
-    .pv-inner {
-      width: 100%;
-      height: 100%;
-      padding: 8px;
-      position: relative;
-      box-sizing: border-box;
-    }
-
-    .pv-pagenum {
-      position: absolute;
-      font-size: 8px;
-      color: #334155;
-      font-family: Calibri, sans-serif;
-    }
-
-    .pv-bottom { bottom: 4px; }
-    .pv-top { top: 4px; }
-    .pv-left { left: 8px; }
-    .pv-center { left: 50%; transform: translateX(-50%); }
-    .pv-right { right: 8px; }
-    .pv-hdr { font-size: 7px; color: #64748b; text-align: center; margin-bottom: 4px; }
-    .pv-ftr { position: absolute; bottom: 4px; left: 8px; font-size: 7px; color: #64748b; }
-
-    .editor-toolbar {
-      display: flex;
-      gap: 5px;
-      flex-wrap: wrap;
-      align-items: center;
-      background: #f1f5f9;
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      padding: 6px 8px;
-      margin-bottom: 8px;
-    }
-
-    .find-replace-bar {
-      display: none;
-      gap: 6px;
-      align-items: center;
-      background: #fffbeb;
-      border: 1px solid #fde68a;
-      padding: 6px 8px;
-      border-radius: 6px;
-      margin-bottom: 8px;
-      flex-wrap: wrap;
-    }
-
-    .modal-backdrop {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.55);
-      z-index: 1000;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-
-    .modal-card {
-      background: #fff;
-      border-radius: 10px;
-      max-width: 780px;
-      width: 100%;
-      max-height: 88vh;
-      overflow-y: auto;
-      padding: 20px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
-    }
-
-    .ai-compare {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin: 10px 0;
-    }
-
-    .ai-box {
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 10px;
-      background: #f8fafc;
-      font-size: 0.85rem;
-      max-height: 280px;
-      overflow-y: auto;
-      white-space: pre-wrap;
-    }
-
-    .ai-blk {
-      margin-bottom: 6px;
-      padding-bottom: 4px;
-      border-bottom: 1px dashed #e2e8f0;
-    }
-  </style>
+  <title>Practical Record Studio</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css" />
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/xml/xml.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/css/css.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/htmlmixed/htmlmixed.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js" defer></script>
 </head>
 
-<body>
-  <header>
-    <div>
-      <h1>Practical Record Generator</h1>
-      <p>Add experiments and customize every heading, numbering, page layout, and design setting</p>
-    </div>
-    <div class="nav-tabs">
-      <button type="button" class="nav-tab active" id="navExpBtn">Experiments</button>
-      <button type="button" class="nav-tab" id="navSettingsBtn">Document Settings &amp; Presets</button>
-    </div>
-    <div class="header-actions">
-      <button class="btn" id="btnLoadSample" type="button">Load Sample Record</button>
-      <button class="btn btn-success" id="btnGenerate" type="button">Generate Final PDF</button>
-      <a class="btn btn-primary" id="btnOpenPdf" href="/api/download-pdf" target="_blank" style="display:none;">Open
-        Generated PDF</a>
-    </div>
-  </header>
-
-  <div id="statusBanner" class="status-banner"></div>
-
-  <div id="experimentsView" class="layout">
-    <!-- Left Sidebar: Experiments -->
-    <div class="card">
-      <h2>
-        <span>Experiments</span>
-        <button class="btn btn-sm btn-primary" id="btnNewExp" type="button">+ Add New</button>
-      </h2>
-      <div id="experimentList"></div>
-    </div>
-
-    <!-- Right Main Panel: Form -->
-    <div class="card">
-      <h2>
-        <span id="formHeading">Add New Experiment</span>
-        <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button class="btn btn-sm" id="btnSaveDraft" type="button">Save Draft</button>
-          <button class="btn btn-sm" id="btnRestoreDraft" type="button">Restore Draft</button>
-          <button class="btn btn-sm" id="btnDuplicateCurrent" type="button" style="display:none;">Duplicate Exp</button>
-          <button class="btn btn-sm btn-danger" id="btnDeleteCurrent" type="button" style="display:none;">Delete
-            Experiment</button>
+<body class="beginner-mode">
+  <div class="app-shell">
+    <!-- Collapsible Sidebar -->
+    <aside class="sidebar" id="appSidebar">
+      <div class="sb-brand">
+        <div class="sb-brand-left">
+          <div class="sb-logo"><i data-lucide="book-open" style="width:17px;height:17px;"></i></div>
+          <span class="sb-brand-text">Record Studio</span>
         </div>
-      </h2>
+        <button type="button" class="btn btn-icon btn-sm" id="btnToggleSidebar" title="Collapse sidebar">
+          <i data-lucide="panel-left-close" style="width:15px;height:15px;"></i>
+        </button>
+      </div>
 
-      <form id="expForm">
-        <div class="form-grid">
-          <div>
-            <label for="cycleInput">Cycle</label>
-            <input type="number" id="cycleInput" min="1" value="1" required />
+      <nav class="sb-nav">
+        <button type="button" class="sb-item active" data-view="dashboard">
+          <i data-lucide="layout-dashboard" style="width:17px;height:17px;"></i>
+          <span class="sb-label">Dashboard</span>
+        </button>
+        <button type="button" class="sb-item" data-view="editor">
+          <i data-lucide="file-edit" style="width:17px;height:17px;"></i>
+          <span class="sb-label">Program Editor</span>
+        </button>
+        <button type="button" class="sb-item" data-view="studio">
+          <i data-lucide="sliders" style="width:17px;height:17px;"></i>
+          <span class="sb-label">Customization Studio</span>
+        </button>
+        <button type="button" class="sb-item" data-view="preview">
+          <i data-lucide="eye" style="width:17px;height:17px;"></i>
+          <span class="sb-label">Live PDF Preview</span>
+        </button>
+      </nav>
+
+      <div class="sb-footer">
+        <label class="sb-footer-text" style="margin:0; font-size:0.74rem;">Appearance</label>
+        <select id="themeSelect" title="Theme mode">
+          <option value="system">System Default</option>
+          <option value="light">Light Mode</option>
+          <option value="dark">Dark Mode</option>
+        </select>
+        <button type="button" class="btn btn-sm" id="btnLoadSample" title="Load sample practical record">
+          <i data-lucide="sparkles" style="width:14px;height:14px;"></i>
+          <span class="sb-label">Load Sample</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="main-col">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="btn btn-icon btn-sm" id="btnMobileMenu" title="Menu">
+            <i data-lucide="menu" style="width:16px;height:16px;"></i>
+          </button>
+          <strong id="topbarTitle">Dashboard</strong>
+          <span id="saveStatusPill" class="save-pill saved">All changes saved</span>
+        </div>
+        <div class="topbar-right">
+          <div class="segmented" title="Switch between simplified Beginner Mode and full Advanced Mode">
+            <button type="button" id="btnModeBeginner" class="active">Beginner</button>
+            <button type="button" id="btnModeAdvanced">Advanced</button>
           </div>
-          <div>
-            <label for="expNumInput">Exp. No</label>
-            <input type="number" id="expNumInput" min="1" value="1" required />
+          <button class="btn btn-success btn-sm" id="btnGenerate" type="button" title="Ctrl+Enter">
+            <i data-lucide="file-check" style="width:15px;height:15px;"></i> Generate PDF
+          </button>
+          <a class="btn btn-primary btn-sm" id="btnOpenPdf" href="/api/download-pdf" target="_blank" style="display:none;">
+            <i data-lucide="download" style="width:15px;height:15px;"></i> Download PDF
+          </a>
+        </div>
+      </header>
+
+      <!-- Guided 8-Step Workflow Bar -->
+      <div class="workflow-bar" id="workflowBar">
+        <button type="button" class="wf-step active" data-wf="1" data-goto="dashboard"><span class="wf-num">1</span> Select Document</button>
+        <button type="button" class="wf-step" data-wf="2" data-goto="editor"><span class="wf-num">2</span> Organize Cycles</button>
+        <button type="button" class="wf-step" data-wf="3" data-goto="editor"><span class="wf-num">3</span> Add Programs</button>
+        <button type="button" class="wf-step" data-wf="4" data-goto="editor" data-focus="aimInput"><span class="wf-num">4</span> AIM &amp; Questions</button>
+        <button type="button" class="wf-step" data-wf="5" data-goto="editor" data-focus="codeBlocksContainer"><span class="wf-num">5</span> Code &amp; Outputs</button>
+        <button type="button" class="wf-step" data-wf="6" data-goto="studio"><span class="wf-num">6</span> Customize</button>
+        <button type="button" class="wf-step" data-wf="7" data-goto="preview"><span class="wf-num">7</span> Preview</button>
+        <button type="button" class="wf-step" data-wf="8" data-action="generate"><span class="wf-num">8</span> Generate PDF</button>
+      </div>
+
+      <!-- 1. DASHBOARD VIEW -->
+      <section id="view-dashboard" class="view-pane active">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Total Programs</div>
+            <div class="kpi-value" id="kpiPrograms">0</div>
           </div>
-          <div>
-            <label for="titleInput">Experiment Title</label>
-            <input type="text" id="titleInput" placeholder="e.g., STATIC WEBPAGE FOR COLLEGE" required />
+          <div class="kpi-card">
+            <div class="kpi-label">Lab Cycles</div>
+            <div class="kpi-value" id="kpiCycles">0</div>
           </div>
-          <div>
-            <label for="dateInput">Date (Optional)</label>
-            <input type="text" id="dateInput" placeholder="DD/MM/YYYY" />
+          <div class="kpi-card">
+            <div class="kpi-label">Output Screenshots</div>
+            <div class="kpi-value" id="kpiImages">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Compiled PDF</div>
+            <div class="kpi-value" id="kpiPdfPages" style="font-size:1.15rem; margin-top:8px;">Not generated</div>
           </div>
         </div>
 
-        <div class="section-box">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:8px;">
-            <label for="aimInput" style="margin:0;">1. AIM / Question Editor</label>
-            <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
-              <input type="file" id="extractFileInput" accept=".docx,.pdf,.png,.jpg,.jpeg,.webp,.bmp,.txt" style="display:none;" />
-              <button class="btn btn-sm" id="btnUploadExtract" type="button">Upload .docx / .pdf / Image</button>
-              <button class="btn btn-sm btn-primary" id="btnAnalyzeAim" type="button">AI Analyze &amp; Suggest</button>
-              <button class="btn btn-sm" id="btnFormatAim" type="button">Auto-Format Bullets</button>
-            </div>
+        <div class="dash-grid">
+          <div class="card">
+            <h2>
+              <span>Programs &amp; Cycles Overview</span>
+              <button type="button" class="btn btn-sm btn-primary" id="btnDashNewProgram">+ Add Program</button>
+            </h2>
+            <div id="dashRecentList"></div>
           </div>
-          <div class="editor-toolbar">
-            <button type="button" class="btn btn-sm" id="btnUndoAim" title="Undo">↩ Undo</button>
-            <button type="button" class="btn btn-sm" id="btnRedoAim" title="Redo">↪ Redo</button>
-            <button type="button" class="btn btn-sm" id="btnBoldAim"><strong>B</strong></button>
-            <button type="button" class="btn btn-sm" id="btnItalicAim"><em>I</em></button>
-            <button type="button" class="btn btn-sm" id="btnUnderAim"><u>U</u></button>
-            <button type="button" class="btn btn-sm" id="btnMathAim">$fx$</button>
-            <button type="button" class="btn btn-sm" id="btnToggleFindReplace">Find &amp; Replace</button>
-            <select id="aimFormatSelect" style="width:auto; margin-left:auto;" title="Question Formatting Option">
-              <option value="preserve_original">Preserve Original Format</option>
-              <option value="normal_paragraph">1. Normal Paragraph</option>
-              <option value="numbered">2. Numbered List (1, 2, 3)</option>
-              <option value="bulleted">3. Bulleted List</option>
-              <option value="alpha_sub">4. Alphabetical (a), (b), (c)</option>
-              <option value="roman_sub">5. Roman (i), (ii), (iii)</option>
-              <option value="separate_blocks">6. Separate Question Blocks</option>
-              <option value="nested_qa">7. Main + Nested Subquestions</option>
-              <option value="custom">9. Custom Content Blocks Mode</option>
-            </select>
-          </div>
-          <div id="findReplaceBar" class="find-replace-bar">
-            <input type="text" id="findInput" placeholder="Find..." style="max-width:180px;" />
-            <input type="text" id="replaceInput" placeholder="Replace with..." style="max-width:180px;" />
-            <button type="button" class="btn btn-sm btn-primary" id="btnDoReplace">Replace All</button>
-          </div>
-          <textarea id="aimInput" rows="5" spellcheck="true"
-            placeholder="Type, paste, or upload (.docx, .pdf, image) your AIM or question. Supports rich text (**bold**, *italic*, $math$), lists, tables, and nested subquestions."
-            ></textarea>
-          <div id="aimCustomBlocksWrap" style="display:none; margin-top:10px; border-top:1px dashed #cbd5e1; padding-top:10px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
-              <strong>Custom Content Blocks (Drag to Reorder)</strong>
-              <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                <select id="addAimBlockType" style="width:auto;">
-                  <option value="paragraph">Normal / Rich Text</option>
-                  <option value="heading">Subheading</option>
-                  <option value="numbered_list">Numbered List</option>
-                  <option value="bullet_list">Bullet List</option>
-                  <option value="question">Question + Subquestions</option>
-                  <option value="qa">Question &amp; Answer</option>
-                  <option value="table">Table</option>
-                  <option value="math">Math Formula</option>
-                  <option value="note">Note / Instruction Box</option>
-                  <option value="code">Inline Code Snippet</option>
-                  <option value="divider">Horizontal Divider</option>
-                </select>
-                <button type="button" class="btn btn-sm btn-primary" id="btnAddAimBlock">+ Add Block</button>
-                <button type="button" class="btn btn-sm" id="btnInsertReusable">Insert Reusable Block</button>
+          <div class="card">
+            <h2><span>Quick Shortcuts &amp; PDF Status</span></h2>
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              <button type="button" class="btn" id="btnDashOpenEditor"><i data-lucide="file-edit" style="width:15px;height:15px;"></i> Open Program Editor</button>
+              <button type="button" class="btn" id="btnDashOpenStudio"><i data-lucide="sliders" style="width:15px;height:15px;"></i> Customize Headings, Margins &amp; Presets</button>
+              <button type="button" class="btn" id="btnDashOpenPreview"><i data-lucide="eye" style="width:15px;height:15px;"></i> Inspect Live PDF Preview</button>
+              <div id="dashPdfMeta" class="sub-card" style="margin-top:6px;">
+                <div class="hint">No PDF generated yet. Add a program and click <strong>Generate PDF</strong>.</div>
               </div>
             </div>
-            <div id="aimBlocksContainer"></div>
           </div>
-          <div class="hint">Spellcheck enabled. Ordinary content stays separate from Source Code.</div>
         </div>
+      </section>
 
-        <div class="section-box">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-            <label style="margin:0;">2. PROGRAM (Source Code)</label>
-            <button class="btn btn-sm" id="btnAddCodeBlock" type="button">+ Add Another File</button>
+      <!-- 2. PROGRAM EDITOR VIEW -->
+      <section id="view-editor" class="view-pane">
+        <div class="editor-layout">
+          <!-- Left Program List -->
+          <div class="card">
+            <h2>
+              <span>Programs</span>
+              <button class="btn btn-sm btn-primary" id="btnNewExp" type="button">+ New</button>
+            </h2>
+            <input type="text" id="programSearchInput" placeholder="Search programs or cycles..." style="margin-bottom:10px;" />
+            <div id="experimentList"></div>
           </div>
-          <div id="codeBlocksContainer"></div>
-          <div class="hint">Indentation, symbols (&lt;, &gt;, $, %, &amp;, #), and long lines are preserved
-            automatically.</div>
-        </div>
 
-        <div class="section-box">
-          <div
-            style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:8px;">
-            <label style="margin:0;">3. OUTPUT Screenshots</label>
-            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-              <button class="btn btn-sm" id="btnPasteImage" type="button">Paste from Clipboard</button>
-              <input type="file" id="outputFilesInput" accept="image/*" multiple />
+          <!-- Main Editor -->
+          <div class="card">
+            <h2>
+              <span id="formHeading">Add New Program</span>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button class="btn btn-sm" id="btnSaveDraft" type="button">Save Draft</button>
+                <button class="btn btn-sm" id="btnRestoreDraft" type="button">Restore Draft</button>
+                <button class="btn btn-sm" id="btnDuplicateCurrent" type="button" style="display:none;">Duplicate</button>
+                <button class="btn btn-sm btn-danger" id="btnDeleteCurrent" type="button" style="display:none;">Delete</button>
+              </div>
+            </h2>
+
+            <!-- Contextual Bar -->
+            <div class="contextual-bar" id="contextualBar">
+              <span id="contextualHint">Tip: Click AIM, Source Code, or Outputs to see contextual formatting tools.</span>
+              <button type="button" class="btn btn-sm" id="btnQuickPreviewPdf">Preview in PDF</button>
+            </div>
+
+            <form id="expForm">
+              <div class="form-grid">
+                <div>
+                  <label for="cycleInput">Cycle</label>
+                  <input type="number" id="cycleInput" min="1" value="1" required />
+                </div>
+                <div>
+                  <label for="expNumInput">Program / Exp No.</label>
+                  <input type="number" id="expNumInput" min="1" value="1" required />
+                </div>
+                <div>
+                  <label for="titleInput">Experiment Title</label>
+                  <input type="text" id="titleInput" placeholder="e.g., STATIC WEBPAGE FOR COLLEGE" required />
+                </div>
+                <div>
+                  <label for="dateInput">Date (Optional)</label>
+                  <input type="text" id="dateInput" placeholder="DD/MM/YYYY" />
+                </div>
+              </div>
+
+              <!-- AIM / Question Editor -->
+              <div class="section-box" data-context="aim">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:8px;">
+                  <label for="aimInput" style="margin:0;">1. AIM &amp; Question Editor</label>
+                  <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                    <input type="file" id="extractFileInput" accept=".docx,.pdf,.png,.jpg,.jpeg,.webp,.bmp,.txt" style="display:none;" />
+                    <button class="btn btn-sm" id="btnUploadExtract" type="button">Upload .docx / .pdf / Image</button>
+                    <button class="btn btn-sm btn-primary" id="btnAnalyzeAim" type="button">AI Analyze &amp; Suggest</button>
+                    <button class="btn btn-sm" id="btnFormatAim" type="button">Auto-Format Bullets</button>
+                  </div>
+                </div>
+                <div class="editor-toolbar">
+                  <button type="button" class="btn btn-sm" id="btnUndoAim" title="Undo (Ctrl+Z)">↩ Undo</button>
+                  <button type="button" class="btn btn-sm" id="btnRedoAim" title="Redo (Ctrl+Y)">↪ Redo</button>
+                  <button type="button" class="btn btn-sm" id="btnBoldAim"><strong>B</strong></button>
+                  <button type="button" class="btn btn-sm" id="btnItalicAim"><em>I</em></button>
+                  <button type="button" class="btn btn-sm" id="btnUnderAim"><u>U</u></button>
+                  <button type="button" class="btn btn-sm" id="btnMathAim">$fx$</button>
+                  <button type="button" class="btn btn-sm" id="btnToggleFindReplace">Find &amp; Replace</button>
+                  <select id="aimFormatSelect" style="width:auto; margin-left:auto;" title="Question Formatting Option">
+                    <option value="preserve_original">Preserve Original Format</option>
+                    <option value="normal_paragraph">1. Normal Paragraph</option>
+                    <option value="numbered">2. Numbered List (1, 2, 3)</option>
+                    <option value="bulleted">3. Bulleted List</option>
+                    <option value="alpha_sub">4. Alphabetical (a), (b), (c)</option>
+                    <option value="roman_sub">5. Roman (i), (ii), (iii)</option>
+                    <option value="separate_blocks">6. Separate Question Blocks</option>
+                    <option value="nested_qa">7. Main + Nested Subquestions</option>
+                    <option value="custom">9. Custom Content Blocks Mode</option>
+                  </select>
+                </div>
+                <div id="findReplaceBar" class="find-replace-bar">
+                  <input type="text" id="findInput" placeholder="Find..." style="max-width:180px;" />
+                  <input type="text" id="replaceInput" placeholder="Replace with..." style="max-width:180px;" />
+                  <button type="button" class="btn btn-sm btn-primary" id="btnDoReplace">Replace All</button>
+                </div>
+                <textarea id="aimInput" rows="5" spellcheck="true"
+                  placeholder="Type, paste, or upload (.docx, .pdf, image) your AIM or question."></textarea>
+                <div id="aimCustomBlocksWrap" style="display:none; margin-top:10px; border-top:1px dashed var(--border-strong); padding-top:10px;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
+                    <strong>Custom Content Blocks (Drag to Reorder)</strong>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                      <select id="addAimBlockType" style="width:auto;">
+                        <option value="paragraph">Normal / Rich Text</option>
+                        <option value="heading">Subheading</option>
+                        <option value="numbered_list">Numbered List</option>
+                        <option value="bullet_list">Bullet List</option>
+                        <option value="question">Question + Subquestions</option>
+                        <option value="qa">Question &amp; Answer</option>
+                        <option value="table">Table</option>
+                        <option value="math">Math Formula</option>
+                        <option value="note">Note / Instruction Box</option>
+                        <option value="code">Inline Code Snippet</option>
+                        <option value="divider">Horizontal Divider</option>
+                      </select>
+                      <button type="button" class="btn btn-sm btn-primary" id="btnAddAimBlock">+ Add Block</button>
+                      <button type="button" class="btn btn-sm" id="btnInsertReusable">Insert Reusable</button>
+                    </div>
+                  </div>
+                  <div id="aimBlocksContainer"></div>
+                </div>
+              </div>
+
+              <!-- Separate Source Code Editor -->
+              <div class="section-box" data-context="code">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:8px;">
+                  <label style="margin:0;">2. SOURCE CODE (Dedicated Code Editor)</label>
+                  <button class="btn btn-sm" id="btnAddCodeBlock" type="button">+ Add Another File</button>
+                </div>
+                <div id="codeBlocksContainer"></div>
+                <div class="hint">Syntax highlighting, line numbers, auto-indentation, and single-blank-line cleanup enabled.</div>
+              </div>
+
+              <!-- Output Screenshots -->
+              <div class="section-box" data-context="outputs">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:8px;">
+                  <label style="margin:0;">3. OUTPUT Screenshots (Drag cards to reorder)</label>
+                  <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                    <button class="btn btn-sm" id="btnPasteImage" type="button">Paste from Clipboard</button>
+                    <input type="file" id="outputFilesInput" accept="image/*" multiple style="width:auto;" />
+                  </div>
+                </div>
+                <div id="outputPasteZone" class="paste-zone" tabindex="0">
+                  Click here and press <strong>Ctrl+V</strong> to paste a screenshot, drag &amp; drop images, or use <strong>Choose Files</strong> above.
+                </div>
+                <div id="uploadProgressMsg" class="hint" style="display:none; color:var(--accent); font-weight:600;"></div>
+                <div id="outputsContainer" class="output-grid"></div>
+              </div>
+
+              <div id="customSectionsContainer" style="display:none;"></div>
+
+              <div class="section-box" data-context="result">
+                <label for="resultInput">RESULT (Optional)</label>
+                <input type="text" id="resultInput" value="{{ default_result }}" />
+              </div>
+
+              <div id="manualLayoutBox" class="section-box advanced-only" style="display:none; background:var(--warning-soft);">
+                <label style="margin-bottom:8px;">Manual Page Management</label>
+                <div class="grid-2">
+                  <label class="toggle-row"><input type="checkbox" id="mlBreakAim" /> Page break before AIM</label>
+                  <label class="toggle-row"><input type="checkbox" id="mlBreakProg" /> Page break before PROGRAM</label>
+                  <label class="toggle-row"><input type="checkbox" id="mlBreakOut" /> Page break before OUTPUT</label>
+                  <label class="toggle-row"><input type="checkbox" id="mlBreakRes" /> Page break before RESULT</label>
+                  <label class="toggle-row"><input type="checkbox" id="mlBlankBefore" /> Insert blank page before</label>
+                  <label class="toggle-row"><input type="checkbox" id="mlBlankAfter" /> Insert blank page after</label>
+                </div>
+                <div style="margin-top:8px;">
+                  <label>Arrangement Override</label>
+                  <select id="mlArrOverride">
+                    <option value="">Use Global Setting</option>
+                    <option value="two_sided_spread">Two-sided Spread</option>
+                    <option value="separate_pages">Separate Pages</option>
+                    <option value="program_then_output">Program then Output</option>
+                    <option value="output_then_program">Output then Program</option>
+                    <option value="same_page_if_fits">Same Page if Fits</option>
+                  </select>
+                </div>
+              </div>
+
+              <div style="display:flex; gap:10px; justify-content:flex-end;">
+                <button class="btn" id="btnResetForm" type="button">Clear Form</button>
+                <button class="btn btn-primary" type="submit" title="Ctrl+S">Save Program</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. CUSTOMIZATION STUDIO VIEW -->
+      <section id="view-studio" class="view-pane">
+        <div class="settings-layout">
+          <div class="card">
+            <h2>
+              <span>Customization Studio</span>
+              <button type="button" class="btn btn-primary btn-sm" id="btnSaveSettings">Save Settings</button>
+            </h2>
+            <div class="cat-tabs">
+              <button type="button" class="cat-tab active" data-cat="presets">Presets</button>
+              <button type="button" class="cat-tab" data-cat="headings">Headings &amp; Sections</button>
+              <button type="button" class="cat-tab" data-cat="numbering">Program &amp; Cycle Dividers</button>
+              <button type="button" class="cat-tab" data-cat="page-numbering">Page Numbering</button>
+              <button type="button" class="cat-tab" data-cat="arrangement">Pagination &amp; Output Images</button>
+              <button type="button" class="cat-tab" data-cat="design">Page Layout, Spacing &amp; Typography</button>
+            </div>
+            <div id="tab-presets" class="cat-panel active"></div>
+            <div id="tab-headings" class="cat-panel"></div>
+            <div id="tab-numbering" class="cat-panel"></div>
+            <div id="tab-page-numbering" class="cat-panel"></div>
+            <div id="tab-arrangement" class="cat-panel"></div>
+            <div id="tab-design" class="cat-panel"></div>
+          </div>
+
+          <div class="card pv-sticky">
+            <h2><span>Live Layout Preview</span></h2>
+            <div id="liveDocPreview"></div>
+            <div class="hint" style="margin-top:10px; text-align:center;">Visual mockup updates immediately. Use <strong>Live PDF Preview</strong> for the compiled XeLaTeX PDF.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. LIVE PDF PREVIEW VIEW -->
+      <section id="view-preview" class="view-pane">
+        <div class="pdf-preview-shell" id="pdfPreviewShell">
+          <div class="pdf-thumbs" id="pdfThumbsList">
+            <div class="hint">No PDF pages yet.</div>
+          </div>
+          <div class="pdf-stage">
+            <div class="pdf-toolbar">
+              <div style="display:flex; gap:6px; align-items:center;">
+                <button type="button" class="btn btn-sm" id="btnPdfPrev">← Prev</button>
+                <span id="pdfPageIndicator" style="font-size:0.84rem; font-weight:600;">Page 0 / 0</span>
+                <button type="button" class="btn btn-sm" id="btnPdfNext">Next →</button>
+              </div>
+              <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                <button type="button" class="btn btn-sm" id="btnZoomOut">−</button>
+                <span id="pdfZoomLabel" style="font-size:0.82rem; min-width:44px; text-align:center;">100%</span>
+                <button type="button" class="btn btn-sm" id="btnZoomIn">+</button>
+                <button type="button" class="btn btn-sm" id="btnPdfFullscreen">Fullscreen</button>
+                <button type="button" class="btn btn-sm btn-primary" id="btnRegeneratePdf">Regenerate PDF</button>
+              </div>
+            </div>
+            <div id="pdfWarningsBar" style="display:none; padding:6px 14px; background:var(--warning-soft); color:var(--warning); font-size:0.8rem; border-bottom:1px solid var(--border);"></div>
+            <div class="pdf-canvas-wrap" id="pdfCanvasWrap">
+              <div class="hint" id="pdfEmptyMsg">Click <strong>Regenerate PDF</strong> to compile and preview your actual PDF pages.</div>
+              <img id="pdfPageImg" style="display:none; width:640px;" alt="PDF Page Preview" />
             </div>
           </div>
-          <div id="outputPasteZone" class="paste-zone" tabindex="0">
-            Click here and press <strong>Ctrl+V</strong> to paste a screenshot, drag &amp; drop images, or use <strong>Choose Files</strong> above.
-          </div>
-          <div id="outputsContainer" class="output-grid"></div>
-          <div class="hint">Upload via file picker or copy-paste (Ctrl+V). Images are automatically placed on the left-hand Output page(s) without distortion.</div>
         </div>
-
-        <div id="customSectionsContainer" style="display:none;"></div>
-
-        <div class="section-box">
-          <label for="resultInput">RESULT</label>
-          <input type="text" id="resultInput" value="{{ default_result }}" />
-        </div>
-
-        <div id="manualLayoutBox" class="section-box" style="display:none; background:#fffbeb; border-color:#fde68a;">
-          <label style="margin-bottom:8px;">Manual Page Management (Active in Manual Layout Mode)</label>
-          <div class="grid-2">
-            <label class="toggle-row"><input type="checkbox" id="mlBreakAim" /> Page break before AIM</label>
-            <label class="toggle-row"><input type="checkbox" id="mlBreakProg" /> Page break before PROGRAM</label>
-            <label class="toggle-row"><input type="checkbox" id="mlBreakOut" /> Page break before OUTPUT</label>
-            <label class="toggle-row"><input type="checkbox" id="mlBreakRes" /> Page break before RESULT</label>
-            <label class="toggle-row"><input type="checkbox" id="mlBlankBefore" /> Insert blank page before experiment</label>
-            <label class="toggle-row"><input type="checkbox" id="mlBlankAfter" /> Insert blank page after experiment</label>
-          </div>
-          <div style="margin-top:8px;">
-            <label>Arrangement Override for this Experiment</label>
-            <select id="mlArrOverride">
-              <option value="">Use Global Setting</option>
-              <option value="two_sided_spread">Two-sided Spread</option>
-              <option value="separate_pages">Separate Pages</option>
-              <option value="program_then_output">Program then Output</option>
-              <option value="output_then_program">Output then Program</option>
-              <option value="same_page_if_fits">Same Page if Fits</option>
-            </select>
-          </div>
-        </div>
-
-        <div style="display:flex; gap:10px; justify-content:flex-end;">
-          <button class="btn" id="btnResetForm" type="button">Clear Form</button>
-          <button class="btn btn-primary" type="submit">Save Experiment</button>
-        </div>
-      </form>
+      </section>
     </div>
   </div>
 
-  <!-- Settings & Presets View -->
-  <div id="settingsView" class="settings-layout" style="display:none;">
-    <div class="card">
-      <h2>
-        <span>Document Customization</span>
-        <button type="button" class="btn btn-primary" id="btnSaveSettings">Save Settings</button>
-      </h2>
-      <div class="cat-tabs">
-        <button type="button" class="cat-tab active" data-cat="presets">Presets &amp; Templates</button>
-        <button type="button" class="cat-tab" data-cat="headings">Headings &amp; Sections</button>
-        <button type="button" class="cat-tab" data-cat="numbering">Program &amp; Cycle Numbering</button>
-        <button type="button" class="cat-tab" data-cat="page-numbering">Page Numbering</button>
-        <button type="button" class="cat-tab" data-cat="arrangement">Layout &amp; Arrangement</button>
-        <button type="button" class="cat-tab" data-cat="design">Page Design &amp; Fonts</button>
-      </div>
-      <div id="tab-presets" class="cat-panel active"></div>
-      <div id="tab-headings" class="cat-panel"></div>
-      <div id="tab-numbering" class="cat-panel"></div>
-      <div id="tab-page-numbering" class="cat-panel"></div>
-      <div id="tab-arrangement" class="cat-panel"></div>
-      <div id="tab-design" class="cat-panel"></div>
-    </div>
+  <!-- Toast Container -->
+  <div id="toastStack" class="toast-stack"></div>
 
-    <div class="card pv-sticky">
-      <h2><span>Live Document Preview</span></h2>
-      <div id="liveDocPreview"></div>
-      <div class="hint" style="margin-top:10px; text-align:center;">Updates live as you customize headings, borders, fonts, and page numbering.</div>
-    </div>
-  </div>
-
-  <script>
-    const DEFAULT_RESULT = document.getElementById("resultInput").value;
-    let experiments = [];
-    let editIndex = null;
-    let codeBlocks = [{ filename: "", code: "" }];
-    let outputs = [];
-
-    const statusBanner = document.getElementById("statusBanner");
-    function showStatus(msg, type = "info") {
-      statusBanner.className = "status-banner " + type;
-      statusBanner.textContent = msg;
-      if (type !== "error") {
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      }
-    }
-
-    function normalizeSourceCode(code) {
-      if (!code) return "";
-      return code
-        .replace(/\r\n/g, "\n")
-        .replace(/\r/g, "\n")
-        .replace(/\u00a0/g, " ")
-        .replace(/\n(?:[ \t]*\n){2,}/g, "\n\n")
-        .replace(/^\n+|\n+$/g, "");
-    }
-
-    function capitalizeFirst(text) {
-      if (!text) return text;
-      return text.charAt(0).toUpperCase() + text.slice(1);
-    }
-
-    function autoFormatAim(raw, forceBulletSingle = false) {
-      if (!raw || !raw.trim()) return "";
-      let text = raw.replace(/\r\n/g, "\n").replace(/\r/g, "\n").replace(/\u00a0/g, " ").trim();
-      text = text.replace(/\n(?:[ \t]*\n){2,}/g, "\n\n");
-
-      const numRe = /^(\s*)(\d+|[a-zA-Z])[.)]\s+(.*)$/;
-      const bulletRe = /^(\s*)(?:[-*•●◦▪▫‣➢➣➤–—→+]|o\s)\s*(.*)$/;
-
-      const rawLines = text.split("\n");
-      let hasStructure = false;
-      let inNumberedList = false;
-      let nextNum = 1;
-      const normalizedLines = rawLines.map((line) => {
-        const trimmed = line.trim();
-        if (!trimmed) return "";
-        const nm = line.match(numRe);
-        if (nm) {
-          hasStructure = true;
-          const indent = nm[1].replace(/\t/g, "  ");
-          let marker = nm[2];
-          if (indent.length === 0) {
-            inNumberedList = true;
-            if (/^\d+$/.test(marker)) {
-              const parsed = parseInt(marker, 10);
-              if (parsed === 1 && nextNum > 1) {
-                marker = String(nextNum);
-              } else {
-                nextNum = parsed;
-              }
-              nextNum += 1;
-            }
-          }
-          return `${indent}${marker}. ${capitalizeFirst(nm[3].trim())}`;
-        }
-        const bm = line.match(bulletRe);
-        if (bm) {
-          hasStructure = true;
-          let indent = bm[1].replace(/\t/g, "  ");
-          if (!indent && inNumberedList) {
-            indent = "  ";
-          }
-          return `${indent}- ${capitalizeFirst(bm[2].trim())}`;
-        }
-        inNumberedList = false;
-        nextNum = 1;
-        return trimmed;
-      });
-
-      if (hasStructure) {
-        return normalizedLines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
-      }
-
-      const nonEmpty = normalizedLines.filter((l) => l.length > 0);
-      if (nonEmpty.length > 1) {
-        const out = [];
-        const firstEndsColon = nonEmpty[0].endsWith(":");
-        nonEmpty.forEach((line, i) => {
-          if (i === 0 && firstEndsColon) {
-            out.push(capitalizeFirst(line));
-          } else {
-            out.push(`- ${capitalizeFirst(line)}`);
-          }
-        });
-        return out.join("\n");
-      }
-
-      // Single-line text: check for "Intro: item1; item2; ..." or multiple sentences
-      const single = nonEmpty[0] || "";
-      const colonIdx = single.indexOf(":");
-      if (colonIdx > 0 && colonIdx < single.length - 1) {
-        const intro = single.slice(0, colonIdx + 1).trim();
-        const rest = single.slice(colonIdx + 1).trim();
-        const sep = rest.includes(";") ? ";" : null;
-        if (sep) {
-          const items = rest.split(";").map((s) => s.trim()).filter(Boolean);
-          if (items.length >= 2) {
-            return [capitalizeFirst(intro), ...items.map((it) => `- ${capitalizeFirst(it)}`)].join("\n");
-          }
-        }
-      }
-
-      const sentences = single.split(/(?<=[.!?])\s+(?=[A-Z0-9])/).map((s) => s.trim()).filter(Boolean);
-      if (sentences.length >= 2) {
-        if (sentences[0].endsWith(":")) {
-          return [capitalizeFirst(sentences[0]), ...sentences.slice(1).map((s) => `- ${capitalizeFirst(s)}`)].join("\n");
-        }
-        return sentences.map((s) => `- ${capitalizeFirst(s)}`).join("\n");
-      }
-
-      if (forceBulletSingle && single) {
-        return `- ${capitalizeFirst(single)}`;
-      }
-      return capitalizeFirst(single);
-    }
-
-    function renderCodeBlocks() {
-      const container = document.getElementById("codeBlocksContainer");
-      container.innerHTML = "";
-      codeBlocks.forEach((blk, idx) => {
-        const card = document.createElement("div");
-        card.className = "code-block-card";
-
-        const hdr = document.createElement("div");
-        hdr.className = "code-block-header";
-
-        const fnInput = document.createElement("input");
-        fnInput.type = "text";
-        fnInput.placeholder = codeBlocks.length > 1 ? "Filename (e.g., main.php)" : "Optional filename (leave blank if single program)";
-        fnInput.value = blk.filename || "";
-        fnInput.oninput = (e) => { codeBlocks[idx].filename = e.target.value; };
-        hdr.appendChild(fnInput);
-
-        const loadBtn = document.createElement("input");
-        loadBtn.type = "file";
-        loadBtn.title = "Load code from file";
-        loadBtn.style.maxWidth = "210px";
-        loadBtn.onchange = async (e) => {
-          const f = e.target.files[0];
-          if (!f) return;
-          const txt = await f.text();
-          codeBlocks[idx].code = normalizeSourceCode(txt);
-          if (!codeBlocks[idx].filename && codeBlocks.length > 1) {
-            codeBlocks[idx].filename = f.name;
-          }
-          renderCodeBlocks();
-        };
-        hdr.appendChild(loadBtn);
-
-        if (codeBlocks.length > 1) {
-          const rmBtn = document.createElement("button");
-          rmBtn.type = "button";
-          rmBtn.className = "btn btn-sm btn-danger";
-          rmBtn.textContent = "Remove";
-          rmBtn.onclick = () => {
-            codeBlocks.splice(idx, 1);
-            renderCodeBlocks();
-          };
-          hdr.appendChild(rmBtn);
-        }
-
-        const ta = document.createElement("textarea");
-        ta.className = "code-area";
-        ta.rows = 10;
-        ta.spellcheck = false;
-        ta.placeholder = "Paste complete source code here...";
-        ta.value = blk.code || "";
-        ta.oninput = (e) => { codeBlocks[idx].code = e.target.value; };
-        ta.onpaste = () => {
-          setTimeout(() => {
-            const cleaned = normalizeSourceCode(ta.value);
-            if (cleaned !== ta.value) {
-              ta.value = cleaned;
-              codeBlocks[idx].code = cleaned;
-            }
-          }, 0);
-        };
-        ta.onblur = () => {
-          const cleaned = normalizeSourceCode(ta.value);
-          if (cleaned !== ta.value) {
-            ta.value = cleaned;
-            codeBlocks[idx].code = cleaned;
-          }
-        };
-
-        card.appendChild(hdr);
-        card.appendChild(ta);
-        container.appendChild(card);
-      });
-    }
-
-    function renderOutputs() {
-      const container = document.getElementById("outputsContainer");
-      container.innerHTML = "";
-      outputs.forEach((out, idx) => {
-        const card = document.createElement("div");
-        card.className = "output-card";
-
-        const img = document.createElement("img");
-        img.src = "/api/image?path=" + encodeURIComponent(out.path);
-        card.appendChild(img);
-
-        const cap = document.createElement("input");
-        cap.type = "text";
-        cap.placeholder = "Optional caption (e.g., main.php)";
-        cap.value = out.caption || "";
-        cap.style.marginBottom = "6px";
-        cap.oninput = (e) => { outputs[idx].caption = e.target.value; };
-        card.appendChild(cap);
-
-        const pos = document.createElement("select");
-        pos.style.marginBottom = "6px";
-        pos.innerHTML = `<option value="above">Caption above image</option><option value="below">Caption below image</option>`;
-        pos.value = out.caption_position || "above";
-        pos.onchange = (e) => { outputs[idx].caption_position = e.target.value; };
-        card.appendChild(pos);
-
-        const actions = document.createElement("div");
-        actions.style.display = "flex";
-        actions.style.gap = "6px";
-        actions.style.justifyContent = "space-between";
-
-        if (idx > 0) {
-          const up = document.createElement("button");
-          up.type = "button";
-          up.className = "btn btn-sm";
-          up.textContent = "↑";
-          up.onclick = () => {
-            [outputs[idx - 1], outputs[idx]] = [outputs[idx], outputs[idx - 1]];
-            renderOutputs();
-          };
-          actions.appendChild(up);
-        }
-        const rm = document.createElement("button");
-        rm.type = "button";
-        rm.className = "btn btn-sm btn-danger";
-        rm.textContent = "Remove";
-        rm.onclick = () => {
-          outputs.splice(idx, 1);
-          renderOutputs();
-        };
-        actions.appendChild(rm);
-        card.appendChild(actions);
-        container.appendChild(card);
-      });
-    }
-
-    function renderExperimentList() {
-      const listEl = document.getElementById("experimentList");
-      listEl.innerHTML = "";
-      if (!experiments.length) {
-        listEl.innerHTML = `<p class="hint">No experiments added yet. Click <strong>+ Add New</strong> or <strong>Load Sample Record</strong>.</p>`;
-        return;
-      }
-
-      const grouped = new Map();
-      experiments.forEach((exp, idx) => {
-        if (!grouped.has(exp.cycle)) grouped.set(exp.cycle, []);
-        grouped.get(exp.cycle).push({ exp, idx });
-      });
-
-      for (const [cycle, entries] of grouped.entries()) {
-        const grp = document.createElement("div");
-        grp.className = "cycle-group";
-        grp.innerHTML = `<div class="cycle-label">Cycle ${cycle}</div>`;
-        entries.forEach(({ exp, idx }) => {
-          const item = document.createElement("div");
-          item.className = "exp-item" + (editIndex === idx ? " active" : "");
-          const filesCount = Array.isArray(exp.program) ? exp.program.length : (exp.program ? 1 : 0);
-          const outCount = (exp.outputs || []).length;
-          item.innerHTML = `
-            <div class="exp-item-title">Exp ${exp.experiment}: ${exp.title}</div>
-            <div class="exp-item-meta">
-              <span>${exp.date || "No date"}</span>
-              <span>${filesCount} file(s) • ${outCount} img(s)</span>
-            </div>
-          `;
-          item.onclick = () => loadIntoForm(idx);
-          grp.appendChild(item);
-        });
-        listEl.appendChild(grp);
-      }
-    }
-
-    function resetForm() {
-      editIndex = null;
-      document.getElementById("formHeading").textContent = "Add New Experiment";
-      document.getElementById("btnDeleteCurrent").style.display = "none";
-      document.getElementById("btnDuplicateCurrent").style.display = "none";
-      document.getElementById("aimFormatSelect").value = "preserve_original";
-      document.getElementById("aimCustomBlocksWrap").style.display = "none";
-      if (window.ContentEditor) window.ContentEditor.aimBlocks = [];
-      const maxCycle = experiments.length ? Math.max(...experiments.map(e => e.cycle)) : 1;
-      const maxExp = experiments.length ? Math.max(...experiments.map(e => e.experiment)) + 1 : 1;
-      document.getElementById("cycleInput").value = maxCycle;
-      document.getElementById("expNumInput").value = maxExp;
-      document.getElementById("titleInput").value = "";
-      document.getElementById("dateInput").value = "";
-      document.getElementById("aimInput").value = "";
-      document.getElementById("resultInput").value = DEFAULT_RESULT;
-      codeBlocks = [{ filename: "", code: "" }];
-      outputs = [];
-      window.currentCustomSections = {};
-      document.getElementById("mlBreakAim").checked = false;
-      document.getElementById("mlBreakProg").checked = false;
-      document.getElementById("mlBreakOut").checked = false;
-      document.getElementById("mlBreakRes").checked = false;
-      document.getElementById("mlBlankBefore").checked = false;
-      document.getElementById("mlBlankAfter").checked = false;
-      document.getElementById("mlArrOverride").value = "";
-      if (window.RecordSettings) window.RecordSettings.syncExperimentFormExtras();
-      renderCodeBlocks();
-      renderOutputs();
-      renderExperimentList();
-    }
-
-    function loadIntoForm(idx) {
-      const exp = experiments[idx];
-      editIndex = idx;
-      document.getElementById("formHeading").textContent = `Editing Experiment ${exp.experiment}`;
-      document.getElementById("btnDeleteCurrent").style.display = "inline-flex";
-      document.getElementById("btnDuplicateCurrent").style.display = "inline-flex";
-      populateFormFromObject(exp);
-      renderExperimentList();
-      return;
-    }
-
-    function _unusedOldLoad(exp) {
-      document.getElementById("cycleInput").value = exp.cycle;
-      document.getElementById("expNumInput").value = exp.experiment;
-      document.getElementById("titleInput").value = exp.title || "";
-      document.getElementById("dateInput").value = exp.date || "";
-      document.getElementById("aimInput").value = exp.aim || "";
-      document.getElementById("resultInput").value = exp.result || DEFAULT_RESULT;
-
-      if (Array.isArray(exp.program)) {
-        codeBlocks = exp.program.map(b => ({ filename: b.filename || "", code: b.code || "" }));
-      } else {
-        codeBlocks = [{ filename: "", code: exp.program || "" }];
-      }
-      if (!codeBlocks.length) codeBlocks = [{ filename: "", code: "" }];
-
-      outputs = (exp.outputs || []).map(o => ({
-        path: o.path,
-        caption: o.caption || "",
-        caption_position: o.caption_position || "above",
-      }));
-      window.currentCustomSections = Object.assign({}, exp.custom_sections || {});
-      const ml = exp.manual_layout || {};
-      document.getElementById("mlBreakAim").checked = !!ml.page_break_before_aim;
-      document.getElementById("mlBreakProg").checked = !!ml.page_break_before_program;
-      document.getElementById("mlBreakOut").checked = !!ml.page_break_before_output;
-      document.getElementById("mlBreakRes").checked = !!ml.page_break_before_result;
-      document.getElementById("mlBlankBefore").checked = !!ml.insert_blank_page_before;
-      document.getElementById("mlBlankAfter").checked = !!ml.insert_blank_page_after;
-      document.getElementById("mlArrOverride").value = ml.arrangement_override || "";
-      if (window.RecordSettings) window.RecordSettings.syncExperimentFormExtras();
-      renderCodeBlocks();
-      renderOutputs();
-      renderExperimentList();
-    }
-
-    async function refreshExperiments() {
-      try {
-        const res = await fetch("/api/experiments");
-        const ct = res.headers.get("content-type") || "";
-        if (!res.ok || !ct.includes("application/json")) {
-          showStatus(
-            "Python backend is not running on this port. Do not open index.html with Live Server (port 5500). Instead, run 'python app.py' (or double-click start_ui.bat) and open http://127.0.0.1:5050",
-            "error"
-          );
-          return;
-        }
-        const data = await res.json();
-        experiments = data.experiments || [];
-        document.getElementById("btnOpenPdf").style.display = data.pdf_exists ? "inline-flex" : "none";
-        renderExperimentList();
-      } catch (err) {
-        showStatus("Cannot connect to Python backend. Run 'python app.py' and open http://127.0.0.1:5050", "error");
-      }
-    }
-
-    document.getElementById("btnAddCodeBlock").onclick = () => {
-      codeBlocks.push({ filename: "", code: "" });
-      renderCodeBlocks();
-    };
-
-    async function uploadOutputFiles(fileList) {
-      const files = Array.from(fileList || []).filter((f) => !f.type || f.type.startsWith("image/"));
-      if (!files.length) {
-        showStatus("No image files found to upload.", "error");
-        return;
-      }
-      const fd = new FormData();
-      files.forEach((f, i) => {
-        const ext = (f.type && f.type.split("/")[1]) ? f.type.split("/")[1].replace("jpeg", "jpg") : "png";
-        const name = f.name || `pasted_${Date.now()}_${i}.${ext}`;
-        fd.append("files", f, name);
-      });
-      showStatus("Uploading screenshot(s)...", "info");
-      const res = await fetch("/api/upload-image", { method: "POST", body: fd });
-      const data = await res.json();
-      if (!res.ok) {
-        showStatus(data.error || "Upload failed", "error");
-        return;
-      }
-      for (const item of data.uploaded) {
-        outputs.push({ path: item.path, caption: "", caption_position: "above" });
-      }
-      renderOutputs();
-      showStatus(`Uploaded ${data.uploaded.length} screenshot(s).`, "success");
-    }
-
-    function extractClipboardImages(clipboardData) {
-      if (!clipboardData) return [];
-      const imgs = [];
-      for (const item of Array.from(clipboardData.items || [])) {
-        if (item.kind === "file" && item.type.startsWith("image/")) {
-          const file = item.getAsFile();
-          if (file) imgs.push(file);
-        }
-      }
-      if (!imgs.length && clipboardData.files && clipboardData.files.length) {
-        for (const f of Array.from(clipboardData.files)) {
-          if (f.type.startsWith("image/")) imgs.push(f);
-        }
-      }
-      return imgs;
-    }
-
-    document.getElementById("outputFilesInput").onchange = async (e) => {
-      if (!e.target.files.length) return;
-      await uploadOutputFiles(e.target.files);
-      e.target.value = "";
-    };
-
-    const outputPasteZone = document.getElementById("outputPasteZone");
-    outputPasteZone.addEventListener("paste", async (e) => {
-      const imgs = extractClipboardImages(e.clipboardData);
-      if (imgs.length) {
-        e.preventDefault();
-        await uploadOutputFiles(imgs);
-      }
-    });
-    outputPasteZone.addEventListener("dragover", (e) => {
-      e.preventDefault();
-      outputPasteZone.classList.add("dragover");
-    });
-    outputPasteZone.addEventListener("dragleave", () => {
-      outputPasteZone.classList.remove("dragover");
-    });
-    outputPasteZone.addEventListener("drop", async (e) => {
-      e.preventDefault();
-      outputPasteZone.classList.remove("dragover");
-      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
-        await uploadOutputFiles(e.dataTransfer.files);
-      }
-    });
-
-    document.getElementById("btnPasteImage").onclick = async () => {
-      if (!navigator.clipboard || !navigator.clipboard.read) {
-        outputPasteZone.focus();
-        showStatus("Click the paste box and press Ctrl+V to paste your screenshot.", "info");
-        return;
-      }
-      try {
-        const items = await navigator.clipboard.read();
-        const files = [];
-        for (const item of items) {
-          const imgType = item.types.find((t) => t.startsWith("image/"));
-          if (imgType) {
-            const blob = await item.getType(imgType);
-            const ext = imgType.split("/")[1].replace("jpeg", "jpg");
-            files.push(new File([blob], `clipboard_${Date.now()}.${ext}`, { type: imgType }));
-          }
-        }
-        if (files.length) {
-          await uploadOutputFiles(files);
-        } else {
-          showStatus("No image found in clipboard. Copy a screenshot first, then paste.", "error");
-        }
-      } catch (err) {
-        outputPasteZone.focus();
-        showStatus("Clipboard permission blocked — click the paste box and press Ctrl+V.", "info");
-      }
-    };
-
-    document.addEventListener("paste", async (e) => {
-      if (e.target === outputPasteZone || outputPasteZone.contains(e.target)) return;
-      const imgs = extractClipboardImages(e.clipboardData);
-      if (!imgs.length) return;
-      const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : "";
-      const hasText = Boolean(e.clipboardData && e.clipboardData.getData("text/plain"));
-      if ((tag === "INPUT" || tag === "TEXTAREA") && hasText) return;
-      e.preventDefault();
-      await uploadOutputFiles(imgs);
-    });
-
-    const aimInputEl = document.getElementById("aimInput");
-    document.getElementById("btnFormatAim").onclick = () => {
-      aimInputEl.value = autoFormatAim(aimInputEl.value, true);
-    };
-    aimInputEl.addEventListener("paste", () => {
-      setTimeout(() => {
-        aimInputEl.value = autoFormatAim(aimInputEl.value, false);
-      }, 0);
-    });
-    aimInputEl.addEventListener("blur", () => {
-      aimInputEl.value = autoFormatAim(aimInputEl.value, false);
-    });
-
-    document.getElementById("expForm").onsubmit = async (e) => {
-      e.preventDefault();
-      aimInputEl.value = autoFormatAim(aimInputEl.value, false);
-      codeBlocks = codeBlocks.map((b) => ({
-        filename: b.filename || "",
-        code: normalizeSourceCode(b.code || ""),
-      }));
-      renderCodeBlocks();
-      const payload = {
-        edit_index: editIndex,
-        experiment: collectCurrentExperimentPayload(),
-      };
-      const res = await fetch("/api/experiments", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        showStatus(data.error || "Failed to save", "error");
-        return;
-      }
-      experiments = data.experiments;
-      showStatus("Experiment saved!", "success");
-      resetForm();
-    };
-
-    document.getElementById("btnDeleteCurrent").onclick = async () => {
-      if (editIndex === null) return;
-      const res = await fetch(`/api/experiments/${editIndex}`, { method: "DELETE" });
-      const data = await res.json();
-      if (res.ok) {
-        experiments = data.experiments;
-        showStatus("Experiment deleted.", "info");
-        resetForm();
-      }
-    };
-
-    document.getElementById("btnNewExp").onclick = resetForm;
-    document.getElementById("btnResetForm").onclick = resetForm;
-
-    document.getElementById("btnLoadSample").onclick = async () => {
-      const res = await fetch("/api/load-sample", { method: "POST" });
-      const data = await res.json();
-      if (res.ok) {
-        experiments = data.experiments;
-        resetForm();
-        showStatus("Sample experiments loaded.", "success");
-      } else {
-        showStatus(data.error || "Could not load sample data", "error");
-      }
-    };
-
-    document.getElementById("btnGenerate").onclick = async () => {
-      const btn = document.getElementById("btnGenerate");
-      btn.disabled = true;
-      btn.textContent = "Compiling LaTeX PDF...";
-      showStatus("Compiling LaTeX document (two-pass XeLaTeX). Please wait...", "info");
-      try {
-        const res = await fetch("/api/generate", { method: "POST" });
-        const data = await res.json();
-        if (!res.ok) {
-          showStatus(data.error || "PDF generation failed", "error");
-        } else {
-          document.getElementById("btnOpenPdf").style.display = "inline-flex";
-          showStatus(`Success! Generated ${data.page_count}-page PDF at: ${data.pdf_path}`, "success");
-        }
-      } catch (err) {
-        showStatus("Error: " + err.message, "error");
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "Generate Final PDF";
-      }
-    };
-
-    document.getElementById("navExpBtn").onclick = () => {
-      document.getElementById("navExpBtn").classList.add("active");
-      document.getElementById("navSettingsBtn").classList.remove("active");
-      document.getElementById("experimentsView").style.display = "grid";
-      document.getElementById("settingsView").style.display = "none";
-    };
-
-    document.getElementById("navSettingsBtn").onclick = () => {
-      document.getElementById("navSettingsBtn").classList.add("active");
-      document.getElementById("navExpBtn").classList.remove("active");
-      document.getElementById("experimentsView").style.display = "none";
-      document.getElementById("settingsView").style.display = "grid";
-      if (window.RecordSettings) {
-        window.RecordSettings.refreshNumberingPlanPreview();
-        window.RecordSettings.renderLivePreview();
-      }
-    };
-
-    document.querySelectorAll(".cat-tab").forEach((btn) => {
-      btn.onclick = () => {
-        document.querySelectorAll(".cat-tab").forEach((b) => b.classList.remove("active"));
-        document.querySelectorAll(".cat-panel").forEach((p) => p.classList.remove("active"));
-        btn.classList.add("active");
-        document.getElementById("tab-" + btn.dataset.cat).classList.add("active");
-      };
-    });
-
-    document.getElementById("btnSaveSettings").onclick = () => {
-      if (window.RecordSettings) {
-        window.RecordSettings.saveSettings(false).catch((err) => showStatus(err.message, "error"));
-      }
-    };
-
-    function collectCurrentExperimentPayload() {
-      const blocksObj = {};
-      if (window.ContentEditor && window.ContentEditor.aimBlocks && window.ContentEditor.aimBlocks.length && document.getElementById("aimFormatSelect").value === "custom") {
-        blocksObj.aim = window.ContentEditor.aimBlocks;
-      }
-      return {
-        cycle: parseInt(document.getElementById("cycleInput").value, 10) || 1,
-        experiment: parseInt(document.getElementById("expNumInput").value, 10) || 1,
-        title: document.getElementById("titleInput").value,
-        date: document.getElementById("dateInput").value,
-        aim: document.getElementById("aimInput").value,
-        program: codeBlocks,
-        outputs: outputs,
-        result: document.getElementById("resultInput").value,
-        custom_sections: window.currentCustomSections || {},
-        content_blocks: blocksObj,
-        section_formats: { aim: document.getElementById("aimFormatSelect").value },
-        manual_layout: {
-          page_break_before_aim: document.getElementById("mlBreakAim").checked,
-          page_break_before_program: document.getElementById("mlBreakProg").checked,
-          page_break_before_output: document.getElementById("mlBreakOut").checked,
-          page_break_before_result: document.getElementById("mlBreakRes").checked,
-          insert_blank_page_before: document.getElementById("mlBlankBefore").checked,
-          insert_blank_page_after: document.getElementById("mlBlankAfter").checked,
-          arrangement_override: document.getElementById("mlArrOverride").value,
-        },
-      };
-    }
-
-    function populateFormFromObject(exp) {
-      document.getElementById("cycleInput").value = exp.cycle || 1;
-      document.getElementById("expNumInput").value = exp.experiment || 1;
-      document.getElementById("titleInput").value = exp.title || "";
-      document.getElementById("dateInput").value = exp.date || "";
-      document.getElementById("aimInput").value = exp.aim || "";
-      document.getElementById("resultInput").value = exp.result || DEFAULT_RESULT;
-      if (Array.isArray(exp.program)) {
-        codeBlocks = exp.program.map(b => ({ filename: b.filename || "", code: b.code || "" }));
-      } else {
-        codeBlocks = [{ filename: "", code: exp.program || "" }];
-      }
-      if (!codeBlocks.length) codeBlocks = [{ filename: "", code: "" }];
-      outputs = (exp.outputs || []).map(o => ({
-        path: o.path,
-        caption: o.caption || "",
-        caption_position: o.caption_position || "above",
-      }));
-      window.currentCustomSections = Object.assign({}, exp.custom_sections || {});
-      const aimFmt = (exp.section_formats && exp.section_formats.aim) || ((exp.content_blocks && exp.content_blocks.aim && exp.content_blocks.aim.length) ? "custom" : "preserve_original");
-      document.getElementById("aimFormatSelect").value = aimFmt;
-      if (window.ContentEditor) {
-        window.ContentEditor.aimBlocks = (exp.content_blocks && exp.content_blocks.aim) ? JSON.parse(JSON.stringify(exp.content_blocks.aim)) : [];
-        const wrap = document.getElementById("aimCustomBlocksWrap");
-        wrap.style.display = aimFmt === "custom" ? "block" : "none";
-        if (aimFmt === "custom") {
-          window.ContentEditor.renderBlocksList("aim", "aimBlocksContainer", window.ContentEditor.aimBlocks);
-        }
-      }
-      const ml = exp.manual_layout || {};
-      document.getElementById("mlBreakAim").checked = !!ml.page_break_before_aim;
-      document.getElementById("mlBreakProg").checked = !!ml.page_break_before_program;
-      document.getElementById("mlBreakOut").checked = !!ml.page_break_before_output;
-      document.getElementById("mlBreakRes").checked = !!ml.page_break_before_result;
-      document.getElementById("mlBlankBefore").checked = !!ml.insert_blank_page_before;
-      document.getElementById("mlBlankAfter").checked = !!ml.insert_blank_page_after;
-      document.getElementById("mlArrOverride").value = ml.arrangement_override || "";
-      if (window.RecordSettings) window.RecordSettings.syncExperimentFormExtras();
-      renderCodeBlocks();
-      renderOutputs();
-    }
-
-    document.getElementById("btnDuplicateCurrent").onclick = async () => {
-      if (editIndex === null) return;
-      const res = await fetch(`/api/experiments/${editIndex}/duplicate`, { method: "POST" });
-      const data = await res.json();
-      if (res.ok) {
-        experiments = data.experiments;
-        showStatus("Experiment duplicated!", "success");
-        renderExperimentList();
-      }
-    };
-
-    refreshExperiments().then(resetForm);
-    window.addEventListener("DOMContentLoaded", () => {
-      if (window.RecordSettings) window.RecordSettings.loadSettings();
-      if (window.ContentEditor) window.ContentEditor.init();
-    });
-  </script>
   <!-- Extraction Preview Modal -->
   <div id="extractModal" class="modal-backdrop">
     <div class="modal-card">
@@ -1629,8 +396,8 @@
         <h3 style="margin:0;">Review Extracted Content</h3>
         <span id="extractSourceLabel" class="badge"></span>
       </div>
-      <div id="extractWarning" class="hint" style="color:#b91c1c; margin-bottom:6px;"></div>
-      <label>Editable Extracted Text (no content is discarded or rewritten):</label>
+      <div id="extractWarning" class="hint" style="color:var(--danger); margin-bottom:6px;"></div>
+      <label>Editable Extracted Text:</label>
       <textarea id="extractPreviewText" rows="10" spellcheck="true"></textarea>
       <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:12px; flex-wrap:wrap;">
         <button type="button" class="btn" id="btnExtractCancel">Cancel</button>
@@ -1662,6 +429,718 @@
     </div>
   </div>
 
+  <script>
+    const DEFAULT_RESULT = document.getElementById("resultInput").value;
+    let experiments = [];
+    let editIndex = null;
+    let codeBlocks = [{ filename: "", code: "" }];
+    let cmInstances = [];
+    let outputs = [];
+    let pdfState = { page: 1, total: 0, zoom: 100, cacheBust: Date.now() };
+    let regenDebounce = null;
+
+    /* ---------------- TOASTS & SAVE STATUS ---------------- */
+    function showStatus(msg, type = "info") {
+      const stack = document.getElementById("toastStack");
+      const t = document.createElement("div");
+      t.className = "toast " + type;
+      t.textContent = msg;
+      stack.appendChild(t);
+      setTimeout(() => { t.remove(); }, 4500);
+    }
+
+    function setSaveStatus(state) {
+      const pill = document.getElementById("saveStatusPill");
+      pill.className = "save-pill " + state;
+      pill.textContent = state === "saving" ? "Saving..." : (state === "unsaved" ? "Unsaved changes" : "All changes saved");
+    }
+
+    /* ---------------- THEME & MODE ---------------- */
+    const themeSel = document.getElementById("themeSelect");
+    const savedTheme = localStorage.getItem("record_theme") || "system";
+    themeSel.value = savedTheme;
+    document.documentElement.setAttribute("data-theme", savedTheme);
+    themeSel.onchange = (e) => {
+      document.documentElement.setAttribute("data-theme", e.target.value);
+      localStorage.setItem("record_theme", e.target.value);
+    };
+
+    function setAppMode(mode) {
+      document.body.classList.toggle("beginner-mode", mode === "beginner");
+      document.getElementById("btnModeBeginner").classList.toggle("active", mode === "beginner");
+      document.getElementById("btnModeAdvanced").classList.toggle("active", mode === "advanced");
+      localStorage.setItem("record_ui_mode", mode);
+    }
+    setAppMode(localStorage.getItem("record_ui_mode") || "beginner");
+    document.getElementById("btnModeBeginner").onclick = () => setAppMode("beginner");
+    document.getElementById("btnModeAdvanced").onclick = () => setAppMode("advanced");
+
+    /* ---------------- NAVIGATION & WORKFLOW ---------------- */
+    function switchView(viewName, focusId = null) {
+      document.querySelectorAll(".view-pane").forEach((v) => v.classList.remove("active"));
+      document.getElementById("view-" + viewName).classList.add("active");
+      document.querySelectorAll(".sb-item").forEach((b) => b.classList.toggle("active", b.dataset.view === viewName));
+      const titles = { dashboard: "Dashboard", editor: "Program Editor", studio: "Customization Studio", preview: "Live PDF Preview" };
+      document.getElementById("topbarTitle").textContent = titles[viewName] || "Record Studio";
+      document.getElementById("appSidebar").classList.remove("mobile-open");
+
+      if (viewName === "studio" && window.RecordSettings) {
+        window.RecordSettings.refreshNumberingPlanPreview();
+        window.RecordSettings.renderLivePreview();
+      }
+      if (viewName === "preview") {
+        refreshPdfPreview();
+      }
+      if (focusId) {
+        setTimeout(() => {
+          const el = document.getElementById(focusId);
+          if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.focus(); }
+        }, 80);
+      }
+    }
+
+    document.querySelectorAll(".sb-item").forEach((btn) => {
+      btn.onclick = () => switchView(btn.dataset.view);
+    });
+    document.getElementById("btnToggleSidebar").onclick = () => {
+      document.getElementById("appSidebar").classList.toggle("collapsed");
+    };
+    document.getElementById("btnMobileMenu").onclick = () => {
+      document.getElementById("appSidebar").classList.toggle("mobile-open");
+    };
+    document.querySelectorAll(".wf-step").forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll(".wf-step").forEach((s) => s.classList.remove("active"));
+        btn.classList.add("active");
+        if (btn.dataset.action === "generate") {
+          document.getElementById("btnGenerate").click();
+        } else if (btn.dataset.goto) {
+          switchView(btn.dataset.goto, btn.dataset.focus || null);
+        }
+      };
+    });
+
+    /* ---------------- CONTEXTUAL EDITOR BAR ---------------- */
+    document.querySelectorAll("[data-context]").forEach((box) => {
+      box.addEventListener("focusin", () => {
+        document.querySelectorAll("[data-context]").forEach((b) => b.classList.remove("focused"));
+        box.classList.add("focused");
+        const ctx = box.dataset.context;
+        const hint = document.getElementById("contextualHint");
+        if (ctx === "aim") hint.textContent = "AIM & Questions: Use the toolbar for Rich Text, Question Formatting, Upload (.docx/.pdf/img), or AI Structure.";
+        else if (ctx === "code") hint.textContent = "Source Code: Separate code editor with syntax highlighting, line numbers, and single-blank-line normalization.";
+        else if (ctx === "outputs") hint.textContent = "Outputs: Paste (Ctrl+V), upload files, or drag screenshot cards to reorder.";
+        else hint.textContent = "Result: Optional closing statement (falls back to default result if left blank).";
+      });
+    });
+
+    /* ---------------- CODE & AIM HELPERS ---------------- */
+    function normalizeSourceCode(code) {
+      if (!code) return "";
+      return code.replace(/\r\n/g, "\n").replace(/\r/g, "\n").replace(/\u00a0/g, " ").replace(/\n(?:[ \t]*\n){2,}/g, "\n\n").replace(/^\n+|\n+$/g, "");
+    }
+    function capitalizeFirst(text) { return text ? text.charAt(0).toUpperCase() + text.slice(1) : text; }
+    function autoFormatAim(raw, forceBulletSingle = false) {
+      if (!raw || !raw.trim()) return "";
+      let text = raw.replace(/\r\n/g, "\n").replace(/\r/g, "\n").replace(/\u00a0/g, " ").trim().replace(/\n(?:[ \t]*\n){2,}/g, "\n\n");
+      const numRe = /^(\s*)(\d+|[a-zA-Z])[.)]\s+(.*)$/;
+      const bulletRe = /^(\s*)(?:[-*•●◦▪▫‣➢➣➤–—→+]|o\s)\s*(.*)$/;
+      const rawLines = text.split("\n");
+      let hasStructure = false, inNumberedList = false, nextNum = 1;
+      const normalizedLines = rawLines.map((line) => {
+        const trimmed = line.trim();
+        if (!trimmed) return "";
+        const nm = line.match(numRe);
+        if (nm) {
+          hasStructure = true;
+          const indent = nm[1].replace(/\t/g, "  ");
+          let marker = nm[2];
+          if (indent.length === 0) {
+            inNumberedList = true;
+            if (/^\d+$/.test(marker)) {
+              const parsed = parseInt(marker, 10);
+              if (parsed === 1 && nextNum > 1) marker = String(nextNum); else nextNum = parsed;
+              nextNum += 1;
+            }
+          }
+          return `${indent}${marker}. ${capitalizeFirst(nm[3].trim())}`;
+        }
+        const bm = line.match(bulletRe);
+        if (bm) {
+          hasStructure = true;
+          let indent = bm[1].replace(/\t/g, "  ");
+          if (!indent && inNumberedList) indent = "  ";
+          return `${indent}- ${capitalizeFirst(bm[2].trim())}`;
+        }
+        inNumberedList = false; nextNum = 1;
+        return trimmed;
+      });
+      if (hasStructure) return normalizedLines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+      const nonEmpty = normalizedLines.filter((l) => l.length > 0);
+      if (nonEmpty.length > 1) {
+        const firstEndsColon = nonEmpty[0].endsWith(":");
+        return nonEmpty.map((l, i) => (i === 0 && firstEndsColon) ? capitalizeFirst(l) : `- ${capitalizeFirst(l)}`).join("\n");
+      }
+      const single = nonEmpty[0] || "";
+      if (forceBulletSingle && single) return `- ${capitalizeFirst(single)}`;
+      return capitalizeFirst(single);
+    }
+
+    function guessCmMode(filename) {
+      const fn = (filename || "").toLowerCase();
+      if (fn.endsWith(".py")) return "python";
+      if (fn.endsWith(".js")) return "javascript";
+      if (fn.endsWith(".css")) return "css";
+      if (fn.endsWith(".c") || fn.endsWith(".cpp") || fn.endsWith(".java") || fn.endsWith(".php")) return "text/x-csrc";
+      return "htmlmixed";
+    }
+
+    function renderCodeBlocks() {
+      const container = document.getElementById("codeBlocksContainer");
+      container.innerHTML = "";
+      cmInstances = [];
+      codeBlocks.forEach((blk, idx) => {
+        const card = document.createElement("div");
+        card.className = "code-block-card";
+
+        const hdr = document.createElement("div");
+        hdr.className = "code-block-header";
+        const fnInput = document.createElement("input");
+        fnInput.type = "text";
+        fnInput.style.maxWidth = "230px";
+        fnInput.placeholder = codeBlocks.length > 1 ? "Filename (e.g., main.php)" : "Optional filename";
+        fnInput.value = blk.filename || "";
+        fnInput.oninput = (e) => { codeBlocks[idx].filename = e.target.value; setSaveStatus("unsaved"); };
+        hdr.appendChild(fnInput);
+
+        const loadBtn = document.createElement("input");
+        loadBtn.type = "file";
+        loadBtn.style.maxWidth = "200px";
+        loadBtn.onchange = async (e) => {
+          const f = e.target.files[0];
+          if (!f) return;
+          codeBlocks[idx].code = normalizeSourceCode(await f.text());
+          if (!codeBlocks[idx].filename && codeBlocks.length > 1) codeBlocks[idx].filename = f.name;
+          renderCodeBlocks();
+        };
+        hdr.appendChild(loadBtn);
+
+        if (codeBlocks.length > 1) {
+          const rmBtn = document.createElement("button");
+          rmBtn.type = "button";
+          rmBtn.className = "btn btn-sm btn-danger";
+          rmBtn.textContent = "Remove";
+          rmBtn.onclick = () => { codeBlocks.splice(idx, 1); renderCodeBlocks(); };
+          hdr.appendChild(rmBtn);
+        }
+
+        const ta = document.createElement("textarea");
+        ta.className = "code-area";
+        ta.rows = 10;
+        ta.spellcheck = false;
+        ta.placeholder = "Paste complete source code here...";
+        ta.value = blk.code || "";
+        card.appendChild(hdr);
+        card.appendChild(ta);
+        container.appendChild(card);
+
+        if (window.CodeMirror) {
+          const cm = CodeMirror.fromTextArea(ta, {
+            lineNumbers: true,
+            mode: guessCmMode(blk.filename),
+            indentUnit: 4,
+            tabSize: 4,
+            smartIndent: true,
+            lineWrapping: true,
+          });
+          cm.setSize("100%", "230px");
+          cm.on("change", () => {
+            codeBlocks[idx].code = cm.getValue();
+            setSaveStatus("unsaved");
+          });
+          cm.on("blur", () => {
+            const cleaned = normalizeSourceCode(cm.getValue());
+            if (cleaned !== cm.getValue()) {
+              cm.setValue(cleaned);
+              codeBlocks[idx].code = cleaned;
+            }
+          });
+          cmInstances.push(cm);
+        } else {
+          ta.oninput = (e) => { codeBlocks[idx].code = e.target.value; setSaveStatus("unsaved"); };
+          ta.onblur = () => {
+            const cleaned = normalizeSourceCode(ta.value);
+            if (cleaned !== ta.value) { ta.value = cleaned; codeBlocks[idx].code = cleaned; }
+          };
+        }
+      });
+    }
+
+    /* ---------------- OUTPUTS WITH DRAG-AND-DROP ORDERING ---------------- */
+    let dragOutIdx = null;
+    function renderOutputs() {
+      const container = document.getElementById("outputsContainer");
+      container.innerHTML = "";
+      outputs.forEach((out, idx) => {
+        const card = document.createElement("div");
+        card.className = "output-card";
+        card.draggable = true;
+        card.ondragstart = () => { dragOutIdx = idx; };
+        card.ondragover = (e) => e.preventDefault();
+        card.ondrop = () => {
+          if (dragOutIdx !== null && dragOutIdx !== idx) {
+            const [moved] = outputs.splice(dragOutIdx, 1);
+            outputs.splice(idx, 0, moved);
+            dragOutIdx = null;
+            renderOutputs();
+          }
+        };
+
+        const img = document.createElement("img");
+        img.src = "/api/image?path=" + encodeURIComponent(out.path);
+        card.appendChild(img);
+
+        const cap = document.createElement("input");
+        cap.type = "text";
+        cap.placeholder = "Optional caption";
+        cap.value = out.caption || "";
+        cap.style.marginBottom = "6px";
+        cap.oninput = (e) => { outputs[idx].caption = e.target.value; };
+        card.appendChild(cap);
+
+        const pos = document.createElement("select");
+        pos.style.marginBottom = "6px";
+        pos.innerHTML = `<option value="above">Caption above image</option><option value="below">Caption below image</option>`;
+        pos.value = out.caption_position || "above";
+        pos.onchange = (e) => { outputs[idx].caption_position = e.target.value; };
+        card.appendChild(pos);
+
+        const actions = document.createElement("div");
+        actions.style.cssText = "display:flex; gap:6px; justify-content:space-between;";
+        const leftBtns = document.createElement("div");
+        leftBtns.style.cssText = "display:flex; gap:4px;";
+        if (idx > 0) {
+          const up = document.createElement("button");
+          up.type = "button"; up.className = "btn btn-sm"; up.textContent = "←";
+          up.onclick = () => { [outputs[idx - 1], outputs[idx]] = [outputs[idx], outputs[idx - 1]]; renderOutputs(); };
+          leftBtns.appendChild(up);
+        }
+        if (idx < outputs.length - 1) {
+          const dn = document.createElement("button");
+          dn.type = "button"; dn.className = "btn btn-sm"; dn.textContent = "→";
+          dn.onclick = () => { [outputs[idx + 1], outputs[idx]] = [outputs[idx], outputs[idx + 1]]; renderOutputs(); };
+          leftBtns.appendChild(dn);
+        }
+        actions.appendChild(leftBtns);
+        const rm = document.createElement("button");
+        rm.type = "button"; rm.className = "btn btn-sm btn-danger"; rm.textContent = "Remove";
+        rm.onclick = () => { outputs.splice(idx, 1); renderOutputs(); };
+        actions.appendChild(rm);
+        card.appendChild(actions);
+        container.appendChild(card);
+      });
+    }
+
+    /* ---------------- DASHBOARD & SEARCHABLE PROGRAM LIST ---------------- */
+    function renderDashboard() {
+      const cycles = new Set(experiments.map((e) => e.cycle));
+      const imgs = experiments.reduce((acc, e) => acc + (e.outputs ? e.outputs.length : 0), 0);
+      document.getElementById("kpiPrograms").textContent = experiments.length;
+      document.getElementById("kpiCycles").textContent = cycles.size;
+      document.getElementById("kpiImages").textContent = imgs;
+
+      const list = document.getElementById("dashRecentList");
+      if (!experiments.length) {
+        list.innerHTML = `<div class="hint">No programs yet. Click <strong>+ Add Program</strong> or <strong>Load Sample</strong> in the sidebar.</div>`;
+        return;
+      }
+      list.innerHTML = experiments.slice(0, 8).map((exp, idx) => `
+        <div class="exp-item" data-dash-idx="${idx}">
+          <div class="exp-item-title">Cycle ${exp.cycle} • Exp ${exp.experiment}: ${exp.title}</div>
+          <div class="exp-item-meta"><span>${exp.date || "No date"}</span><span>${(exp.outputs || []).length} image(s)</span></div>
+        </div>
+      `).join("");
+      list.querySelectorAll("[data-dash-idx]").forEach((el) => {
+        el.onclick = () => { loadIntoForm(+el.dataset.dashIdx); switchView("editor"); };
+      });
+    }
+
+    function renderExperimentList() {
+      const listEl = document.getElementById("experimentList");
+      const query = (document.getElementById("programSearchInput").value || "").toLowerCase().trim();
+      const filtered = experiments.map((exp, idx) => ({ exp, idx })).filter(({ exp }) =>
+        !query ||
+        (exp.title || "").toLowerCase().includes(query) ||
+        (`cycle ${exp.cycle}`).includes(query) ||
+        (`exp ${exp.experiment}`).includes(query)
+      );
+
+      if (!filtered.length) {
+        listEl.innerHTML = `<p class="hint">${experiments.length ? "No matching programs." : "No programs added yet."}</p>`;
+        return;
+      }
+      listEl.innerHTML = "";
+      const grouped = new Map();
+      filtered.forEach(({ exp, idx }) => {
+        if (!grouped.has(exp.cycle)) grouped.set(exp.cycle, []);
+        grouped.get(exp.cycle).push({ exp, idx });
+      });
+      for (const [cycle, entries] of grouped.entries()) {
+        const grp = document.createElement("div");
+        grp.style.marginBottom = "12px";
+        grp.innerHTML = `<div class="kpi-label" style="margin-bottom:6px;">Cycle ${cycle}</div>`;
+        entries.forEach(({ exp, idx }) => {
+          const item = document.createElement("div");
+          item.className = "exp-item" + (editIndex === idx ? " active" : "");
+          const outCount = (exp.outputs || []).length;
+          item.innerHTML = `
+            <div class="exp-item-title">Exp ${exp.experiment}: ${exp.title}</div>
+            <div class="exp-item-meta"><span>${exp.date || "No date"}</span><span>${outCount} img(s)</span></div>
+          `;
+          item.onclick = () => loadIntoForm(idx);
+          grp.appendChild(item);
+        });
+        listEl.appendChild(grp);
+      }
+    }
+    document.getElementById("programSearchInput").oninput = renderExperimentList;
+
+    /* ---------------- FORM LOAD / RESET / COLLECT ---------------- */
+    function resetForm() {
+      editIndex = null;
+      document.getElementById("formHeading").textContent = "Add New Program";
+      document.getElementById("btnDeleteCurrent").style.display = "none";
+      document.getElementById("btnDuplicateCurrent").style.display = "none";
+      const maxCycle = experiments.length ? Math.max(...experiments.map((e) => e.cycle)) : 1;
+      const maxExp = experiments.length ? Math.max(...experiments.map((e) => e.experiment)) + 1 : 1;
+      document.getElementById("cycleInput").value = maxCycle;
+      document.getElementById("expNumInput").value = maxExp;
+      document.getElementById("titleInput").value = "";
+      document.getElementById("dateInput").value = "";
+      document.getElementById("aimInput").value = "";
+      document.getElementById("resultInput").value = DEFAULT_RESULT;
+      document.getElementById("aimFormatSelect").value = "preserve_original";
+      document.getElementById("aimCustomBlocksWrap").style.display = "none";
+      if (window.ContentEditor) window.ContentEditor.aimBlocks = [];
+      codeBlocks = [{ filename: "", code: "" }];
+      outputs = [];
+      window.currentCustomSections = {};
+      if (window.RecordSettings) window.RecordSettings.syncExperimentFormExtras();
+      renderCodeBlocks();
+      renderOutputs();
+      renderExperimentList();
+      setSaveStatus("saved");
+    }
+
+    function populateFormFromObject(exp) {
+      document.getElementById("cycleInput").value = exp.cycle || 1;
+      document.getElementById("expNumInput").value = exp.experiment || 1;
+      document.getElementById("titleInput").value = exp.title || "";
+      document.getElementById("dateInput").value = exp.date || "";
+      document.getElementById("aimInput").value = exp.aim || "";
+      document.getElementById("resultInput").value = exp.result || DEFAULT_RESULT;
+      codeBlocks = Array.isArray(exp.program) ? exp.program.map((b) => ({ filename: b.filename || "", code: b.code || "" })) : [{ filename: "", code: exp.program || "" }];
+      if (!codeBlocks.length) codeBlocks = [{ filename: "", code: "" }];
+      outputs = (exp.outputs || []).map((o) => ({ path: o.path, caption: o.caption || "", caption_position: o.caption_position || "above" }));
+      window.currentCustomSections = Object.assign({}, exp.custom_sections || {});
+      const aimFmt = (exp.section_formats && exp.section_formats.aim) || ((exp.content_blocks && exp.content_blocks.aim && exp.content_blocks.aim.length) ? "custom" : "preserve_original");
+      document.getElementById("aimFormatSelect").value = aimFmt;
+      if (window.ContentEditor) {
+        window.ContentEditor.aimBlocks = (exp.content_blocks && exp.content_blocks.aim) ? JSON.parse(JSON.stringify(exp.content_blocks.aim)) : [];
+        document.getElementById("aimCustomBlocksWrap").style.display = aimFmt === "custom" ? "block" : "none";
+        if (aimFmt === "custom") window.ContentEditor.renderBlocksList("aim", "aimBlocksContainer", window.ContentEditor.aimBlocks);
+      }
+      if (window.RecordSettings) window.RecordSettings.syncExperimentFormExtras();
+      renderCodeBlocks();
+      renderOutputs();
+    }
+
+    function loadIntoForm(idx) {
+      editIndex = idx;
+      const exp = experiments[idx];
+      document.getElementById("formHeading").textContent = `Editing Program ${exp.experiment}`;
+      document.getElementById("btnDeleteCurrent").style.display = "inline-flex";
+      document.getElementById("btnDuplicateCurrent").style.display = "inline-flex";
+      populateFormFromObject(exp);
+      renderExperimentList();
+      setSaveStatus("saved");
+    }
+
+    function collectCurrentExperimentPayload() {
+      const blocksObj = {};
+      if (window.ContentEditor && window.ContentEditor.aimBlocks && window.ContentEditor.aimBlocks.length && document.getElementById("aimFormatSelect").value === "custom") {
+        blocksObj.aim = window.ContentEditor.aimBlocks;
+      }
+      const cleanCodeBlocks = codeBlocks.map((b) => ({ filename: b.filename || "", code: normalizeSourceCode(b.code || "") }));
+      return {
+        cycle: parseInt(document.getElementById("cycleInput").value, 10) || 1,
+        experiment: parseInt(document.getElementById("expNumInput").value, 10) || 1,
+        title: document.getElementById("titleInput").value,
+        date: document.getElementById("dateInput").value,
+        aim: document.getElementById("aimInput").value,
+        program: cleanCodeBlocks,
+        outputs: outputs,
+        result: document.getElementById("resultInput").value,
+        custom_sections: window.currentCustomSections || {},
+        content_blocks: blocksObj,
+        section_formats: { aim: document.getElementById("aimFormatSelect").value },
+        manual_layout: {
+          page_break_before_aim: document.getElementById("mlBreakAim").checked,
+          page_break_before_program: document.getElementById("mlBreakProg").checked,
+          page_break_before_output: document.getElementById("mlBreakOut").checked,
+          page_break_before_result: document.getElementById("mlBreakRes").checked,
+          insert_blank_page_before: document.getElementById("mlBlankBefore").checked,
+          insert_blank_page_after: document.getElementById("mlBlankAfter").checked,
+          arrangement_override: document.getElementById("mlArrOverride").value,
+        },
+      };
+    }
+
+    /* ---------------- UPLOAD & CLIPBOARD ---------------- */
+    async function uploadOutputFiles(fileList) {
+      const files = Array.from(fileList || []).filter((f) => !f.type || f.type.startsWith("image/"));
+      if (!files.length) return showStatus("No image files found to upload.", "error");
+      const msg = document.getElementById("uploadProgressMsg");
+      msg.style.display = "block";
+      msg.textContent = `Uploading ${files.length} screenshot(s)...`;
+      const fd = new FormData();
+      files.forEach((f, i) => {
+        const ext = (f.type && f.type.split("/")[1]) ? f.type.split("/")[1].replace("jpeg", "jpg") : "png";
+        fd.append("files", f, f.name || `pasted_${Date.now()}_${i}.${ext}`);
+      });
+      const res = await fetch("/api/upload-image", { method: "POST", body: fd });
+      const data = await res.json();
+      msg.style.display = "none";
+      if (!res.ok) return showStatus(data.error || "Upload failed", "error");
+      for (const item of data.uploaded) outputs.push({ path: item.path, caption: "", caption_position: "above" });
+      renderOutputs();
+      showStatus(`Uploaded ${data.uploaded.length} screenshot(s).`, "success");
+    }
+
+    function extractClipboardImages(clipboardData) {
+      if (!clipboardData) return [];
+      const imgs = [];
+      for (const item of Array.from(clipboardData.items || [])) {
+        if (item.kind === "file" && item.type.startsWith("image/")) {
+          const f = item.getAsFile();
+          if (f) imgs.push(f);
+        }
+      }
+      return imgs;
+    }
+
+    document.getElementById("outputFilesInput").onchange = async (e) => {
+      if (e.target.files.length) { await uploadOutputFiles(e.target.files); e.target.value = ""; }
+    };
+    const pasteZone = document.getElementById("outputPasteZone");
+    pasteZone.addEventListener("paste", async (e) => {
+      const imgs = extractClipboardImages(e.clipboardData);
+      if (imgs.length) { e.preventDefault(); await uploadOutputFiles(imgs); }
+    });
+    pasteZone.addEventListener("dragover", (e) => { e.preventDefault(); pasteZone.classList.add("dragover"); });
+    pasteZone.addEventListener("dragleave", () => pasteZone.classList.remove("dragover"));
+    pasteZone.addEventListener("drop", async (e) => {
+      e.preventDefault(); pasteZone.classList.remove("dragover");
+      if (e.dataTransfer && e.dataTransfer.files.length) await uploadOutputFiles(e.dataTransfer.files);
+    });
+    document.getElementById("btnPasteImage").onclick = async () => {
+      if (!navigator.clipboard || !navigator.clipboard.read) { pasteZone.focus(); return showStatus("Press Ctrl+V inside the paste box.", "info"); }
+      try {
+        const items = await navigator.clipboard.read();
+        const files = [];
+        for (const it of items) {
+          const t = it.types.find((x) => x.startsWith("image/"));
+          if (t) files.push(new File([await it.getType(t)], `clipboard_${Date.now()}.${t.split("/")[1].replace("jpeg", "jpg")}`, { type: t }));
+        }
+        if (files.length) await uploadOutputFiles(files);
+        else showStatus("No image in clipboard.", "error");
+      } catch { pasteZone.focus(); showStatus("Click the paste box and press Ctrl+V.", "info"); }
+    };
+
+    /* ---------------- LIVE PDF PREVIEWER ---------------- */
+    async function refreshPdfPreview() {
+      const res = await fetch("/api/pdf-info");
+      const info = await res.json();
+      const kpi = document.getElementById("kpiPdfPages");
+      const dashMeta = document.getElementById("dashPdfMeta");
+      if (!info.exists) {
+        kpi.textContent = "Not generated";
+        document.getElementById("pdfEmptyMsg").style.display = "block";
+        document.getElementById("pdfPageImg").style.display = "none";
+        document.getElementById("pdfThumbsList").innerHTML = `<div class="hint">No PDF generated yet.</div>`;
+        return;
+      }
+      kpi.textContent = `${info.page_count} pages`;
+      dashMeta.innerHTML = `<strong>Latest PDF Ready</strong><div class="hint">${info.page_count} pages • ${info.size_kb} KB • ${info.modified_at}</div>`;
+      document.getElementById("btnOpenPdf").style.display = "inline-flex";
+
+      const warnBar = document.getElementById("pdfWarningsBar");
+      if (info.warnings && info.warnings.length) {
+        warnBar.style.display = "block";
+        warnBar.textContent = "Layout warnings: " + info.warnings.join(" | ");
+      } else {
+        warnBar.style.display = "none";
+      }
+
+      pdfState.total = info.page_count;
+      if (pdfState.page > pdfState.total) pdfState.page = 1;
+      pdfState.cacheBust = Date.now();
+
+      const thumbs = document.getElementById("pdfThumbsList");
+      thumbs.innerHTML = "";
+      for (let p = 1; p <= pdfState.total; p++) {
+        const div = document.createElement("div");
+        div.className = "pdf-thumb" + (p === pdfState.page ? " active" : "");
+        div.innerHTML = `<img src="/api/pdf-page/${p}?dpi=45&t=${pdfState.cacheBust}" loading="lazy" /><div class="hint">Page ${p}</div>`;
+        div.onclick = () => { pdfState.page = p; showPdfPage(); };
+        thumbs.appendChild(div);
+      }
+      showPdfPage();
+    }
+
+    function showPdfPage() {
+      if (!pdfState.total) return;
+      document.getElementById("pdfEmptyMsg").style.display = "none";
+      const img = document.getElementById("pdfPageImg");
+      img.style.display = "block";
+      img.src = `/api/pdf-page/${pdfState.page}?dpi=130&t=${pdfState.cacheBust}`;
+      img.style.width = Math.round(640 * (pdfState.zoom / 100)) + "px";
+      document.getElementById("pdfPageIndicator").textContent = `Page ${pdfState.page} / ${pdfState.total}`;
+      document.getElementById("pdfZoomLabel").textContent = `${pdfState.zoom}%`;
+      document.querySelectorAll(".pdf-thumb").forEach((el, idx) => el.classList.toggle("active", idx + 1 === pdfState.page));
+    }
+
+    document.getElementById("btnPdfPrev").onclick = () => { if (pdfState.page > 1) { pdfState.page--; showPdfPage(); } };
+    document.getElementById("btnPdfNext").onclick = () => { if (pdfState.page < pdfState.total) { pdfState.page++; showPdfPage(); } };
+    document.getElementById("btnZoomIn").onclick = () => { pdfState.zoom = Math.min(180, pdfState.zoom + 15); showPdfPage(); };
+    document.getElementById("btnZoomOut").onclick = () => { pdfState.zoom = Math.max(50, pdfState.zoom - 15); showPdfPage(); };
+    document.getElementById("btnPdfFullscreen").onclick = () => {
+      const shell = document.getElementById("pdfPreviewShell");
+      if (!document.fullscreenElement) shell.requestFullscreen?.(); else document.exitFullscreen?.();
+    };
+
+    /* ---------------- API ACTIONS & SHORTCUTS ---------------- */
+    async function refreshExperiments() {
+      const res = await fetch("/api/experiments");
+      const data = await res.json();
+      experiments = data.experiments || [];
+      document.getElementById("btnOpenPdf").style.display = data.pdf_exists ? "inline-flex" : "none";
+      renderDashboard();
+      renderExperimentList();
+      refreshPdfPreview();
+    }
+
+    async function generatePdfNow() {
+      const btn = document.getElementById("btnGenerate");
+      btn.disabled = true;
+      btn.textContent = "Compiling PDF...";
+      showStatus("Compiling LaTeX PDF (two-pass XeLaTeX)...", "info");
+      try {
+        const res = await fetch("/api/generate", { method: "POST" });
+        const data = await res.json();
+        if (!res.ok) showStatus(data.error || "PDF generation failed", "error");
+        else {
+          showStatus(`Generated ${data.page_count}-page PDF!`, "success");
+          await refreshPdfPreview();
+        }
+      } catch (err) {
+        showStatus("Error: " + err.message, "error");
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<i data-lucide="file-check" style="width:15px;height:15px;"></i> Generate PDF`;
+        if (window.lucide) lucide.createIcons();
+      }
+    }
+
+    document.getElementById("btnGenerate").onclick = generatePdfNow;
+    document.getElementById("btnRegeneratePdf").onclick = () => {
+      clearTimeout(regenDebounce);
+      regenDebounce = setTimeout(generatePdfNow, 150);
+    };
+    document.getElementById("btnQuickPreviewPdf").onclick = () => switchView("preview");
+    document.getElementById("btnDashNewProgram").onclick = () => { resetForm(); switchView("editor", "titleInput"); };
+    document.getElementById("btnDashOpenEditor").onclick = () => switchView("editor");
+    document.getElementById("btnDashOpenStudio").onclick = () => switchView("studio");
+    document.getElementById("btnDashOpenPreview").onclick = () => switchView("preview");
+    document.getElementById("btnNewExp").onclick = resetForm;
+    document.getElementById("btnResetForm").onclick = resetForm;
+    document.getElementById("btnAddCodeBlock").onclick = () => { codeBlocks.push({ filename: "", code: "" }); renderCodeBlocks(); };
+
+    const aimInputEl = document.getElementById("aimInput");
+    document.getElementById("btnFormatAim").onclick = () => { aimInputEl.value = autoFormatAim(aimInputEl.value, true); };
+
+    document.getElementById("expForm").onsubmit = async (e) => {
+      e.preventDefault();
+      setSaveStatus("saving");
+      const res = await fetch("/api/experiments", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ edit_index: editIndex, experiment: collectCurrentExperimentPayload() }),
+      });
+      const data = await res.json();
+      if (!res.ok) { setSaveStatus("unsaved"); return showStatus(data.error || "Failed to save", "error"); }
+      experiments = data.experiments;
+      setSaveStatus("saved");
+      showStatus("Program saved!", "success");
+      renderDashboard();
+      resetForm();
+    };
+
+    document.getElementById("btnDeleteCurrent").onclick = async () => {
+      if (editIndex === null || !confirm("Delete this program?")) return;
+      const res = await fetch(`/api/experiments/${editIndex}`, { method: "DELETE" });
+      const data = await res.json();
+      if (res.ok) { experiments = data.experiments; showStatus("Program deleted.", "info"); renderDashboard(); resetForm(); }
+    };
+
+    document.getElementById("btnDuplicateCurrent").onclick = async () => {
+      if (editIndex === null) return;
+      const res = await fetch(`/api/experiments/${editIndex}/duplicate`, { method: "POST" });
+      const data = await res.json();
+      if (res.ok) { experiments = data.experiments; showStatus("Program duplicated!", "success"); renderDashboard(); renderExperimentList(); }
+    };
+
+    document.getElementById("btnLoadSample").onclick = async () => {
+      const res = await fetch("/api/load-sample", { method: "POST" });
+      const data = await res.json();
+      if (res.ok) { experiments = data.experiments; renderDashboard(); resetForm(); showStatus("Sample record loaded.", "success"); }
+    };
+
+    document.querySelectorAll(".cat-tab").forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll(".cat-tab").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".cat-panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("tab-" + btn.dataset.cat).classList.add("active");
+      };
+    });
+
+    document.getElementById("btnSaveSettings").onclick = () => {
+      if (window.RecordSettings) window.RecordSettings.saveSettings(false).catch((err) => showStatus(err.message, "error"));
+    };
+
+    // Keyboard shortcuts: Ctrl+S save, Ctrl+Enter generate PDF
+    document.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        if (document.getElementById("view-studio").classList.contains("active")) {
+          document.getElementById("btnSaveSettings").click();
+        } else if (document.getElementById("view-editor").classList.contains("active")) {
+          document.getElementById("expForm").requestSubmit();
+        }
+      } else if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        e.preventDefault();
+        generatePdfNow();
+      }
+    });
+
+    refreshExperiments().then(resetForm);
+    window.addEventListener("DOMContentLoaded", () => {
+      if (window.lucide) lucide.createIcons();
+      if (window.RecordSettings) window.RecordSettings.loadSettings();
+      if (window.ContentEditor) window.ContentEditor.init();
+    });
+  </script>
   <script src="/settings.js"></script>
   <script src="/editor.js"></script>
 </body>

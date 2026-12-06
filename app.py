@@ -84,6 +84,11 @@ def serve_editor_js():
     return send_file(ROOT_DIR / "ui" / "editor.js", mimetype="application/javascript")
 
 
+@app.route("/styles.css")
+def serve_styles_css():
+    return send_file(ROOT_DIR / "ui" / "styles.css", mimetype="text/css")
+
+
 @app.route("/api/experiments", methods=["GET"])
 def api_list_experiments():
     items = _read_store()
@@ -227,6 +232,45 @@ def api_download_pdf():
     if not OUTPUT_PDF.exists():
         return jsonify({"error": "PDF not generated yet."}), 404
     return send_file(OUTPUT_PDF, as_attachment=False, download_name="practical_record.pdf")
+
+
+@app.route("/api/pdf-info")
+def api_pdf_info():
+    if not OUTPUT_PDF.exists():
+        return jsonify({"exists": False, "page_count": 0, "warnings": []})
+    from datetime import datetime
+    stat = OUTPUT_PDF.stat()
+    warnings: list[str] = []
+    with fitz.open(OUTPUT_PDF) as doc:
+        page_count = len(doc)
+        # Check for potential text near right edge (simple overflow heuristic)
+        for p_idx, page in enumerate(doc, start=1):
+            rect = page.rect
+            for block in page.get_text("blocks"):
+                if block[2] > rect.width - 10:
+                    warnings.append(f"Page {p_idx}: content near right margin")
+                    break
+    return jsonify({
+        "exists": True,
+        "page_count": page_count,
+        "size_kb": round(stat.st_size / 1024, 1),
+        "modified_at": datetime.fromtimestamp(stat.st_mtime).strftime("%Y-%m-%d %H:%M:%S"),
+        "warnings": warnings[:10],
+    })
+
+
+@app.route("/api/pdf-page/<int:page_num>")
+def api_pdf_page(page_num: int):
+    if not OUTPUT_PDF.exists():
+        return jsonify({"error": "PDF not generated yet."}), 404
+    dpi = min(220, max(36, int(request.args.get("dpi", "130"))))
+    with fitz.open(OUTPUT_PDF) as doc:
+        if page_num < 1 or page_num > len(doc):
+            return jsonify({"error": "Page out of range"}), 404
+        page = doc[page_num - 1]
+        pix = page.get_pixmap(dpi=dpi)
+        import io
+        return send_file(io.BytesIO(pix.tobytes("png")), mimetype="image/png")
 
 
 @app.route("/api/settings", methods=["GET"])

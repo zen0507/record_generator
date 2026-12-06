@@ -62,20 +62,18 @@ pip install -r requirements.txt
 
 ---
 
-## Option 1: Using the Simple Web Interface (Recommended)
+## Option 1: Using the Web Studio Interface (Recommended)
 
 You do **not** need to edit Python or LaTeX files:
 
 1. Double-click **`start_ui.bat`** (or run `python app.py` in VS Code terminal).
 2. Your browser will open `http://127.0.0.1:5050`.
-3. Add each experiment:
-   - Select **Cycle** and **Experiment Number**
-   - Enter **Title** (and optional **Date**)
-   - Enter **AIM**
-   - Paste **PROGRAM** (click **+ Add Another File** for multi-file experiments like PHP/HTML+CSS)
-   - Upload one or more **OUTPUT** screenshots (with optional captions above or below)
-   - Click **Save Experiment**
-4. Click **Generate Final PDF** and then **Open Generated PDF**.
+3. Use the **Guided 8-Step Workflow** or **Sidebar Navigation**:
+   - **Dashboard**: View cycle/program counts, recent programs, and latest PDF status.
+   - **Program Editor**: Search programs, edit AIM/questions (with Rich Text, `.docx`/`.pdf`/Image OCR upload, AI structure analysis, and Custom Content Blocks), write code in the syntax-highlighted **Source Code Editor**, and upload/paste (`Ctrl+V`) or drag-and-drop **Output** screenshots.
+   - **Customization Studio**: Switch between **Beginner** and **Advanced** modes, apply or save **Presets**, reorder/add/hide **Headings & Sections**, configure **Page Numbering**, **Visual Margins**, **Typography**, **Cycle Dividers**, and **Pagination**.
+   - **Live PDF Preview**: Inspect rendered PDF pages with thumbnails, zoom, fullscreen, prev/next navigation, and layout overflow warnings.
+4. Click **Generate PDF** (`Ctrl+Enter`) and **Download PDF**.
 
 The generated PDF is saved to `output/practical_record.pdf`.
 
