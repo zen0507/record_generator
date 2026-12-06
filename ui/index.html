@@ -611,6 +611,76 @@
     .pv-right { right: 8px; }
     .pv-hdr { font-size: 7px; color: #64748b; text-align: center; margin-bottom: 4px; }
     .pv-ftr { position: absolute; bottom: 4px; left: 8px; font-size: 7px; color: #64748b; }
+
+    .editor-toolbar {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      align-items: center;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 6px 8px;
+      margin-bottom: 8px;
+    }
+
+    .find-replace-bar {
+      display: none;
+      gap: 6px;
+      align-items: center;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      padding: 6px 8px;
+      border-radius: 6px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-card {
+      background: #fff;
+      border-radius: 10px;
+      max-width: 780px;
+      width: 100%;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 20px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+    }
+
+    .ai-compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin: 10px 0;
+    }
+
+    .ai-box {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px;
+      background: #f8fafc;
+      font-size: 0.85rem;
+      max-height: 280px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
+
+    .ai-blk {
+      margin-bottom: 6px;
+      padding-bottom: 4px;
+      border-bottom: 1px dashed #e2e8f0;
+    }
   </style>
 </head>
 
@@ -648,8 +718,13 @@
     <div class="card">
       <h2>
         <span id="formHeading">Add New Experiment</span>
-        <button class="btn btn-sm btn-danger" id="btnDeleteCurrent" type="button" style="display:none;">Delete
-          Experiment</button>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn btn-sm" id="btnSaveDraft" type="button">Save Draft</button>
+          <button class="btn btn-sm" id="btnRestoreDraft" type="button">Restore Draft</button>
+          <button class="btn btn-sm" id="btnDuplicateCurrent" type="button" style="display:none;">Duplicate Exp</button>
+          <button class="btn btn-sm btn-danger" id="btnDeleteCurrent" type="button" style="display:none;">Delete
+            Experiment</button>
+        </div>
       </h2>
 
       <form id="expForm">
@@ -674,13 +749,66 @@
 
         <div class="section-box">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:8px;">
-            <label for="aimInput" style="margin:0;">1. AIM</label>
-            <button class="btn btn-sm" id="btnFormatAim" type="button">Auto-Format Bullets</button>
+            <label for="aimInput" style="margin:0;">1. AIM / Question Editor</label>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+              <input type="file" id="extractFileInput" accept=".docx,.pdf,.png,.jpg,.jpeg,.webp,.bmp,.txt" style="display:none;" />
+              <button class="btn btn-sm" id="btnUploadExtract" type="button">Upload .docx / .pdf / Image</button>
+              <button class="btn btn-sm btn-primary" id="btnAnalyzeAim" type="button">AI Analyze &amp; Suggest</button>
+              <button class="btn btn-sm" id="btnFormatAim" type="button">Auto-Format Bullets</button>
+            </div>
           </div>
-          <textarea id="aimInput" rows="5"
-            placeholder="Enter the aim of the experiment. Multi-line or multi-sentence aims auto-format into bullet points."
-            required></textarea>
-          <div class="hint">Auto-formats bullet points on paste/blur (or click <strong>Auto-Format Bullets</strong>). Supports numbered lists (1. ...) and nested bullets ( - ...).</div>
+          <div class="editor-toolbar">
+            <button type="button" class="btn btn-sm" id="btnUndoAim" title="Undo">↩ Undo</button>
+            <button type="button" class="btn btn-sm" id="btnRedoAim" title="Redo">↪ Redo</button>
+            <button type="button" class="btn btn-sm" id="btnBoldAim"><strong>B</strong></button>
+            <button type="button" class="btn btn-sm" id="btnItalicAim"><em>I</em></button>
+            <button type="button" class="btn btn-sm" id="btnUnderAim"><u>U</u></button>
+            <button type="button" class="btn btn-sm" id="btnMathAim">$fx$</button>
+            <button type="button" class="btn btn-sm" id="btnToggleFindReplace">Find &amp; Replace</button>
+            <select id="aimFormatSelect" style="width:auto; margin-left:auto;" title="Question Formatting Option">
+              <option value="preserve_original">Preserve Original Format</option>
+              <option value="normal_paragraph">1. Normal Paragraph</option>
+              <option value="numbered">2. Numbered List (1, 2, 3)</option>
+              <option value="bulleted">3. Bulleted List</option>
+              <option value="alpha_sub">4. Alphabetical (a), (b), (c)</option>
+              <option value="roman_sub">5. Roman (i), (ii), (iii)</option>
+              <option value="separate_blocks">6. Separate Question Blocks</option>
+              <option value="nested_qa">7. Main + Nested Subquestions</option>
+              <option value="custom">9. Custom Content Blocks Mode</option>
+            </select>
+          </div>
+          <div id="findReplaceBar" class="find-replace-bar">
+            <input type="text" id="findInput" placeholder="Find..." style="max-width:180px;" />
+            <input type="text" id="replaceInput" placeholder="Replace with..." style="max-width:180px;" />
+            <button type="button" class="btn btn-sm btn-primary" id="btnDoReplace">Replace All</button>
+          </div>
+          <textarea id="aimInput" rows="5" spellcheck="true"
+            placeholder="Type, paste, or upload (.docx, .pdf, image) your AIM or question. Supports rich text (**bold**, *italic*, $math$), lists, tables, and nested subquestions."
+            ></textarea>
+          <div id="aimCustomBlocksWrap" style="display:none; margin-top:10px; border-top:1px dashed #cbd5e1; padding-top:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
+              <strong>Custom Content Blocks (Drag to Reorder)</strong>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <select id="addAimBlockType" style="width:auto;">
+                  <option value="paragraph">Normal / Rich Text</option>
+                  <option value="heading">Subheading</option>
+                  <option value="numbered_list">Numbered List</option>
+                  <option value="bullet_list">Bullet List</option>
+                  <option value="question">Question + Subquestions</option>
+                  <option value="qa">Question &amp; Answer</option>
+                  <option value="table">Table</option>
+                  <option value="math">Math Formula</option>
+                  <option value="note">Note / Instruction Box</option>
+                  <option value="code">Inline Code Snippet</option>
+                  <option value="divider">Horizontal Divider</option>
+                </select>
+                <button type="button" class="btn btn-sm btn-primary" id="btnAddAimBlock">+ Add Block</button>
+                <button type="button" class="btn btn-sm" id="btnInsertReusable">Insert Reusable Block</button>
+              </div>
+            </div>
+            <div id="aimBlocksContainer"></div>
+          </div>
+          <div class="hint">Spellcheck enabled. Ordinary content stays separate from Source Code.</div>
         </div>
 
         <div class="section-box">
@@ -951,6 +1079,7 @@
         const ta = document.createElement("textarea");
         ta.className = "code-area";
         ta.rows = 10;
+        ta.spellcheck = false;
         ta.placeholder = "Paste complete source code here...";
         ta.value = blk.code || "";
         ta.oninput = (e) => { codeBlocks[idx].code = e.target.value; };
@@ -1074,6 +1203,10 @@
       editIndex = null;
       document.getElementById("formHeading").textContent = "Add New Experiment";
       document.getElementById("btnDeleteCurrent").style.display = "none";
+      document.getElementById("btnDuplicateCurrent").style.display = "none";
+      document.getElementById("aimFormatSelect").value = "preserve_original";
+      document.getElementById("aimCustomBlocksWrap").style.display = "none";
+      if (window.ContentEditor) window.ContentEditor.aimBlocks = [];
       const maxCycle = experiments.length ? Math.max(...experiments.map(e => e.cycle)) : 1;
       const maxExp = experiments.length ? Math.max(...experiments.map(e => e.experiment)) + 1 : 1;
       document.getElementById("cycleInput").value = maxCycle;
@@ -1103,6 +1236,13 @@
       editIndex = idx;
       document.getElementById("formHeading").textContent = `Editing Experiment ${exp.experiment}`;
       document.getElementById("btnDeleteCurrent").style.display = "inline-flex";
+      document.getElementById("btnDuplicateCurrent").style.display = "inline-flex";
+      populateFormFromObject(exp);
+      renderExperimentList();
+      return;
+    }
+
+    function _unusedOldLoad(exp) {
       document.getElementById("cycleInput").value = exp.cycle;
       document.getElementById("expNumInput").value = exp.experiment;
       document.getElementById("titleInput").value = exp.title || "";
@@ -1296,26 +1436,7 @@
       renderCodeBlocks();
       const payload = {
         edit_index: editIndex,
-        experiment: {
-          cycle: parseInt(document.getElementById("cycleInput").value, 10) || 1,
-          experiment: parseInt(document.getElementById("expNumInput").value, 10) || 1,
-          title: document.getElementById("titleInput").value,
-          date: document.getElementById("dateInput").value,
-          aim: aimInputEl.value,
-          program: codeBlocks,
-          outputs: outputs,
-          result: document.getElementById("resultInput").value,
-          custom_sections: window.currentCustomSections || {},
-          manual_layout: {
-            page_break_before_aim: document.getElementById("mlBreakAim").checked,
-            page_break_before_program: document.getElementById("mlBreakProg").checked,
-            page_break_before_output: document.getElementById("mlBreakOut").checked,
-            page_break_before_result: document.getElementById("mlBreakRes").checked,
-            insert_blank_page_before: document.getElementById("mlBlankBefore").checked,
-            insert_blank_page_after: document.getElementById("mlBlankAfter").checked,
-            arrangement_override: document.getElementById("mlArrOverride").value,
-          },
-        },
+        experiment: collectCurrentExperimentPayload(),
       };
       const res = await fetch("/api/experiments", {
         method: "POST",
@@ -1413,12 +1534,136 @@
       }
     };
 
+    function collectCurrentExperimentPayload() {
+      const blocksObj = {};
+      if (window.ContentEditor && window.ContentEditor.aimBlocks && window.ContentEditor.aimBlocks.length && document.getElementById("aimFormatSelect").value === "custom") {
+        blocksObj.aim = window.ContentEditor.aimBlocks;
+      }
+      return {
+        cycle: parseInt(document.getElementById("cycleInput").value, 10) || 1,
+        experiment: parseInt(document.getElementById("expNumInput").value, 10) || 1,
+        title: document.getElementById("titleInput").value,
+        date: document.getElementById("dateInput").value,
+        aim: document.getElementById("aimInput").value,
+        program: codeBlocks,
+        outputs: outputs,
+        result: document.getElementById("resultInput").value,
+        custom_sections: window.currentCustomSections || {},
+        content_blocks: blocksObj,
+        section_formats: { aim: document.getElementById("aimFormatSelect").value },
+        manual_layout: {
+          page_break_before_aim: document.getElementById("mlBreakAim").checked,
+          page_break_before_program: document.getElementById("mlBreakProg").checked,
+          page_break_before_output: document.getElementById("mlBreakOut").checked,
+          page_break_before_result: document.getElementById("mlBreakRes").checked,
+          insert_blank_page_before: document.getElementById("mlBlankBefore").checked,
+          insert_blank_page_after: document.getElementById("mlBlankAfter").checked,
+          arrangement_override: document.getElementById("mlArrOverride").value,
+        },
+      };
+    }
+
+    function populateFormFromObject(exp) {
+      document.getElementById("cycleInput").value = exp.cycle || 1;
+      document.getElementById("expNumInput").value = exp.experiment || 1;
+      document.getElementById("titleInput").value = exp.title || "";
+      document.getElementById("dateInput").value = exp.date || "";
+      document.getElementById("aimInput").value = exp.aim || "";
+      document.getElementById("resultInput").value = exp.result || DEFAULT_RESULT;
+      if (Array.isArray(exp.program)) {
+        codeBlocks = exp.program.map(b => ({ filename: b.filename || "", code: b.code || "" }));
+      } else {
+        codeBlocks = [{ filename: "", code: exp.program || "" }];
+      }
+      if (!codeBlocks.length) codeBlocks = [{ filename: "", code: "" }];
+      outputs = (exp.outputs || []).map(o => ({
+        path: o.path,
+        caption: o.caption || "",
+        caption_position: o.caption_position || "above",
+      }));
+      window.currentCustomSections = Object.assign({}, exp.custom_sections || {});
+      const aimFmt = (exp.section_formats && exp.section_formats.aim) || ((exp.content_blocks && exp.content_blocks.aim && exp.content_blocks.aim.length) ? "custom" : "preserve_original");
+      document.getElementById("aimFormatSelect").value = aimFmt;
+      if (window.ContentEditor) {
+        window.ContentEditor.aimBlocks = (exp.content_blocks && exp.content_blocks.aim) ? JSON.parse(JSON.stringify(exp.content_blocks.aim)) : [];
+        const wrap = document.getElementById("aimCustomBlocksWrap");
+        wrap.style.display = aimFmt === "custom" ? "block" : "none";
+        if (aimFmt === "custom") {
+          window.ContentEditor.renderBlocksList("aim", "aimBlocksContainer", window.ContentEditor.aimBlocks);
+        }
+      }
+      const ml = exp.manual_layout || {};
+      document.getElementById("mlBreakAim").checked = !!ml.page_break_before_aim;
+      document.getElementById("mlBreakProg").checked = !!ml.page_break_before_program;
+      document.getElementById("mlBreakOut").checked = !!ml.page_break_before_output;
+      document.getElementById("mlBreakRes").checked = !!ml.page_break_before_result;
+      document.getElementById("mlBlankBefore").checked = !!ml.insert_blank_page_before;
+      document.getElementById("mlBlankAfter").checked = !!ml.insert_blank_page_after;
+      document.getElementById("mlArrOverride").value = ml.arrangement_override || "";
+      if (window.RecordSettings) window.RecordSettings.syncExperimentFormExtras();
+      renderCodeBlocks();
+      renderOutputs();
+    }
+
+    document.getElementById("btnDuplicateCurrent").onclick = async () => {
+      if (editIndex === null) return;
+      const res = await fetch(`/api/experiments/${editIndex}/duplicate`, { method: "POST" });
+      const data = await res.json();
+      if (res.ok) {
+        experiments = data.experiments;
+        showStatus("Experiment duplicated!", "success");
+        renderExperimentList();
+      }
+    };
+
     refreshExperiments().then(resetForm);
     window.addEventListener("DOMContentLoaded", () => {
       if (window.RecordSettings) window.RecordSettings.loadSettings();
+      if (window.ContentEditor) window.ContentEditor.init();
     });
   </script>
+  <!-- Extraction Preview Modal -->
+  <div id="extractModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <h3 style="margin:0;">Review Extracted Content</h3>
+        <span id="extractSourceLabel" class="badge"></span>
+      </div>
+      <div id="extractWarning" class="hint" style="color:#b91c1c; margin-bottom:6px;"></div>
+      <label>Editable Extracted Text (no content is discarded or rewritten):</label>
+      <textarea id="extractPreviewText" rows="10" spellcheck="true"></textarea>
+      <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:12px; flex-wrap:wrap;">
+        <button type="button" class="btn" id="btnExtractCancel">Cancel</button>
+        <button type="button" class="btn" id="btnExtractInsertText">Insert as Plain Text</button>
+        <button type="button" class="btn btn-primary" id="btnExtractInsertBlocks">Insert as Structured Blocks</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI Structure Suggestion Modal -->
+  <div id="aiModal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3 style="margin:0 0 6px;">AI-Assisted Question Structure Suggestion</h3>
+      <p id="aiSummaryText" class="hint" style="margin:0 0 10px;"></p>
+      <div class="ai-compare">
+        <div>
+          <label>Original Text (Preserved)</label>
+          <div id="aiOriginalPreview" class="ai-box"></div>
+        </div>
+        <div>
+          <label>Suggested Structure Preview</label>
+          <div id="aiSuggestedPreview" class="ai-box"></div>
+        </div>
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:12px;">
+        <button type="button" class="btn" id="btnAiKeepOriginal">Keep Original Text</button>
+        <button type="button" class="btn btn-primary" id="btnAiApprove">Approve &amp; Apply Structure</button>
+      </div>
+    </div>
+  </div>
+
   <script src="/settings.js"></script>
+  <script src="/editor.js"></script>
 </body>
 
 </html>

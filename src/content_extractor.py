@@ -186,7 +186,7 @@ def analyze_and_suggest_structure(text: str) -> dict[str, Any]:
             continue
 
         # Markdown/pipe table detection
-        if "|" in s and s.count("|") >= 2:
+        if "|" in s and s.count("|") >= 1:
             if re.match(r"^[\|\s:-]+$", s):
                 continue
             cells = [c.strip() for c in s.strip("|").split("|")]

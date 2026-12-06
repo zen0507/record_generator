@@ -14,6 +14,12 @@ from flask import Flask, jsonify, render_template, request, send_file
 from werkzeug.utils import secure_filename
 
 from src.config import DEFAULT_CONFIG, load_config, save_config
+from src.content_extractor import (
+    analyze_and_suggest_structure,
+    extract_from_docx,
+    extract_from_image,
+    extract_from_pdf,
+)
 from src.latex_utils import normalize_source_code
 from src.layout_engine import generate_record_pdf, preview_page_plan
 from src.models import CodeBlock, Experiment, OutputItem, load_experiments, save_experiments_json
@@ -32,6 +38,8 @@ DATA_DIR = ROOT_DIR / "data"
 UPLOADS_DIR = DATA_DIR / "uploads"
 EXPERIMENTS_FILE = DATA_DIR / "experiments.json"
 PRESETS_FILE = DATA_DIR / "presets.json"
+DRAFTS_FILE = DATA_DIR / "drafts.json"
+REUSABLE_BLOCKS_FILE = DATA_DIR / "reusable_blocks.json"
 CONFIG_FILE = ROOT_DIR / "record_config.json"
 OUTPUT_PDF = ROOT_DIR / "output" / "practical_record.pdf"
 
@@ -71,6 +79,11 @@ def serve_settings_js():
     return send_file(ROOT_DIR / "ui" / "settings.js", mimetype="application/javascript")
 
 
+@app.route("/editor.js")
+def serve_editor_js():
+    return send_file(ROOT_DIR / "ui" / "editor.js", mimetype="application/javascript")
+
+
 @app.route("/api/experiments", methods=["GET"])
 def api_list_experiments():
     items = _read_store()
@@ -101,6 +114,8 @@ def api_save_experiment():
         "outputs": exp_data.get("outputs", []),
         "result": str(exp_data.get("result", "")).strip(),
         "custom_sections": exp_data.get("custom_sections", {}),
+        "content_blocks": exp_data.get("content_blocks", {}),
+        "section_formats": exp_data.get("section_formats", {}),
         "manual_layout": exp_data.get("manual_layout", {}),
     }
 
@@ -327,6 +342,112 @@ def api_preview_numbering():
         exps = []
     plan = preview_page_plan(exps, cfg)
     return jsonify({"pages": plan})
+
+
+@app.route("/api/extract-content", methods=["POST"])
+def api_extract_content():
+    f = request.files.get("file")
+    if not f or not f.filename:
+        return jsonify({"error": "No file uploaded"}), 400
+    raw = f.read()
+    ext = Path(f.filename).suffix.lower()
+    try:
+        if ext == ".docx":
+            res = extract_from_docx(raw)
+        elif ext == ".pdf":
+            res = extract_from_pdf(raw)
+        elif ext in (".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif"):
+            res = extract_from_image(raw)
+        elif ext in (".txt", ".md"):
+            txt = raw.decode("utf-8-sig", errors="replace")
+            analysis = analyze_and_suggest_structure(txt)
+            res = {"text": txt, "blocks": analysis["suggested_blocks"], "source_type": "text"}
+        else:
+            return jsonify({"error": f"Unsupported file type: {ext}. Use .docx, .pdf, .png, .jpg, or .txt"}), 400
+        return jsonify({"status": "ok", **res})
+    except Exception as exc:
+        return jsonify({"error": f"Extraction failed: {exc}"}), 500
+
+
+@app.route("/api/analyze-question", methods=["POST"])
+def api_analyze_question():
+    payload = request.get_json(force=True)
+    text = str(payload.get("text", ""))
+    return jsonify(analyze_and_suggest_structure(text))
+
+
+@app.route("/api/experiments/<int:idx>/duplicate", methods=["POST"])
+def api_duplicate_experiment(idx: int):
+    items = _read_store()
+    if idx < 0 or idx >= len(items):
+        return jsonify({"error": "Invalid experiment index"}), 404
+    import copy
+    dup = copy.deepcopy(items[idx])
+    dup["title"] = f"{dup.get('title', 'Experiment')} (Copy)"
+    dup["experiment"] = max((e.get("experiment", 0) for e in items), default=0) + 1
+    items.append(dup)
+    saved = _write_store(items)
+    return jsonify({"status": "ok", "experiments": saved})
+
+
+@app.route("/api/drafts", methods=["GET"])
+def api_list_drafts():
+    import json
+    if not DRAFTS_FILE.exists():
+        return jsonify({"drafts": []})
+    return jsonify({"drafts": json.loads(DRAFTS_FILE.read_text(encoding="utf-8"))})
+
+
+@app.route("/api/drafts", methods=["POST"])
+def api_save_draft():
+    import json
+    from datetime import datetime
+    payload = request.get_json(force=True)
+    drafts = json.loads(DRAFTS_FILE.read_text(encoding="utf-8")) if DRAFTS_FILE.exists() else []
+    entry = {
+        "id": uuid.uuid4().hex[:8],
+        "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "label": str(payload.get("label", "Auto-saved Draft")),
+        "experiment": payload.get("experiment", {}),
+    }
+    drafts.insert(0, entry)
+    drafts = drafts[:25]
+    DRAFTS_FILE.write_text(json.dumps(drafts, indent=2, ensure_ascii=False), encoding="utf-8")
+    return jsonify({"status": "ok", "draft": entry, "drafts": drafts})
+
+
+@app.route("/api/reusable-blocks", methods=["GET"])
+def api_list_reusable_blocks():
+    import json
+    if not REUSABLE_BLOCKS_FILE.exists():
+        return jsonify({"blocks": []})
+    return jsonify({"blocks": json.loads(REUSABLE_BLOCKS_FILE.read_text(encoding="utf-8"))})
+
+
+@app.route("/api/reusable-blocks", methods=["POST"])
+def api_save_reusable_block():
+    import json
+    payload = request.get_json(force=True)
+    blocks = json.loads(REUSABLE_BLOCKS_FILE.read_text(encoding="utf-8")) if REUSABLE_BLOCKS_FILE.exists() else []
+    entry = {
+        "id": uuid.uuid4().hex[:8],
+        "name": str(payload.get("name", "Reusable Block")).strip() or "Reusable Block",
+        "block": payload.get("block", {}),
+    }
+    blocks.append(entry)
+    REUSABLE_BLOCKS_FILE.write_text(json.dumps(blocks, indent=2, ensure_ascii=False), encoding="utf-8")
+    return jsonify({"status": "ok", "block": entry, "blocks": blocks})
+
+
+@app.route("/api/reusable-blocks/<block_id>", methods=["DELETE"])
+def api_delete_reusable_block(block_id: str):
+    import json
+    if not REUSABLE_BLOCKS_FILE.exists():
+        return jsonify({"blocks": []})
+    blocks = json.loads(REUSABLE_BLOCKS_FILE.read_text(encoding="utf-8"))
+    blocks = [b for b in blocks if b.get("id") != block_id]
+    REUSABLE_BLOCKS_FILE.write_text(json.dumps(blocks, indent=2, ensure_ascii=False), encoding="utf-8")
+    return jsonify({"status": "ok", "blocks": blocks})
 
 
 def main() -> None:

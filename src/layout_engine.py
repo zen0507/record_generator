@@ -12,7 +12,7 @@ from PIL import Image
 
 from .compiler import compile_tex
 from .config import load_config
-from .latex_utils import escape_latex_text, format_aim_latex, prepare_code_file
+from .latex_utils import escape_latex_text, format_aim_latex, format_blocks_latex, prepare_code_file
 from .models import Experiment, OutputItem
 
 _PAPER_DIMS_MM: dict[str, tuple[float, float]] = {
@@ -342,13 +342,17 @@ def _render_section_heading_tex(sec: dict[str, Any], config: dict[str, Any]) -> 
     sb = float(sec.get("space_before_pt", 0))
     sa = float(sec.get("space_after_pt", 2))
     parts: list[str] = []
+    if sec.get("page_break_before"):
+        parts.append(r"\newpage")
+    else:
+        parts.append(r"\needspace{4\baselineskip}")
     if sb > 0:
         parts.append(rf"\vspace{{{sb}pt}}")
     parts.append(
-        rf"{{{align}\noindent{font_cmd}\fontsize{{{size_pt}}}{{{leading}}}\selectfont{weight_cmd} {label}\par}}"
+        rf"{{{align}\noindent{font_cmd}\fontsize{{{size_pt}}}{{{leading}}}\selectfont{weight_cmd} {label}\par\nopagebreak[4]}}"
     )
     if sa > 0:
-        parts.append(rf"\vspace{{{sa}pt}}")
+        parts.append(rf"\vspace{{{sa}pt}}\nopagebreak[4]")
     return "\n".join(parts)
 
 
@@ -425,18 +429,22 @@ def _build_writeup_tex(
         if sec_id == "aim":
             if is_manual and manual.get("page_break_before_aim"):
                 body_parts.append(r"\newpage")
-            if not exp.aim.strip():
+            aim_blocks = (exp.content_blocks or {}).get("aim")
+            if not aim_blocks and not exp.aim.strip():
                 continue
             body_parts.append(_render_section_heading_tex(sec, config))
-            indent_in = float(sec.get("indent_in", layout["aim_indent_in"]))
-            body_parts.append(
-                format_aim_latex(
-                    exp.aim,
-                    indent_in=indent_in,
-                    font_pt=float(sizes["aim_pt"]),
-                    leading_pt=float(sizes["aim_leading_pt"]),
+            if aim_blocks:
+                body_parts.append(format_blocks_latex(aim_blocks, sec, config, exp_work_dir=exp_work_dir))
+            else:
+                indent_in = float(sec.get("indent_in", layout["aim_indent_in"]))
+                body_parts.append(
+                    format_aim_latex(
+                        exp.aim,
+                        indent_in=indent_in,
+                        font_pt=float(sec.get("body_pt") or sizes["aim_pt"]),
+                        leading_pt=float(sec.get("line_spacing_pt") or sizes["aim_leading_pt"]),
+                    )
                 )
-            )
         elif sec_id == "program":
             if is_manual and manual.get("page_break_before_program"):
                 body_parts.append(r"\newpage")
@@ -481,20 +489,24 @@ def _build_writeup_tex(
                 body_parts.append(heading_tex)
                 body_parts.append(res_body + r"\par")
         else:
-            # Custom user-defined section (e.g., objective, algorithm, procedure, conclusion)
+            # Custom user-defined section (e.g., objective, algorithm, procedure, conclusion, notes)
+            sec_blocks = (exp.content_blocks or {}).get(sec_id)
             content = (exp.custom_sections or {}).get(sec_id, "").strip()
-            if not content:
+            if not sec_blocks and not content:
                 continue
             body_parts.append(_render_section_heading_tex(sec, config))
-            indent_in = float(sec.get("indent_in", 0.5))
-            body_parts.append(
-                format_aim_latex(
-                    content,
-                    indent_in=indent_in,
-                    font_pt=float(sizes["aim_pt"]),
-                    leading_pt=float(sizes["aim_leading_pt"]),
+            if sec_blocks:
+                body_parts.append(format_blocks_latex(sec_blocks, sec, config, exp_work_dir=exp_work_dir))
+            else:
+                indent_in = float(sec.get("indent_in", 0.5))
+                body_parts.append(
+                    format_aim_latex(
+                        content,
+                        indent_in=indent_in,
+                        font_pt=float(sec.get("body_pt") or sizes["aim_pt"]),
+                        leading_pt=float(sec.get("line_spacing_pt") or sizes["aim_leading_pt"]),
+                    )
                 )
-            )
 
     if inline_outputs and not outputs_first and exp.outputs:
         if is_manual and manual.get("page_break_before_output"):

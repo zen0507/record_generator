@@ -269,10 +269,16 @@
           <h3 style="margin:0;">Section Headings (Drag to Reorder)</h3>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <select id="addSectionPresetSelect" style="width:auto;">
+              <option value="aim|AIM:">AIM:</option>
               <option value="objective|OBJECTIVE:">OBJECTIVE:</option>
+              <option value="theory|THEORY:">THEORY:</option>
+              <option value="requirements|REQUIREMENTS:">REQUIREMENTS:</option>
               <option value="algorithm|ALGORITHM:">ALGORITHM:</option>
               <option value="procedure|PROCEDURE:">PROCEDURE:</option>
+              <option value="program|PROGRAM:">PROGRAM:</option>
+              <option value="result|RESULT:">RESULT:</option>
               <option value="conclusion|CONCLUSION:">CONCLUSION:</option>
+              <option value="notes|NOTES:">NOTES:</option>
               <option value="custom|CUSTOM SECTION:">Custom Heading...</option>
             </select>
             <button type="button" class="btn btn-sm btn-primary" id="btnAddSection">+ Add Heading</button>
@@ -283,31 +289,61 @@
             <div class="section-item-card" draggable="true" data-sec-idx="${idx}">
               <div class="section-item-top">
                 <span class="drag-handle" title="Drag to reorder">☰</span>
-                <input type="checkbox" data-sec-toggle="${idx}" ${sec.enabled ? "checked" : ""} title="Show/Hide section" />
-                <input type="text" data-sec-label="${idx}" value="${sec.label || ""}" style="max-width:190px; font-weight:600;" />
-                <select data-sec-cap="${idx}" style="max-width:120px;">
+                <input type="checkbox" data-sec-toggle="${idx}" ${sec.enabled ? "checked" : ""} title="Show/Hide section (keeps content)" />
+                <input type="text" data-sec-label="${idx}" value="${sec.label || ""}" style="max-width:170px; font-weight:600;" />
+                <select data-sec-cap="${idx}" style="max-width:110px;">
                   <option value="upper" ${sec.capitalization === "upper" ? "selected" : ""}>UPPERCASE</option>
                   <option value="title" ${sec.capitalization === "title" ? "selected" : ""}>Title Case</option>
                   <option value="lower" ${sec.capitalization === "lower" ? "selected" : ""}>lowercase</option>
                   <option value="as_is" ${sec.capitalization === "as_is" ? "selected" : ""}>As Typed</option>
                 </select>
-                <select data-sec-align="${idx}" style="max-width:105px;">
+                <select data-sec-align="${idx}" style="max-width:95px;">
                   <option value="left" ${sec.alignment === "left" ? "selected" : ""}>Left</option>
                   <option value="center" ${sec.alignment === "center" ? "selected" : ""}>Center</option>
                   <option value="right" ${sec.alignment === "right" ? "selected" : ""}>Right</option>
                 </select>
-                <input type="number" data-sec-size="${idx}" value="${sec.size_pt || 14}" min="8" max="28" style="max-width:68px;" title="Font size (pt)" />
-                <select data-sec-weight="${idx}" style="max-width:95px;">
-                  <option value="bold" ${sec.weight !== "normal" ? "selected" : ""}>Bold</option>
-                  <option value="normal" ${sec.weight === "normal" ? "selected" : ""}>Normal</option>
-                </select>
-                ${sec.id === "result" ? `<label style="display:inline-flex;align-items:center;gap:4px;margin:0;font-size:0.78rem;"><input type="checkbox" data-sec-pin="${idx}" ${sec.pin_bottom ? "checked" : ""} /> Pin bottom</label>` : ""}
+                <input type="number" data-sec-size="${idx}" value="${sec.size_pt || 14}" min="8" max="28" style="max-width:60px;" title="Heading font size (pt)" />
+                <button type="button" class="btn btn-sm" data-sec-adv="${idx}" title="Detailed spacing & numbering">Spacing</button>
+                <button type="button" class="btn btn-sm" data-sec-dup="${idx}" title="Duplicate section">Dup</button>
                 <button type="button" class="btn btn-sm" data-sec-up="${idx}" ${idx === 0 ? "disabled" : ""}>↑</button>
                 <button type="button" class="btn btn-sm" data-sec-dn="${idx}" ${idx === sections.length - 1 ? "disabled" : ""}>↓</button>
-                ${sec.is_custom ? `<button type="button" class="btn btn-sm btn-danger" data-sec-rm="${idx}">✕</button>` : ""}
+                <button type="button" class="btn btn-sm btn-danger" data-sec-rm="${idx}" title="Delete section">✕</button>
+              </div>
+              <div class="sec-adv-drawer" id="secAdv_${idx}" style="display:none; margin-top:8px; padding-top:8px; border-top:1px dashed #cbd5e1;">
+                <div class="grid-3">
+                  <div><label>Space Before (pt)</label><input type="number" data-sec-sb="${idx}" value="${sec.space_before_pt ?? 0}" /></div>
+                  <div><label>Space After (pt)</label><input type="number" data-sec-sa="${idx}" value="${sec.space_after_pt ?? 2}" /></div>
+                  <div><label>Indent (in)</label><input type="number" step="0.1" data-sec-ind="${idx}" value="${sec.indent_in ?? 0.5}" /></div>
+                  <div><label>First-Line Indent (in)</label><input type="number" step="0.1" data-sec-fli="${idx}" value="${sec.first_line_indent_in ?? 0}" /></div>
+                  <div><label>Paragraph Spacing (pt)</label><input type="number" data-sec-ps="${idx}" value="${sec.paragraph_spacing_pt ?? 3}" /></div>
+                  <div><label>List Item Spacing (pt)</label><input type="number" data-sec-ls="${idx}" value="${sec.list_item_spacing_pt ?? 3}" /></div>
+                  <div>
+                    <label>List Numbering</label>
+                    <select data-sec-numstyle="${idx}">
+                      <option value="1" ${(sec.list_number_style || "1") === "1" ? "selected" : ""}>1, 2, 3</option>
+                      <option value="01" ${sec.list_number_style === "01" ? "selected" : ""}>01, 02, 03</option>
+                      <option value="(1)" ${sec.list_number_style === "(1)" ? "selected" : ""}>(1), (2), (3)</option>
+                      <option value="(a)" ${sec.list_number_style === "(a)" ? "selected" : ""}>(a), (b), (c)</option>
+                      <option value="A" ${sec.list_number_style === "A" ? "selected" : ""}>A, B, C</option>
+                      <option value="(i)" ${sec.list_number_style === "(i)" ? "selected" : ""}>(i), (ii), (iii)</option>
+                      <option value="I" ${sec.list_number_style === "I" ? "selected" : ""}>I, II, III</option>
+                      <option value="custom" ${sec.list_number_style === "custom" ? "selected" : ""}>Custom Symbol</option>
+                    </select>
+                  </div>
+                  <div style="display:flex; align-items:end; gap:10px;">
+                    <label class="toggle-row"><input type="checkbox" data-sec-pb="${idx}" ${sec.page_break_before ? "checked" : ""} /> Start on New Page</label>
+                    ${sec.id === "result" ? `<label class="toggle-row"><input type="checkbox" data-sec-pin="${idx}" ${sec.pin_bottom ? "checked" : ""} /> Pin bottom</label>` : ""}
+                  </div>
+                </div>
               </div>
             </div>
           `).join("")}
+        </div>
+        <div id="deletedSectionsTray" style="margin-top:8px;">
+          ${(window.ContentEditor && window.ContentEditor.deletedSectionsTrash.length) ? `
+            <span class="hint">Deleted sections (click to restore): </span>
+            ${window.ContentEditor.deletedSectionsTrash.map((d, ti) => `<button type="button" class="btn btn-sm" data-sec-restore="${ti}">↺ ${d.label}</button>`).join(" ")}
+          ` : ""}
         </div>
       </div>
 
@@ -404,11 +440,48 @@
         S.renderLivePreview();
       };
     });
-    el.querySelectorAll("[data-sec-weight]").forEach((sel) => {
-      sel.onchange = (e) => {
-        sections[+e.target.dataset.secWeight].weight = e.target.value;
-        S.renderLivePreview();
+    el.querySelectorAll("[data-sec-adv]").forEach((btn) => {
+      btn.onclick = () => {
+        const d = document.getElementById("secAdv_" + btn.dataset.secAdv);
+        if (d) d.style.display = d.style.display === "none" ? "block" : "none";
       };
+    });
+    el.querySelectorAll("[data-sec-dup]").forEach((btn) => {
+      btn.onclick = () => {
+        const i = +btn.dataset.secDup;
+        const copy = deepClone(sections[i]);
+        copy.id = copy.id + "_copy_" + Date.now().toString().slice(-4);
+        copy.label = copy.label + " (Copy)";
+        copy.is_custom = true;
+        sections.splice(i + 1, 0, copy);
+        S.renderHeadingsTab();
+        S.renderLivePreview();
+        S.syncExperimentFormExtras();
+      };
+    });
+    el.querySelectorAll("[data-sec-sb]").forEach((inp) => {
+      inp.oninput = (e) => { sections[+e.target.dataset.secSb].space_before_pt = parseFloat(e.target.value) || 0; };
+    });
+    el.querySelectorAll("[data-sec-sa]").forEach((inp) => {
+      inp.oninput = (e) => { sections[+e.target.dataset.secSa].space_after_pt = parseFloat(e.target.value) || 0; };
+    });
+    el.querySelectorAll("[data-sec-ind]").forEach((inp) => {
+      inp.oninput = (e) => { sections[+e.target.dataset.secInd].indent_in = parseFloat(e.target.value) || 0; };
+    });
+    el.querySelectorAll("[data-sec-fli]").forEach((inp) => {
+      inp.oninput = (e) => { sections[+e.target.dataset.secFli].first_line_indent_in = parseFloat(e.target.value) || 0; };
+    });
+    el.querySelectorAll("[data-sec-ps]").forEach((inp) => {
+      inp.oninput = (e) => { sections[+e.target.dataset.secPs].paragraph_spacing_pt = parseFloat(e.target.value) || 0; };
+    });
+    el.querySelectorAll("[data-sec-ls]").forEach((inp) => {
+      inp.oninput = (e) => { sections[+e.target.dataset.secLs].list_item_spacing_pt = parseFloat(e.target.value) || 0; };
+    });
+    el.querySelectorAll("[data-sec-numstyle]").forEach((sel) => {
+      sel.onchange = (e) => { sections[+e.target.dataset.secNumstyle].list_number_style = e.target.value; };
+    });
+    el.querySelectorAll("[data-sec-pb]").forEach((cb) => {
+      cb.onchange = (e) => { sections[+e.target.dataset.secPb].page_break_before = e.target.checked; };
     });
     el.querySelectorAll("[data-sec-pin]").forEach((cb) => {
       cb.onchange = (e) => {
@@ -438,10 +511,25 @@
     });
     el.querySelectorAll("[data-sec-rm]").forEach((btn) => {
       btn.onclick = () => {
-        sections.splice(+btn.dataset.secRm, 1);
+        const i = +btn.dataset.secRm;
+        if (!confirm(`Delete section "${sections[i].label}"? You can restore it from the tray below.`)) return;
+        const [removed] = sections.splice(i, 1);
+        if (window.ContentEditor) window.ContentEditor.deletedSectionsTrash.push(removed);
         S.renderHeadingsTab();
         S.renderLivePreview();
         S.syncExperimentFormExtras();
+      };
+    });
+    el.querySelectorAll("[data-sec-restore]").forEach((btn) => {
+      btn.onclick = () => {
+        const ti = +btn.dataset.secRestore;
+        if (window.ContentEditor) {
+          const [restored] = window.ContentEditor.deletedSectionsTrash.splice(ti, 1);
+          if (restored) sections.push(restored);
+          S.renderHeadingsTab();
+          S.renderLivePreview();
+          S.syncExperimentFormExtras();
+        }
       };
     });
 
