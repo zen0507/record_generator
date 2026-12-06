@@ -13,15 +13,26 @@ import fitz
 from flask import Flask, jsonify, render_template, request, send_file
 from werkzeug.utils import secure_filename
 
-from src.config import load_config
+from src.config import DEFAULT_CONFIG, load_config, save_config
 from src.latex_utils import normalize_source_code
-from src.layout_engine import generate_record_pdf
+from src.layout_engine import generate_record_pdf, preview_page_plan
 from src.models import CodeBlock, Experiment, OutputItem, load_experiments, save_experiments_json
+from src.presets import (
+    delete_heading_template,
+    delete_user_preset,
+    get_preset_by_id,
+    list_all_presets,
+    save_heading_template,
+    save_user_preset,
+    set_active_preset_id,
+)
 
 ROOT_DIR = Path(__file__).resolve().parent
 DATA_DIR = ROOT_DIR / "data"
 UPLOADS_DIR = DATA_DIR / "uploads"
 EXPERIMENTS_FILE = DATA_DIR / "experiments.json"
+PRESETS_FILE = DATA_DIR / "presets.json"
+CONFIG_FILE = ROOT_DIR / "record_config.json"
 OUTPUT_PDF = ROOT_DIR / "output" / "practical_record.pdf"
 
 DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -51,8 +62,13 @@ def _write_store(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 @app.route("/")
 def index() -> str:
-    cfg = load_config(ROOT_DIR / "record_config.json")
+    cfg = load_config(CONFIG_FILE)
     return render_template("index.html", default_result=cfg["defaults"]["result_text"])
+
+
+@app.route("/settings.js")
+def serve_settings_js():
+    return send_file(ROOT_DIR / "ui" / "settings.js", mimetype="application/javascript")
 
 
 @app.route("/api/experiments", methods=["GET"])
@@ -84,6 +100,8 @@ def api_save_experiment():
         "program": norm_prog if len(norm_prog) > 1 or (norm_prog and norm_prog[0]["filename"]) else (norm_prog[0]["code"] if norm_prog else ""),
         "outputs": exp_data.get("outputs", []),
         "result": str(exp_data.get("result", "")).strip(),
+        "custom_sections": exp_data.get("custom_sections", {}),
+        "manual_layout": exp_data.get("manual_layout", {}),
     }
 
     if edit_index is not None and 0 <= int(edit_index) < len(items):
@@ -194,6 +212,121 @@ def api_download_pdf():
     if not OUTPUT_PDF.exists():
         return jsonify({"error": "PDF not generated yet."}), 404
     return send_file(OUTPUT_PDF, as_attachment=False, download_name="practical_record.pdf")
+
+
+@app.route("/api/settings", methods=["GET"])
+def api_get_settings():
+    cfg = load_config(CONFIG_FILE)
+    pdata = list_all_presets(PRESETS_FILE)
+    return jsonify({
+        "config": cfg,
+        "presets": pdata["presets"],
+        "heading_templates": pdata["heading_templates"],
+        "active_preset_id": pdata["active_preset_id"],
+    })
+
+
+@app.route("/api/settings", methods=["POST"])
+def api_save_settings():
+    payload = request.get_json(force=True)
+    new_cfg = payload.get("config", payload)
+    saved = save_config(new_cfg, CONFIG_FILE)
+    return jsonify({"status": "ok", "config": saved})
+
+
+@app.route("/api/settings/reset", methods=["POST"])
+def api_reset_settings():
+    saved = save_config(DEFAULT_CONFIG, CONFIG_FILE)
+    set_active_preset_id(PRESETS_FILE, "original")
+    return jsonify({"status": "ok", "config": saved, "active_preset_id": "original"})
+
+
+@app.route("/api/presets", methods=["POST"])
+def api_create_preset():
+    payload = request.get_json(force=True)
+    name = str(payload.get("name", "Custom Preset"))
+    desc = str(payload.get("description", ""))
+    cfg = payload.get("config") or load_config(CONFIG_FILE)
+    preset = save_user_preset(PRESETS_FILE, name=name, config=cfg, description=desc)
+    pdata = list_all_presets(PRESETS_FILE)
+    return jsonify({"status": "ok", "preset": preset, "presets": pdata["presets"], "active_preset_id": pdata["active_preset_id"]})
+
+
+@app.route("/api/presets/<preset_id>", methods=["PUT"])
+def api_update_preset(preset_id: str):
+    payload = request.get_json(force=True)
+    target = get_preset_by_id(preset_id, PRESETS_FILE)
+    if not target:
+        return jsonify({"error": "Preset not found"}), 404
+    if target.get("builtin"):
+        return jsonify({"error": "Built-in presets cannot be overwritten; duplicate it instead."}), 400
+    updated = save_user_preset(
+        PRESETS_FILE,
+        name=str(payload.get("name", target["name"])),
+        description=str(payload.get("description", target.get("description", ""))),
+        config=payload.get("config", target["config"]),
+        preset_id=preset_id,
+    )
+    pdata = list_all_presets(PRESETS_FILE)
+    return jsonify({"status": "ok", "preset": updated, "presets": pdata["presets"]})
+
+
+@app.route("/api/presets/<preset_id>", methods=["DELETE"])
+def api_delete_preset(preset_id: str):
+    if not delete_user_preset(PRESETS_FILE, preset_id):
+        return jsonify({"error": "Cannot delete built-in or missing preset."}), 400
+    pdata = list_all_presets(PRESETS_FILE)
+    return jsonify({"status": "ok", "presets": pdata["presets"], "active_preset_id": pdata["active_preset_id"]})
+
+
+@app.route("/api/presets/<preset_id>/apply", methods=["POST"])
+def api_apply_preset(preset_id: str):
+    target = get_preset_by_id(preset_id, PRESETS_FILE)
+    if not target:
+        return jsonify({"error": "Preset not found"}), 404
+    saved = save_config(target["config"], CONFIG_FILE)
+    set_active_preset_id(PRESETS_FILE, preset_id)
+    return jsonify({"status": "ok", "config": saved, "active_preset_id": preset_id})
+
+
+@app.route("/api/presets/import", methods=["POST"])
+def api_import_preset():
+    payload = request.get_json(force=True)
+    name = str(payload.get("name", "Imported Template"))
+    desc = str(payload.get("description", "Imported JSON template"))
+    cfg = payload.get("config") or payload
+    preset = save_user_preset(PRESETS_FILE, name=name, config=cfg, description=desc)
+    saved = save_config(preset["config"], CONFIG_FILE)
+    pdata = list_all_presets(PRESETS_FILE)
+    return jsonify({"status": "ok", "preset": preset, "config": saved, "presets": pdata["presets"], "active_preset_id": pdata["active_preset_id"]})
+
+
+@app.route("/api/heading-templates", methods=["POST"])
+def api_save_heading_template():
+    payload = request.get_json(force=True)
+    tpl = save_heading_template(PRESETS_FILE, str(payload.get("name", "Heading Template")), payload.get("headings", {}))
+    pdata = list_all_presets(PRESETS_FILE)
+    return jsonify({"status": "ok", "template": tpl, "heading_templates": pdata["heading_templates"]})
+
+
+@app.route("/api/heading-templates/<tpl_id>", methods=["DELETE"])
+def api_delete_heading_template(tpl_id: str):
+    if not delete_heading_template(PRESETS_FILE, tpl_id):
+        return jsonify({"error": "Heading template not found"}), 404
+    pdata = list_all_presets(PRESETS_FILE)
+    return jsonify({"status": "ok", "heading_templates": pdata["heading_templates"]})
+
+
+@app.route("/api/preview-numbering", methods=["POST"])
+def api_preview_numbering():
+    payload = request.get_json(silent=True) or {}
+    cfg = payload.get("config") or load_config(CONFIG_FILE)
+    if EXPERIMENTS_FILE.exists():
+        exps = load_experiments(EXPERIMENTS_FILE, base_dir=ROOT_DIR, sort_entries=True)
+    else:
+        exps = []
+    plan = preview_page_plan(exps, cfg)
+    return jsonify({"pages": plan})
 
 
 def main() -> None:

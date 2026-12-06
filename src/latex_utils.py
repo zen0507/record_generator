@@ -185,3 +185,194 @@ def prepare_code_file(code: str, target_path: Path) -> tuple[Path, str, str]:
     target_path.parent.mkdir(parents=True, exist_ok=True)
     target_path.write_text("".join(buf).rstrip("\n") + "\n", encoding="utf-8")
     return target_path, escape_open, escape_close
+
+
+def format_rich_inline_latex(text: str) -> str:
+    """Convert light rich-text markers (**bold**, *italic*, __underline__, $math$) to LaTeX safely."""
+    if not text:
+        return ""
+    # Preserve inline math $...$ before escaping prose
+    token_re = re.compile(r"(\$\$[^$]+\$\$|\$[^$\n]+\$|\*\*[^*]+\*\*|__[^_]+__|\*[^*\n]+\*)")
+    parts: list[str] = []
+    pos = 0
+    for m in token_re.finditer(text):
+        if m.start() > pos:
+            parts.append(escape_latex_text(text[pos : m.start()]))
+        tok = m.group(0)
+        if tok.startswith("$$") or tok.startswith("$"):
+            parts.append(tok)
+        elif tok.startswith("**") and tok.endswith("**"):
+            parts.append(rf"\textbf{{{escape_latex_text(tok[2:-2])}}}")
+        elif tok.startswith("__") and tok.endswith("__"):
+            parts.append(rf"\underline{{{escape_latex_text(tok[2:-2])}}}")
+        elif tok.startswith("*") and tok.endswith("*"):
+            parts.append(rf"\textit{{{escape_latex_text(tok[1:-1])}}}")
+        pos = m.end()
+    if pos < len(text):
+        parts.append(escape_latex_text(text[pos:]))
+    return "".join(parts)
+
+
+def _enum_label_for_style(style: str, custom_sym: str = "") -> str:
+    mapping = {
+        "1": r"\arabic*.",
+        "01": r"0\arabic*.",
+        "(1)": r"(\arabic*)",
+        "(a)": r"(\alph*)",
+        "a": r"\alph*.",
+        "A": r"\Alph*.",
+        "(i)": r"(\roman*)",
+        "i": r"\roman*.",
+        "I": r"\Roman*.",
+    }
+    if style == "custom" and custom_sym:
+        return escape_latex_text(custom_sym)
+    return mapping.get(style, r"\arabic*.")
+
+
+def format_blocks_latex(
+    blocks: list[dict[str, Any]],
+    section_cfg: dict[str, Any],
+    global_cfg: dict[str, Any],
+    exp_work_dir: Path | None = None,
+) -> str:
+    """Render structured content blocks (paragraphs, lists, nested Q&A, tables, math, notes, dividers, images, code) to LaTeX."""
+    if not blocks:
+        return ""
+
+    sizes = global_cfg.get("sizes", {})
+    pd = global_cfg.get("page_design", {})
+    indent_in = float(section_cfg.get("indent_in", 0.5))
+    font_pt = float(section_cfg.get("body_pt") or sizes.get("aim_pt", 12))
+    leading_pt = float(section_cfg.get("line_spacing_pt") or sizes.get("aim_leading_pt", 16))
+    par_space_pt = float(section_cfg.get("paragraph_spacing_pt", pd.get("paragraph_spacing_pt", 3)))
+    list_item_sep = float(section_cfg.get("list_item_spacing_pt", 3))
+    first_line_in = float(section_cfg.get("first_line_indent_in", 0.0))
+    align = section_cfg.get("body_alignment", "left")
+    align_cmd = r"\centering" if align == "center" else (r"\raggedleft" if align == "right" else r"\raggedright")
+    num_style = section_cfg.get("list_number_style", "1")
+    sub_style = section_cfg.get("sub_number_style", "(a)")
+    custom_sym = section_cfg.get("custom_number_symbol", "")
+
+    out: list[str] = [
+        rf"\begin{{list}}{{}}{{\setlength{{\leftmargin}}{{{indent_in}in}}\setlength{{\itemindent}}{{{first_line_in}in}}\setlength{{\parsep}}{{{par_space_pt}pt}}\setlength{{\topsep}}{{0pt}}\setlength{{\partopsep}}{{0pt}}}}",
+        rf"\item[] \fontsize{{{font_pt}}}{{{leading_pt}}}\selectfont{align_cmd}",
+    ]
+
+    for idx, blk in enumerate(blocks, start=1):
+        btype = blk.get("type", "paragraph")
+        if btype in ("paragraph", "rich_text"):
+            txt = blk.get("text", "").strip()
+            if txt:
+                out.append(rf"{format_rich_inline_latex(txt)}\par\vspace{{{par_space_pt}pt}}")
+        elif btype == "heading":
+            txt = blk.get("text", "").strip()
+            if txt:
+                out.append(rf"\needspace{{3\baselineskip}}\noindent\textbf{{{format_rich_inline_latex(txt)}}}\par\nopagebreak[4]\vspace{{2pt}}")
+        elif btype == "numbered_list":
+            items = [str(x).strip() for x in (blk.get("items") or []) if str(x).strip()]
+            if items:
+                lbl = _enum_label_for_style(blk.get("style", num_style), custom_sym)
+                out.append(rf"\begin{{enumerate}}[label={lbl}, leftmargin=0.25in, itemsep={list_item_sep}pt, parsep=0pt, topsep=4pt]")
+                for it in items:
+                    out.append(rf"\item {format_rich_inline_latex(it)}")
+                out.append(r"\end{enumerate}")
+        elif btype == "bullet_list":
+            items = [str(x).strip() for x in (blk.get("items") or []) if str(x).strip()]
+            if items:
+                sym = blk.get("symbol", r"\textbullet")
+                out.append(rf"\begin{{itemize}}[label={sym}, leftmargin=0.25in, itemsep={list_item_sep}pt, parsep=0pt, topsep=4pt]")
+                for it in items:
+                    out.append(rf"\item {format_rich_inline_latex(it)}")
+                out.append(r"\end{itemize}")
+        elif btype == "nested_list":
+            items = blk.get("items") or []
+            if items:
+                lbl = _enum_label_for_style(blk.get("style", num_style), custom_sym)
+                sub_lbl = _enum_label_for_style(blk.get("sub_style", sub_style))
+                out.append(rf"\begin{{enumerate}}[label={lbl}, leftmargin=0.25in, itemsep={list_item_sep}pt, parsep=0pt, topsep=4pt]")
+                for entry in items:
+                    if isinstance(entry, dict):
+                        out.append(rf"\item {format_rich_inline_latex(str(entry.get('text', '')))}")
+                        subs = [str(s).strip() for s in (entry.get("subitems") or []) if str(s).strip()]
+                        if subs:
+                            out.append(rf"\begin{{enumerate}}[label={sub_lbl}, leftmargin=0.28in, itemsep=2pt, parsep=0pt, topsep=2pt]")
+                            for s in subs:
+                                out.append(rf"\item {format_rich_inline_latex(s)}")
+                            out.append(r"\end{enumerate}")
+                    else:
+                        out.append(rf"\item {format_rich_inline_latex(str(entry))}")
+                out.append(r"\end{enumerate}")
+        elif btype == "question":
+            qtxt = str(blk.get("text", "")).strip()
+            subs = [str(s).strip() for s in (blk.get("subquestions") or []) if str(s).strip()]
+            keep = bool(blk.get("keep_together", True))
+            if keep:
+                out.append(r"\needspace{4\baselineskip}\begin{samepage}")
+            if qtxt:
+                out.append(rf"\noindent\textbf{{Q:}} {format_rich_inline_latex(qtxt)}\par\vspace{{2pt}}")
+            if subs:
+                sub_lbl = _enum_label_for_style(blk.get("sub_style", sub_style))
+                out.append(rf"\begin{{enumerate}}[label={sub_lbl}, leftmargin=0.28in, itemsep=2pt, parsep=0pt, topsep=2pt]")
+                for s in subs:
+                    out.append(rf"\item {format_rich_inline_latex(s)}")
+                out.append(r"\end{enumerate}")
+            if keep:
+                out.append(r"\end{samepage}")
+            out.append(rf"\vspace{{{par_space_pt}pt}}")
+        elif btype == "qa":
+            qtxt = str(blk.get("question", "")).strip()
+            atxt = str(blk.get("answer", "")).strip()
+            out.append(r"\needspace{4\baselineskip}")
+            if qtxt:
+                out.append(rf"\noindent\textbf{{Q:}} {format_rich_inline_latex(qtxt)}\par")
+            if atxt:
+                out.append(rf"\noindent\textbf{{Ans:}} {format_rich_inline_latex(atxt)}\par\vspace{{{par_space_pt}pt}}")
+        elif btype == "table":
+            rows = blk.get("rows") or []
+            if rows:
+                cols = max(len(r) for r in rows)
+                col_spec = "|" + "l|" * cols
+                out.append(r"\vspace{4pt}\begin{longtable}{" + col_spec + "}")
+                out.append(r"\hline")
+                for r_idx, row in enumerate(rows):
+                    padded = list(row) + [""] * (cols - len(row))
+                    cells = [
+                        rf"\textbf{{{format_rich_inline_latex(str(c))}}}" if (r_idx == 0 and blk.get("has_header", True)) else format_rich_inline_latex(str(c))
+                        for c in padded
+                    ]
+                    out.append(" & ".join(cells) + r" \\ \hline")
+                    if r_idx == 0 and blk.get("has_header", True):
+                        out.append(r"\endhead")
+                out.append(r"\end{longtable}\vspace{4pt}")
+        elif btype == "math":
+            formula = str(blk.get("formula", "")).strip()
+            if formula:
+                if formula.startswith("$") or formula.startswith(r"\["):
+                    out.append(formula + r"\par")
+                else:
+                    out.append(rf"\[ {formula} \]")
+        elif btype == "note":
+            ntxt = str(blk.get("text", "")).strip()
+            if ntxt:
+                out.append(
+                    r"\vspace{4pt}\noindent\fbox{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{"
+                    rf"{format_rich_inline_latex(ntxt)}"
+                    r"}}\par\vspace{4pt}"
+                )
+        elif btype == "divider":
+            out.append(r"\par\vspace{4pt}\noindent\rule{\linewidth}{0.5pt}\par\vspace{4pt}")
+        elif btype == "code" and exp_work_dir is not None:
+            code_str = str(blk.get("code", ""))
+            if code_str.strip():
+                cf, eo, ec = prepare_code_file(code_str, exp_work_dir / f"inline_block_{idx}.txt")
+                out.append(rf"\lstinputlisting[escapeinside={{{eo}}}{{{ec}}}]{{{cf.resolve().as_posix()}}}")
+        elif btype == "image":
+            img_path = str(blk.get("path", "")).strip()
+            if img_path:
+                p = Path(img_path).resolve().as_posix()
+                w_pct = float(blk.get("width_pct", 80)) / 100.0
+                out.append(rf"{{\centering\includegraphics[width={w_pct:.2f}\linewidth,keepaspectratio]{{{p}}}\par}}")
+
+    out.append(r"\end{list}")
+    return "\n".join(out)

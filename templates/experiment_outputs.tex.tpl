@@ -1,4 +1,4 @@
-\documentclass[a4paper]{article}
+\documentclass[@@PAPER_DOC_OPT@@]{article}
 @@PREAMBLE_COMMON@@
 
 \pagestyle{empty}

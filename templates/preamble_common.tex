@@ -1,8 +1,9 @@
 % Shared preamble settings for Practical Record Book
-\usepackage[a4paper, top=@@TOP_MM@@mm, bottom=@@BOTTOM_MM@@mm, left=@@LEFT_MM@@mm, right=@@RIGHT_MM@@mm, footskip=@@FOOTSKIP_PT@@pt]{geometry}
+\usepackage[@@PAPER_GEOMETRY@@, top=@@TOP_MM@@mm, bottom=@@BOTTOM_MM@@mm, left=@@LEFT_MM@@mm, right=@@RIGHT_MM@@mm, footskip=@@FOOTSKIP_PT@@pt]{geometry}
 \usepackage{fontspec}
 \setmainfont{@@MAIN_FONT@@}
-\newfontfamily\codefont[Ligatures={NoRequired,NoCommon,NoContextual}]{@@MAIN_FONT@@}
+\newfontfamily\codefont[Ligatures={NoRequired,NoCommon,NoContextual}]{@@CODE_FONT@@}
+\newfontfamily\headingfont{@@HEADING_FONT@@}
 \setsansfont{@@FOOTER_FONT@@}
 \usepackage{graphicx}
 \usepackage{enumitem}
@@ -11,7 +12,9 @@
 \usepackage{ragged2e}
 
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{0pt}
+\setlength{\parskip}{@@PARSKIP_PT@@pt}
+
+@@COLOR_DEFS@@
 
 \lstset{
   basicstyle=\fontsize{@@CODE_PT@@}{@@CODE_LEADING_PT@@}\selectfont\codefont,
@@ -26,5 +29,5 @@
   aboveskip=2pt,
   belowskip=4pt,
   escapeinside={((*@}{@*))},
-  literate={"}{{\char34}}1 {'}{{\char39}}1 {-}{{\char45}}1
+  literate={"}{{\char34}}1 {'}{{\char39}}1 {-}{{\char45}}1@@LST_EXTRA@@
 }

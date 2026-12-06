@@ -38,6 +38,10 @@ class Experiment:
     outputs: list[OutputItem] = field(default_factory=list)
     date: str = ""
     result: str = ""
+    custom_sections: dict[str, str] = field(default_factory=dict)
+    content_blocks: dict[str, list[dict[str, Any]]] = field(default_factory=dict)
+    section_formats: dict[str, str] = field(default_factory=dict)
+    manual_layout: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize to JSON-compatible dictionary."""
@@ -57,7 +61,7 @@ class Experiment:
             }
             for o in self.outputs
         ]
-        return {
+        data: dict[str, Any] = {
             "cycle": self.cycle,
             "experiment": self.experiment,
             "title": self.title,
@@ -67,6 +71,15 @@ class Experiment:
             "outputs": out_data,
             "result": self.result,
         }
+        if self.custom_sections:
+            data["custom_sections"] = self.custom_sections
+        if self.content_blocks:
+            data["content_blocks"] = self.content_blocks
+        if self.section_formats:
+            data["section_formats"] = self.section_formats
+        if self.manual_layout:
+            data["manual_layout"] = self.manual_layout
+        return data
 
 
 def _resolve_file_or_inline(value: str, base_dir: Path) -> tuple[str, bool]:
@@ -157,6 +170,14 @@ def normalize_experiments(
     """Convert raw experiment dicts into normalized Experiment objects."""
     experiments: list[Experiment] = []
     for idx, item in enumerate(raw_items, start=1):
+        raw_custom = item.get("custom_sections") or {}
+        clean_custom = {str(k): str(v) for k, v in raw_custom.items() if str(v).strip()} if isinstance(raw_custom, dict) else {}
+        raw_blocks = item.get("content_blocks") or {}
+        clean_blocks = {str(k): list(v) for k, v in raw_blocks.items() if isinstance(v, list) and v} if isinstance(raw_blocks, dict) else {}
+        raw_fmts = item.get("section_formats") or {}
+        clean_fmts = {str(k): str(v) for k, v in raw_fmts.items() if str(v).strip()} if isinstance(raw_fmts, dict) else {}
+        raw_manual = item.get("manual_layout") or {}
+        clean_manual = dict(raw_manual) if isinstance(raw_manual, dict) else {}
         exp = Experiment(
             cycle=int(item.get("cycle", 1)),
             experiment=int(item.get("experiment", idx)),
@@ -166,6 +187,10 @@ def normalize_experiments(
             outputs=_parse_outputs(item.get("outputs", []), base_dir),
             date=str(item.get("date", "")).strip(),
             result=str(item.get("result", "")).strip(),
+            custom_sections=clean_custom,
+            content_blocks=clean_blocks,
+            section_formats=clean_fmts,
+            manual_layout=clean_manual,
         )
         experiments.append(exp)
     if sort_entries:

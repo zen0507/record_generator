@@ -1,4 +1,4 @@
-"""Two-pass LaTeX layout engine preserving the original practical record format."""
+"""Two-pass LaTeX layout engine with full user-configurable document settings."""
 
 from __future__ import annotations
 
@@ -15,6 +15,13 @@ from .config import load_config
 from .latex_utils import escape_latex_text, format_aim_latex, prepare_code_file
 from .models import Experiment, OutputItem
 
+_PAPER_DIMS_MM: dict[str, tuple[float, float]] = {
+    "a4paper": (210.0, 297.0),
+    "letterpaper": (215.9, 279.4),
+    "legalpaper": (215.9, 355.6),
+    "a5paper": (148.0, 210.0),
+}
+
 
 def _tex_path_str(path: Path) -> str:
     return path.resolve().as_posix()
@@ -27,23 +34,130 @@ def _render_template(template_text: str, mapping: dict[str, str]) -> str:
     return result
 
 
+def _paper_dimensions_mm(config: dict[str, Any]) -> tuple[float, float]:
+    paper = config.get("paper", "a4paper")
+    w, h = _PAPER_DIMS_MM.get(paper, (210.0, 297.0))
+    if config.get("orientation", "portrait") == "landscape":
+        return h, w
+    return w, h
+
+
+def _paper_geometry_opt(config: dict[str, Any]) -> str:
+    paper = config.get("paper", "a4paper")
+    if config.get("orientation", "portrait") == "landscape":
+        return f"{paper}, landscape"
+    return paper
+
+
+def _apply_cap(text: str, mode: str) -> str:
+    if mode == "upper":
+        return text.upper()
+    if mode == "lower":
+        return text.lower()
+    if mode == "title":
+        return text.title()
+    return text
+
+
+def _align_cmd(align: str) -> str:
+    if align == "center":
+        return r"\centering"
+    if align == "right":
+        return r"\raggedleft"
+    return r"\raggedright"
+
+
+def _hex_to_xcolor(name: str, hex_str: str) -> str:
+    cleaned = hex_str.strip().lstrip("#")
+    if len(cleaned) == 6 and all(c in "0123456789abcdefABCDEF" for c in cleaned):
+        return rf"\definecolor{{{name}}}{{HTML}}{{{cleaned.upper()}}}"
+    return ""
+
+
+def _build_color_defs(config: dict[str, Any]) -> str:
+    pd = config.get("page_design", {})
+    defs: list[str] = []
+    if pd.get("code_bg_color"):
+        c = _hex_to_xcolor("codebg", pd["code_bg_color"])
+        if c:
+            defs.append(c)
+    if pd.get("background_color"):
+        c = _hex_to_xcolor("pagebg", pd["background_color"])
+        if c:
+            defs.append(c)
+    return "\n".join(defs)
+
+
 def _build_preamble_common(templates_dir: Path, config: dict[str, Any]) -> str:
     tpl = (templates_dir / "preamble_common.tex").read_text(encoding="utf-8")
+    fonts = config["fonts"]
+    pd = config.get("page_design", {})
+    main_font = fonts.get("main", "Times New Roman")
+    code_font = fonts.get("code") or main_font
+    heading_font = fonts.get("heading") or main_font
+    footer_font = fonts.get("footer", "Calibri")
+
+    lst_extra_parts: list[str] = []
+    if pd.get("code_show_line_numbers"):
+        lst_extra_parts.append("numbers=left")
+        lst_extra_parts.append(r"numberstyle=\tiny\color{gray}")
+        lst_extra_parts.append("numbersep=6pt")
+    frame = pd.get("code_frame", "none")
+    if frame in ("single", "leftline"):
+        lst_extra_parts.append(f"frame={frame}")
+        lst_extra_parts.append("framerule=0.5pt")
+        lst_extra_parts.append("rulecolor=\\color{gray!50}")
+    if pd.get("code_bg_color") and _hex_to_xcolor("codebg", pd["code_bg_color"]):
+        lst_extra_parts.append("backgroundcolor=\\color{codebg}")
+    lst_extra = (",\n  " + ",\n  ".join(lst_extra_parts)) if lst_extra_parts else ""
+
     return _render_template(
         tpl,
         {
+            "PAPER_GEOMETRY": _paper_geometry_opt(config),
             "TOP_MM": str(config["margins"]["top_mm"]),
             "BOTTOM_MM": str(config["margins"]["bottom_mm"]),
             "LEFT_MM": str(config["margins"]["left_mm"]),
             "RIGHT_MM": str(config["margins"]["right_mm"]),
             "FOOTSKIP_PT": str(config["margins"]["footskip_pt"]),
-            "MAIN_FONT": config["fonts"]["main"],
-            "FOOTER_FONT": config["fonts"]["footer"],
+            "MAIN_FONT": main_font,
+            "CODE_FONT": code_font,
+            "HEADING_FONT": heading_font,
+            "FOOTER_FONT": footer_font,
+            "PARSKIP_PT": str(pd.get("paragraph_spacing_pt", 0)),
+            "COLOR_DEFS": _build_color_defs(config),
             "CODE_PT": str(config["sizes"]["code_pt"]),
             "CODE_LEADING_PT": str(config["sizes"]["code_leading_pt"]),
             "TAB_SIZE": str(config["layout"]["tab_size"]),
+            "LST_EXTRA": lst_extra,
         },
     )
+
+
+def format_experiment_number(
+    exp: Experiment,
+    seq_idx: int,
+    cycle_seq_idx: int,
+    config: dict[str, Any],
+) -> str:
+    """Format the experiment/program number according to user numbering settings."""
+    num_cfg = config.get("numbering", {})
+    mode = num_cfg.get("mode", "manual")
+    scope = num_cfg.get("scope", "continuous")
+    if mode == "auto":
+        raw_num = cycle_seq_idx if scope == "per_cycle" else seq_idx
+    else:
+        raw_num = exp.experiment
+
+    pad = int(num_cfg.get("zero_pad", 0) or 0)
+    num_str = str(raw_num).zfill(pad) if pad > 0 else str(raw_num)
+
+    if num_cfg.get("include_cycle_in_number"):
+        sep = num_cfg.get("cycle_separator", ".")
+        num_str = f"{exp.cycle}{sep}{num_str}"
+
+    prefix = num_cfg.get("prefix", "")
+    return f"{prefix}{num_str}"
 
 
 def _measure_output_block_mm(
@@ -72,48 +186,58 @@ def _pack_outputs_into_pages(
     outputs: list[OutputItem],
     config: dict[str, Any],
 ) -> list[tuple[list[tuple[OutputItem, float, float]], bool]]:
-    """Group output screenshots into pages without distortion or awkward overflow.
-
-    Returns list of ([(OutputItem, max_w_mm, max_h_mm), ...], is_first_page).
-    """
+    """Group output screenshots into pages according to output_placement setting."""
     if not outputs:
         return []
 
+    page_w_mm, page_h_mm = _paper_dimensions_mm(config)
     margins = config["margins"]
     layout = config["layout"]
-    content_w_mm = 210.0 - float(margins["left_mm"]) - float(margins["right_mm"])
+    pd = config.get("page_design", {})
+    arr = config.get("arrangement", {})
+    placement = arr.get("output_placement", "auto_pack")
+
+    width_pct = max(25.0, min(100.0, float(pd.get("image_max_width_pct", 100)))) / 100.0
+    content_w_mm = (page_w_mm - float(margins["left_mm"]) - float(margins["right_mm"])) * width_pct
     first_avail_mm = (
-        297.0
+        page_h_mm
         - float(margins["top_mm"])
         - float(margins["bottom_mm"])
         - float(layout["output_top_space_mm"])
-        - 18.0  # OUTPUT: heading + safety margin
+        - 18.0
     )
     cont_avail_mm = (
-        297.0
+        page_h_mm
         - float(margins["top_mm"])
         - float(margins["bottom_mm"])
         - float(layout["output_cont_top_space_mm"])
-        - 10.0  # safety margin
+        - 10.0
     )
-    max_single_h = float(layout["output_max_single_height_mm"])
+    max_single_h = min(float(layout["output_max_single_height_mm"]), max(60.0, cont_avail_mm - 10.0))
     gap_mm = float(layout["output_image_gap_mm"])
 
     pages: list[tuple[list[tuple[OutputItem, float, float]], bool]] = []
     idx = 0
     is_first = True
 
+    if placement == "one_per_page":
+        for item in outputs:
+            avail_mm = first_avail_mm if is_first else cont_avail_mm
+            w_mm, h_mm, _ = _measure_output_block_mm(item, content_w_mm, min(avail_mm - 12.0, max_single_h), 1.0)
+            pages.append(([(item, w_mm, h_mm)], is_first))
+            is_first = False
+        return pages
+
     while idx < len(outputs):
         avail_mm = first_avail_mm if is_first else cont_avail_mm
-
-        # Try fitting 3, 2, or 1 images cleanly onto this page.
-        # Allow a gentle width scale down to 0.78 when 2 or 3 images almost fit on 1 page.
         chosen_group: list[tuple[OutputItem, float, float]] | None = None
-        for count in (3, 2):
+        counts = (4, 3, 2) if placement == "multiple_per_page" else (3, 2)
+        scales = (1.0, 0.9, 0.8, 0.7, 0.6) if placement in ("multiple_per_page", "auto_resize") else (1.0, 0.92, 0.85, 0.78)
+        for count in counts:
             if idx + count > len(outputs):
                 continue
             subset = outputs[idx : idx + count]
-            for scale in (1.0, 0.92, 0.85, 0.78):
+            for scale in scales:
                 measured = [
                     _measure_output_block_mm(it, content_w_mm, max_single_h, scale)
                     for it in subset
@@ -137,26 +261,31 @@ def _pack_outputs_into_pages(
     return pages
 
 
-def _build_outputs_tex(
-    exp: Experiment,
-    templates_dir: Path,
-    preamble_common: str,
+def _build_outputs_inner_chunks(
+    outputs: list[OutputItem],
     config: dict[str, Any],
-) -> str:
-    tpl = (templates_dir / "experiment_outputs.tex.tpl").read_text(encoding="utf-8")
+    inline: bool = False,
+) -> list[str]:
     layout = config["layout"]
     sizes = config["sizes"]
-    pages = _pack_outputs_into_pages(exp.outputs, config)
+    headings = config.get("headings", {})
+    pd = config.get("page_design", {})
+    out_heading_raw = headings.get("output_heading", "OUTPUT:")
+    out_heading = escape_latex_text(_apply_cap(out_heading_raw, headings.get("output_heading_capitalization", "upper")))
+    out_align = _align_cmd(headings.get("output_heading_alignment", pd.get("heading_alignment", "left")))
+    img_align = _align_cmd(pd.get("image_alignment", "center"))
 
+    pages = _pack_outputs_into_pages(outputs, config)
     chunks: list[str] = []
     for page_idx, (items, is_first) in enumerate(pages):
         if page_idx > 0:
             chunks.append(r"\newpage")
-        top_space = layout["output_top_space_mm"] if is_first else layout["output_cont_top_space_mm"]
-        chunks.append(rf"\vspace*{{{top_space}mm}}")
-        if is_first:
+        if not inline:
+            top_space = layout["output_top_space_mm"] if is_first else layout["output_cont_top_space_mm"]
+            chunks.append(rf"\vspace*{{{top_space}mm}}")
+        if is_first and out_heading:
             chunks.append(
-                rf"\noindent{{\fontsize{{{sizes['section_heading_pt']}}}{{18}}\selectfont\bfseries OUTPUT:}}\par\vspace{{6pt}}"
+                rf"{{\noindent{out_align}\headingfont\fontsize{{{sizes['section_heading_pt']}}}{{18}}\selectfont\bfseries {out_heading}\par}}\vspace{{6pt}}"
             )
 
         for item_idx, (item, w_mm, h_mm) in enumerate(items):
@@ -168,100 +297,409 @@ def _build_outputs_tex(
                 chunks.append(
                     rf"\noindent{{\fontsize{{{sizes['sub_heading_pt']}}}{{16}}\selectfont\bfseries\underline{{{cap}}}}}\par\vspace{{4pt}}"
                 )
+            if inline:
+                # Slightly more compact height for inline mode so it fits nicely with code
+                w_mm *= 0.92
+                h_mm *= 0.92
             chunks.append(
-                rf"{{\centering\includegraphics[width={w_mm:.2f}mm,height={h_mm:.2f}mm,keepaspectratio]{{{img_path}}}\par}}"
+                rf"{{{img_align}\includegraphics[width={w_mm:.2f}mm,height={h_mm:.2f}mm,keepaspectratio]{{{img_path}}}\par}}"
             )
             if cap and item.caption_position == "below":
                 chunks.append(
                     rf"\vspace{{4pt}}\noindent{{\fontsize{{{sizes['sub_heading_pt']}}}{{16}}\selectfont\bfseries {cap}}}\par"
                 )
+    return chunks
 
+
+def _build_outputs_tex(
+    exp: Experiment,
+    templates_dir: Path,
+    preamble_common: str,
+    config: dict[str, Any],
+) -> str:
+    tpl = (templates_dir / "experiment_outputs.tex.tpl").read_text(encoding="utf-8")
+    chunks = _build_outputs_inner_chunks(exp.outputs, config, inline=False)
     return _render_template(
         tpl,
         {
+            "PAPER_DOC_OPT": config.get("paper", "a4paper"),
             "PREAMBLE_COMMON": preamble_common,
             "OUTPUT_PAGES_CONTENT": "\n".join(chunks),
         },
     )
 
 
+def _render_section_heading_tex(sec: dict[str, Any], config: dict[str, Any]) -> str:
+    sizes = config["sizes"]
+    pd = config.get("page_design", {})
+    label = escape_latex_text(_apply_cap(sec.get("label", ""), sec.get("capitalization", "upper")))
+    size_pt = sec.get("size_pt") or sizes["section_heading_pt"]
+    leading = float(size_pt) + 4
+    weight_cmd = r"\bfseries" if sec.get("weight", "bold") == "bold" else r"\mdseries"
+    align = _align_cmd(sec.get("alignment") or pd.get("heading_alignment", "left"))
+    font_name = sec.get("font") or config["fonts"].get("heading") or ""
+    font_cmd = rf"\fontspec{{{font_name}}}" if font_name else r"\headingfont"
+    sb = float(sec.get("space_before_pt", 0))
+    sa = float(sec.get("space_after_pt", 2))
+    parts: list[str] = []
+    if sb > 0:
+        parts.append(rf"\vspace{{{sb}pt}}")
+    parts.append(
+        rf"{{{align}\noindent{font_cmd}\fontsize{{{size_pt}}}{{{leading}}}\selectfont{weight_cmd} {label}\par}}"
+    )
+    if sa > 0:
+        parts.append(rf"\vspace{{{sa}pt}}")
+    return "\n".join(parts)
+
+
 def _build_writeup_tex(
     exp: Experiment,
+    seq_idx: int,
+    cycle_seq_idx: int,
     exp_work_dir: Path,
     templates_dir: Path,
     preamble_common: str,
     config: dict[str, Any],
+    inline_outputs: bool = False,
+    outputs_first: bool = False,
 ) -> str:
     tpl = (templates_dir / "experiment_writeup.tex.tpl").read_text(encoding="utf-8")
     sizes = config["sizes"]
     layout = config["layout"]
+    headings = config.get("headings", {})
+    num_cfg = config.get("numbering", {})
+    pd = config.get("page_design", {})
+    cycle_layout = config.get("cycle_layout", {})
+    manual = exp.manual_layout or {}
+    is_manual = config.get("arrangement", {}).get("layout_mode") == "manual"
+
+    # Meta lines (Cycle, Date, Experiment/Program Number)
+    meta_lines: list[str] = []
+    date_label = escape_latex_text(headings.get("date_label", "Date"))
+    date_part = rf"\hfill {date_label}: {escape_latex_text(exp.date)}" if exp.date else ""
+
+    show_cycle_meta = num_cfg.get("show_cycle_on_meta", True) and cycle_layout.get("show_cycle_on_every_page", True)
+    cycle_meta_label = escape_latex_text(headings.get("cycle_meta_label", "Lab Cycle"))
+
+    formatted_num = format_experiment_number(exp, seq_idx, cycle_seq_idx, config)
+    num_label = escape_latex_text(num_cfg.get("label", "Experiment"))
+
+    if show_cycle_meta:
+        meta_lines.append(
+            rf"\noindent{{\fontsize{{{sizes['meta_pt']}}}{{16}}\selectfont {cycle_meta_label}: {exp.cycle}{date_part}}}\par"
+        )
+        if num_cfg.get("show_meta_line", True):
+            meta_lines.append(
+                rf"\noindent{{\fontsize{{{sizes['meta_pt']}}}{{16}}\selectfont {num_label}: {escape_latex_text(formatted_num)}}}\par"
+            )
+    elif num_cfg.get("show_meta_line", True):
+        meta_lines.append(
+            rf"\noindent{{\fontsize{{{sizes['meta_pt']}}}{{16}}\selectfont {num_label}: {escape_latex_text(formatted_num)}{date_part}}}\par"
+        )
+    elif date_part:
+        meta_lines.append(
+            rf"\noindent{{\fontsize{{{sizes['meta_pt']}}}{{16}}\selectfont {date_label}: {escape_latex_text(exp.date)}}}\par"
+        )
 
     title_raw = exp.title.upper() if layout.get("uppercase_title", True) else exp.title
-    date_block = rf"\hfill Date: {escape_latex_text(exp.date)}" if exp.date else ""
-    aim_latex = format_aim_latex(
-        exp.aim,
-        indent_in=float(layout["aim_indent_in"]),
-        font_pt=float(sizes["aim_pt"]),
-        leading_pt=float(sizes["aim_leading_pt"]),
+    if num_cfg.get("title_with_number"):
+        title_raw = f"{formatted_num}. {title_raw}"
+    title_align = _align_cmd(pd.get("title_alignment", "center"))
+    title_block = (
+        rf"\vspace{{8pt}}"
+        f"\n{{{title_align}\\headingfont\\fontsize{{{sizes['exp_title_pt']}}}{{20}}\\selectfont\\bfseries {escape_latex_text(title_raw)}\\par}}"
+        r"\vspace{6pt}"
     )
 
-    code_chunks: list[str] = []
-    for idx, block in enumerate(exp.program, start=1):
-        if block.filename:
-            if idx > 1:
-                code_chunks.append(r"\vspace{4pt}")
-            fname_tex = escape_latex_text(block.filename)
-            code_chunks.append(
-                rf"\noindent{{\fontsize{{{sizes['sub_heading_pt']}}}{{16}}\selectfont\bfseries\underline{{{fname_tex}}}}}\par\vspace{{2pt}}"
-            )
-        code_file, esc_open, esc_close = prepare_code_file(
-            block.code,
-            exp_work_dir / f"code_{idx}.txt",
-        )
-        code_chunks.append(
-            rf"\lstinputlisting[escapeinside={{{esc_open}}}{{{esc_close}}}]{{{_tex_path_str(code_file)}}}"
-        )
+    body_parts: list[str] = meta_lines + [title_block]
 
-    result_text = exp.result.strip() or config["defaults"]["result_text"]
+    if inline_outputs and outputs_first and exp.outputs:
+        body_parts.extend(_build_outputs_inner_chunks(exp.outputs, config, inline=True))
+        body_parts.append(r"\vspace{8pt}")
+
+    sections = headings.get("sections", [])
+    for sec in sections:
+        if not sec.get("enabled", True):
+            continue
+        sec_id = sec.get("id", "")
+        if sec_id == "aim":
+            if is_manual and manual.get("page_break_before_aim"):
+                body_parts.append(r"\newpage")
+            if not exp.aim.strip():
+                continue
+            body_parts.append(_render_section_heading_tex(sec, config))
+            indent_in = float(sec.get("indent_in", layout["aim_indent_in"]))
+            body_parts.append(
+                format_aim_latex(
+                    exp.aim,
+                    indent_in=indent_in,
+                    font_pt=float(sizes["aim_pt"]),
+                    leading_pt=float(sizes["aim_leading_pt"]),
+                )
+            )
+        elif sec_id == "program":
+            if is_manual and manual.get("page_break_before_program"):
+                body_parts.append(r"\newpage")
+            if not exp.program:
+                continue
+            body_parts.append(_render_section_heading_tex(sec, config))
+            for idx, block in enumerate(exp.program, start=1):
+                if block.filename:
+                    if idx > 1:
+                        body_parts.append(r"\vspace{4pt}")
+                    fname_tex = escape_latex_text(block.filename)
+                    body_parts.append(
+                        rf"\noindent{{\fontsize{{{sizes['sub_heading_pt']}}}{{16}}\selectfont\bfseries\underline{{{fname_tex}}}}}\par\vspace{{2pt}}"
+                    )
+                code_file, esc_open, esc_close = prepare_code_file(
+                    block.code,
+                    exp_work_dir / f"code_{idx}.txt",
+                )
+                body_parts.append(
+                    rf"\lstinputlisting[escapeinside={{{esc_open}}}{{{esc_close}}}]{{{_tex_path_str(code_file)}}}"
+                )
+        elif sec_id == "result":
+            if is_manual and manual.get("page_break_before_result"):
+                body_parts.append(r"\newpage")
+            result_text = exp.result.strip() or config["defaults"]["result_text"]
+            if not result_text:
+                continue
+            indent_in = float(sec.get("indent_in", layout["result_indent_in"]))
+            heading_tex = _render_section_heading_tex(sec, config)
+            res_body = (
+                rf"\noindent\hspace*{{{indent_in}in}}\parbox[t]{{\dimexpr\textwidth-{indent_in}in\relax}}{{%"
+                f"\n  \\raggedright\\fontsize{{{sizes['result_pt']}}}{{{sizes['result_leading_pt']}}}\\selectfont {escape_latex_text(result_text)}\n}}"
+            )
+            if sec.get("pin_bottom", True):
+                body_parts.append(
+                    r"\par\vspace{10pt plus 1fill}"
+                    "\n\\noindent\\begin{minipage}{\\textwidth}\n"
+                    f"{heading_tex}\n{res_body}\n"
+                    r"\end{minipage}"
+                )
+            else:
+                body_parts.append(heading_tex)
+                body_parts.append(res_body + r"\par")
+        else:
+            # Custom user-defined section (e.g., objective, algorithm, procedure, conclusion)
+            content = (exp.custom_sections or {}).get(sec_id, "").strip()
+            if not content:
+                continue
+            body_parts.append(_render_section_heading_tex(sec, config))
+            indent_in = float(sec.get("indent_in", 0.5))
+            body_parts.append(
+                format_aim_latex(
+                    content,
+                    indent_in=indent_in,
+                    font_pt=float(sizes["aim_pt"]),
+                    leading_pt=float(sizes["aim_leading_pt"]),
+                )
+            )
+
+    if inline_outputs and not outputs_first and exp.outputs:
+        if is_manual and manual.get("page_break_before_output"):
+            body_parts.append(r"\newpage")
+        else:
+            body_parts.append(r"\vspace{10pt}")
+        body_parts.extend(_build_outputs_inner_chunks(exp.outputs, config, inline=True))
 
     return _render_template(
         tpl,
         {
+            "PAPER_DOC_OPT": config.get("paper", "a4paper"),
             "PREAMBLE_COMMON": preamble_common,
-            "META_PT": str(sizes["meta_pt"]),
-            "CYCLE": str(exp.cycle),
-            "DATE_BLOCK": date_block,
-            "EXPERIMENT_NUM": str(exp.experiment),
-            "EXP_TITLE_PT": str(sizes["exp_title_pt"]),
-            "TITLE": escape_latex_text(title_raw),
-            "SECTION_HEADING_PT": str(sizes["section_heading_pt"]),
-            "AIM_CONTENT": aim_latex,
-            "CODE_BLOCKS": "\n".join(code_chunks),
-            "RESULT_INDENT_IN": str(layout["result_indent_in"]),
-            "RESULT_PT": str(sizes["result_pt"]),
-            "RESULT_LEADING_PT": str(sizes["result_leading_pt"]),
-            "RESULT_TEXT": escape_latex_text(result_text),
+            "WRITEUP_BODY": "\n".join(body_parts),
         },
     )
 
 
 def _build_border_hook(config: dict[str, Any]) -> str:
     border = config["border"]
-    if not border.get("enabled", True):
+    if not border.get("enabled", True) or border.get("position") == "none":
         return ""
-    inset = border["inset_pt"]
-    thick = border["thickness_pt"]
-    color = border["color"]
+    inset = float(border["inset_pt"])
+    thick = float(border["thickness_pt"])
+    color = border.get("color", "black")
+    style = border.get("style", "solid")
+    style_opt = ""
+    if style == "dashed":
+        style_opt = ", dashed"
+    elif style == "dotted":
+        style_opt = ", dotted"
+
+    extra_rect = ""
+    if style == "double":
+        inner_inset = inset + thick + 2.5
+        extra_rect = (
+            f"      \\draw[line width={thick}pt, {color}]\n"
+            f"        ([xshift={inner_inset}pt, yshift=-{inner_inset}pt]current page.north west)\n"
+            "        rectangle\n"
+            f"        ([xshift=-{inner_inset}pt, yshift={inner_inset}pt]current page.south east);\n"
+        )
+
     return (
         "\\AddToHook{shipout/background}{%\n"
-        "  \\begin{tikzpicture}[remember picture, overlay]\n"
-        f"    \\draw[line width={thick}pt, {color}]\n"
-        f"      ([xshift={inset}pt, yshift=-{inset}pt]current page.north west)\n"
-        "      rectangle\n"
-        f"      ([xshift=-{inset}pt, yshift={inset}pt]current page.south east);\n"
-        "  \\end{tikzpicture}%\n"
+        "  \\ifdrawborder\n"
+        "    \\begin{tikzpicture}[remember picture, overlay]\n"
+        f"      \\draw[line width={thick}pt, {color}{style_opt}]\n"
+        f"        ([xshift={inset}pt, yshift=-{inset}pt]current page.north west)\n"
+        "        rectangle\n"
+        f"        ([xshift=-{inset}pt, yshift={inset}pt]current page.south east);\n"
+        f"{extra_rect}"
+        "    \\end{tikzpicture}%\n"
+        "  \\fi\n"
         "}"
     )
+
+
+def _should_draw_border(page_type: str, config: dict[str, Any]) -> int:
+    border = config.get("border", {})
+    if not border.get("enabled", True):
+        return 0
+    pos = border.get("position", "all")
+    if pos == "none":
+        return 0
+    if pos == "writeup_only":
+        return 1 if page_type == "program" else 0
+    if pos == "output_only":
+        return 1 if page_type == "output" else 0
+    return 1
+
+
+def _page_number_flags(page_type: str, config: dict[str, Any]) -> tuple[int, int]:
+    """Return (show_number, step_counter) as 1 or 0 for the given page_type ('program', 'output', 'cycle', 'blank')."""
+    pn = config.get("page_numbering", {})
+    mode = pn.get("mode", "writeup_only")
+    include_cycle = bool(pn.get("include_cycle_in_count", False))
+
+    if mode == "none":
+        return 0, 0
+    if mode == "all":
+        if page_type == "cycle" and not include_cycle:
+            return 0, 0
+        return 1, 1
+    if mode == "writeup_only":
+        return (1, 1) if page_type == "program" else (0, 0)
+    if mode == "output_only":
+        return (1, 1) if page_type == "output" else (0, 0)
+    if mode == "program_and_output":
+        return (1, 1) if page_type in ("program", "output") else (0, 0)
+    if mode == "cycle_only":
+        return (1, 1) if page_type == "cycle" else (0, 0)
+    if mode == "custom":
+        cp = pn.get("custom_pages", {})
+        show = 1 if cp.get(page_type, False) else 0
+        step = 1 if (show or (page_type == "cycle" and include_cycle)) else 0
+        return show, step
+    return (1, 1) if page_type == "program" else (0, 0)
+
+
+def _build_cycle_cover_tex(cycle_num: int, config: dict[str, Any]) -> str:
+    headings = config.get("headings", {})
+    cl = config.get("cycle_layout", {})
+    sizes = config["sizes"]
+    label = headings.get("cycle_label", "CYCLE")
+    if cl.get("divider_uppercase", True):
+        label = label.upper()
+    text = escape_latex_text(f"{label}  {cycle_num}")
+    subtitle = escape_latex_text(cl.get("divider_subtitle", "").strip())
+    style = cl.get("divider_style", "centered_bold")
+    title_pt = sizes.get("cycle_title_pt", 36)
+    lead_pt = float(title_pt) + 6
+
+    sub_tex = rf"\\[10pt]{{\fontsize{{14}}{{18}}\selectfont\mdseries {subtitle}}}" if subtitle else ""
+    if style == "boxed":
+        return (
+            r"\begin{tikzpicture}[remember picture, overlay]"
+            rf"\node[anchor=center, draw, line width=1pt, inner sep=18pt, align=center, font=\headingfont\fontsize{{{title_pt}}}{{{lead_pt}}}\selectfont\bfseries] at (current page.center) {{{text}{sub_tex}}};"
+            r"\end{tikzpicture}%"
+        )
+    if style == "minimal_top":
+        return (
+            r"\vspace*{25mm}"
+            rf"\begin{{center}}\headingfont\fontsize{{{title_pt}}}{{{lead_pt}}}\selectfont\bfseries {text}{sub_tex}\end{{center}}"
+        )
+    return (
+        r"\begin{tikzpicture}[remember picture, overlay]"
+        rf"\node[anchor=center, align=center, font=\headingfont\fontsize{{{title_pt}}}{{{lead_pt}}}\selectfont\bfseries] at (current page.center) {{{text}{sub_tex}}};"
+        r"\end{tikzpicture}%"
+    )
+
+
+def _format_num_preview(n: int, style: str, prefix: str, suffix: str) -> str:
+    if style == "roman":
+        vals = [(1000, "M"), (900, "CM"), (500, "D"), (400, "CD"), (100, "C"), (90, "XC"), (50, "L"), (40, "XL"), (10, "X"), (9, "IX"), (5, "V"), (4, "IV"), (1, "I")]
+        res, v = [], n
+        for k, sym in vals:
+            while v >= k:
+                res.append(sym)
+                v -= k
+        s = "".join(res)
+    elif style == "roman_lower":
+        s = _format_num_preview(n, "roman", "", "").lower()
+    else:
+        s = str(n)
+    return f"{prefix}{s}{suffix}"
+
+
+def preview_page_plan(experiments: list[Experiment], config: dict[str, Any]) -> list[dict[str, Any]]:
+    """Return a fast structural preview of pages and page numbers without running XeLaTeX."""
+    pn = config.get("page_numbering", {})
+    cl = config.get("cycle_layout", {})
+    arr = config.get("arrangement", {})
+    include_cycles = bool(cl.get("include_cycle_pages", config["layout"].get("include_cycle_pages", True)))
+    arrangement = arr.get("page_arrangement", "two_sided_spread")
+    start_num = int(pn.get("start_number", 1) or 1)
+    counter = start_num - 1
+    current_cycle: int | None = None
+    cycle_seq = 0
+    plan: list[dict[str, Any]] = []
+    phys_page = 1
+
+    def add_page(ptype: str, label: str) -> None:
+        nonlocal counter, phys_page
+        show, step = _page_number_flags(ptype, config)
+        if step:
+            counter += 1
+        disp = _format_num_preview(counter, pn.get("style", "arabic"), pn.get("prefix", ""), pn.get("suffix", "")) if show else "— (unnumbered)"
+        plan.append({
+            "physical_page": phys_page,
+            "type": ptype,
+            "label": label,
+            "displayed_number": disp,
+        })
+        phys_page += 1
+
+    for seq_idx, exp in enumerate(experiments, start=1):
+        if exp.cycle != current_cycle:
+            cycle_seq = 1
+            if pn.get("scope") == "per_cycle":
+                counter = start_num - 1
+            if include_cycles:
+                if arrangement == "two_sided_spread" and phys_page % 2 == 0:
+                    add_page("blank", "Alignment Blank Page")
+                add_page("cycle", f"{config['headings'].get('cycle_label', 'CYCLE')} {exp.cycle} Divider")
+            current_cycle = exp.cycle
+        else:
+            cycle_seq += 1
+
+        exp_num = format_experiment_number(exp, seq_idx, cycle_seq, config)
+        if arrangement == "two_sided_spread":
+            if phys_page % 2 == 1:
+                add_page("blank", "Spread Alignment Blank Page")
+            add_page("output" if exp.outputs else "blank", f"Exp {exp_num}: Output")
+            add_page("program", f"Exp {exp_num}: {exp.title}")
+        elif arrangement == "separate_pages":
+            add_page("program", f"Exp {exp_num}: {exp.title}")
+            if exp.outputs:
+                add_page("output", f"Exp {exp_num}: Output")
+        elif arrangement == "output_then_program":
+            if exp.outputs:
+                add_page("output", f"Exp {exp_num}: Output")
+            add_page("program", f"Exp {exp_num}: {exp.title}")
+        else:
+            add_page("program", f"Exp {exp_num}: {exp.title}" + (" + Output" if exp.outputs else ""))
+    return plan
 
 
 def generate_record_pdf(
@@ -271,7 +709,7 @@ def generate_record_pdf(
     templates_dir: str | Path | None = None,
     keep_build_dir: str | Path | None = None,
 ) -> Path:
-    """Compile all experiments into a single practical record PDF matching the original layout."""
+    """Compile all experiments into a single practical record PDF using the user's configuration."""
     if not experiments:
         raise ValueError("At least one experiment is required to generate a PDF.")
 
@@ -294,79 +732,199 @@ def generate_record_pdf(
 
     try:
         body_commands: list[str] = []
-        pdf_page_cursor = 1  # 1-indexed physical PDF page parity (odd=recto, even=verso)
+        pdf_page_cursor = 1
         current_cycle: int | None = None
-        include_cycles = bool(cfg["layout"].get("include_cycle_pages", True))
+        cycle_seq_idx = 0
+
+        cl = cfg.get("cycle_layout", {})
+        arr = cfg.get("arrangement", {})
+        pn = cfg.get("page_numbering", {})
+        include_cycles = bool(cl.get("include_cycle_pages", cfg["layout"].get("include_cycle_pages", True)))
+        default_arrangement = arr.get("page_arrangement", "two_sided_spread")
+        is_manual_mode = arr.get("layout_mode", "automatic") == "manual"
+        avoid_blanks = bool(arr.get("avoid_blank_pages", False)) and not is_manual_mode
+        start_num = int(pn.get("start_number", 1) or 1)
 
         for idx, exp in enumerate(experiments, start=1):
             exp_dir = work_dir / f"exp_{idx:03d}"
             exp_dir.mkdir(parents=True, exist_ok=True)
 
-            # Cycle title cover page (always placed on an odd/recto page, unnumbered)
-            if include_cycles and exp.cycle != current_cycle:
-                if pdf_page_cursor % 2 == 0:
-                    body_commands.append(r"\BlankBorderPage")
+            if exp.cycle != current_cycle:
+                cycle_seq_idx = 1
+                if pn.get("scope") == "per_cycle" and current_cycle is not None:
+                    body_commands.append(rf"\setcounter{{recordpage}}{{{start_num - 1}}}")
+                if include_cycles:
+                    if default_arrangement == "two_sided_spread" and not avoid_blanks and pdf_page_cursor % 2 == 0:
+                        sn, sc = _page_number_flags("blank", cfg)
+                        db = _should_draw_border("blank", cfg)
+                        body_commands.append(rf"\BlankBorderPage{{{sn}}}{{{sc}}}{{{db}}}")
+                        pdf_page_cursor += 1
+                    sn, sc = _page_number_flags("cycle", cfg)
+                    db = _should_draw_border("cycle", cfg)
+                    cover_tex = _build_cycle_cover_tex(exp.cycle, cfg)
+                    body_commands.append(rf"\CycleCoverPage{{{cover_tex}}}{{{sn}}}{{{sc}}}{{{db}}}")
                     pdf_page_cursor += 1
-                body_commands.append(rf"\CycleCoverPage{{{exp.cycle}}}")
-                pdf_page_cursor += 1
                 current_cycle = exp.cycle
+            else:
+                cycle_seq_idx += 1
 
-            # Ensure the spread starts with an even/verso left-hand output page
-            if pdf_page_cursor % 2 == 1:
-                body_commands.append(r"\BlankBorderPage")
+            manual = exp.manual_layout or {}
+            if is_manual_mode and manual.get("insert_blank_page_before"):
+                sn, sc = _page_number_flags("blank", cfg)
+                db = _should_draw_border("blank", cfg)
+                body_commands.append(rf"\BlankBorderPage{{{sn}}}{{{sc}}}{{{db}}}")
                 pdf_page_cursor += 1
 
-            # Pass 1A: compile outputs PDF (if any screenshots exist)
-            out_pages_count = 0
-            out_pdf_part: Path | None = None
-            if exp.outputs:
-                out_tex = exp_dir / "outputs.tex"
-                out_tex.write_text(_build_outputs_tex(exp, tpl_dir, preamble_common, cfg), encoding="utf-8")
-                out_pdf_part = compile_tex(out_tex, exp_dir, engine=engine, extra_args=extra_args, passes=1)
-                with fitz.open(out_pdf_part) as d:
-                    out_pages_count = len(d)
+            exp_arr = (manual.get("arrangement_override") if is_manual_mode else None) or default_arrangement
+            inline_mode = exp_arr in ("program_then_output", "output_then_program", "same_page_if_fits", "auto_space")
+            outputs_first = exp_arr == "output_then_program"
 
-            # Pass 1B: compile writeup PDF
-            writeup_tex = exp_dir / "writeup.tex"
-            writeup_tex.write_text(
-                _build_writeup_tex(exp, exp_dir, tpl_dir, preamble_common, cfg),
-                encoding="utf-8",
-            )
-            writeup_pdf_part = compile_tex(writeup_tex, exp_dir, engine=engine, extra_args=extra_args, passes=1)
-            with fitz.open(writeup_pdf_part) as d:
-                writeup_pages_count = len(d)
+            if exp_arr == "two_sided_spread":
+                if pdf_page_cursor % 2 == 1 and not avoid_blanks:
+                    sn, sc = _page_number_flags("blank", cfg)
+                    db = _should_draw_border("blank", cfg)
+                    body_commands.append(rf"\BlankBorderPage{{{sn}}}{{{sc}}}{{{db}}}")
+                    pdf_page_cursor += 1
 
-            spread_count = max(out_pages_count, writeup_pages_count, 1)
-            for p_idx in range(1, spread_count + 1):
-                # Left page (even/verso): Output or Blank
-                if p_idx <= out_pages_count and out_pdf_part is not None:
-                    body_commands.append(rf"\IncludeUnnumberedPage{{{_tex_path_str(out_pdf_part)}}}{{{p_idx}}}")
-                else:
-                    body_commands.append(r"\BlankBorderPage")
+                out_pages_count = 0
+                out_pdf_part: Path | None = None
+                if exp.outputs:
+                    out_tex = exp_dir / "outputs.tex"
+                    out_tex.write_text(_build_outputs_tex(exp, tpl_dir, preamble_common, cfg), encoding="utf-8")
+                    out_pdf_part = compile_tex(out_tex, exp_dir, engine=engine, extra_args=extra_args, passes=1)
+                    with fitz.open(out_pdf_part) as d:
+                        out_pages_count = len(d)
+
+                writeup_tex = exp_dir / "writeup.tex"
+                writeup_tex.write_text(
+                    _build_writeup_tex(exp, idx, cycle_seq_idx, exp_dir, tpl_dir, preamble_common, cfg, inline_outputs=False),
+                    encoding="utf-8",
+                )
+                writeup_pdf_part = compile_tex(writeup_tex, exp_dir, engine=engine, extra_args=extra_args, passes=1)
+                with fitz.open(writeup_pdf_part) as d:
+                    writeup_pages_count = len(d)
+
+                spread_count = max(out_pages_count, writeup_pages_count, 1)
+                for p_idx in range(1, spread_count + 1):
+                    if p_idx <= out_pages_count and out_pdf_part is not None:
+                        sn, sc = _page_number_flags("output", cfg)
+                        db = _should_draw_border("output", cfg)
+                        body_commands.append(rf"\IncludeRecordPage{{{_tex_path_str(out_pdf_part)}}}{{{p_idx}}}{{{sn}}}{{{sc}}}{{{db}}}")
+                        pdf_page_cursor += 1
+                    elif not avoid_blanks:
+                        sn, sc = _page_number_flags("blank", cfg)
+                        db = _should_draw_border("blank", cfg)
+                        body_commands.append(rf"\BlankBorderPage{{{sn}}}{{{sc}}}{{{db}}}")
+                        pdf_page_cursor += 1
+
+                    if p_idx <= writeup_pages_count:
+                        sn, sc = _page_number_flags("program", cfg)
+                        db = _should_draw_border("program", cfg)
+                        body_commands.append(rf"\IncludeRecordPage{{{_tex_path_str(writeup_pdf_part)}}}{{{p_idx}}}{{{sn}}}{{{sc}}}{{{db}}}")
+                        pdf_page_cursor += 1
+                    elif not avoid_blanks:
+                        sn, sc = _page_number_flags("blank", cfg)
+                        db = _should_draw_border("blank", cfg)
+                        body_commands.append(rf"\BlankBorderPage{{{sn}}}{{{sc}}}{{{db}}}")
+                        pdf_page_cursor += 1
+            elif exp_arr == "separate_pages":
+                writeup_tex = exp_dir / "writeup.tex"
+                writeup_tex.write_text(
+                    _build_writeup_tex(exp, idx, cycle_seq_idx, exp_dir, tpl_dir, preamble_common, cfg, inline_outputs=False),
+                    encoding="utf-8",
+                )
+                writeup_pdf_part = compile_tex(writeup_tex, exp_dir, engine=engine, extra_args=extra_args, passes=1)
+                with fitz.open(writeup_pdf_part) as d:
+                    for p_idx in range(1, len(d) + 1):
+                        sn, sc = _page_number_flags("program", cfg)
+                        db = _should_draw_border("program", cfg)
+                        body_commands.append(rf"\IncludeRecordPage{{{_tex_path_str(writeup_pdf_part)}}}{{{p_idx}}}{{{sn}}}{{{sc}}}{{{db}}}")
+                        pdf_page_cursor += 1
+
+                if exp.outputs:
+                    out_tex = exp_dir / "outputs.tex"
+                    out_tex.write_text(_build_outputs_tex(exp, tpl_dir, preamble_common, cfg), encoding="utf-8")
+                    out_pdf_part = compile_tex(out_tex, exp_dir, engine=engine, extra_args=extra_args, passes=1)
+                    with fitz.open(out_pdf_part) as d:
+                        for p_idx in range(1, len(d) + 1):
+                            sn, sc = _page_number_flags("output", cfg)
+                            db = _should_draw_border("output", cfg)
+                            body_commands.append(rf"\IncludeRecordPage{{{_tex_path_str(out_pdf_part)}}}{{{p_idx}}}{{{sn}}}{{{sc}}}{{{db}}}")
+                            pdf_page_cursor += 1
+            else:
+                # Inline modes: program_then_output, output_then_program, same_page_if_fits, auto_space, custom
+                writeup_tex = exp_dir / "writeup.tex"
+                writeup_tex.write_text(
+                    _build_writeup_tex(
+                        exp, idx, cycle_seq_idx, exp_dir, tpl_dir, preamble_common, cfg,
+                        inline_outputs=inline_mode, outputs_first=outputs_first,
+                    ),
+                    encoding="utf-8",
+                )
+                writeup_pdf_part = compile_tex(writeup_tex, exp_dir, engine=engine, extra_args=extra_args, passes=1)
+                with fitz.open(writeup_pdf_part) as d:
+                    for p_idx in range(1, len(d) + 1):
+                        sn, sc = _page_number_flags("program", cfg)
+                        db = _should_draw_border("program", cfg)
+                        body_commands.append(rf"\IncludeRecordPage{{{_tex_path_str(writeup_pdf_part)}}}{{{p_idx}}}{{{sn}}}{{{sc}}}{{{db}}}")
+                        pdf_page_cursor += 1
+
+            if is_manual_mode and manual.get("insert_blank_page_after"):
+                sn, sc = _page_number_flags("blank", cfg)
+                db = _should_draw_border("blank", cfg)
+                body_commands.append(rf"\BlankBorderPage{{{sn}}}{{{sc}}}{{{db}}}")
                 pdf_page_cursor += 1
 
-                # Right page (odd/recto): Numbered Experiment Write-up or Blank
-                if p_idx <= writeup_pages_count:
-                    body_commands.append(rf"\IncludeNumberedPage{{{_tex_path_str(writeup_pdf_part)}}}{{{p_idx}}}")
-                else:
-                    body_commands.append(r"\BlankBorderPage")
-                pdf_page_cursor += 1
+        # Page number style & header/footer setup
+        pn_style = pn.get("style", "arabic")
+        if pn_style == "roman":
+            num_macro = r"\Roman{recordpage}"
+        elif pn_style == "roman_lower":
+            num_macro = r"\roman{recordpage}"
+        else:
+            num_macro = r"\arabic{recordpage}"
+        pn_prefix = escape_latex_text(pn.get("prefix", ""))
+        pn_suffix = escape_latex_text(pn.get("suffix", ""))
+        pn_font = pn.get("font") or cfg["fonts"].get("footer", "Calibri")
+        pn_size = pn.get("size_pt", cfg["sizes"].get("page_num_pt", 8))
+        pn_display = rf"{{\fontspec{{{pn_font}}}\fontsize{{{pn_size}}}{{10}}\selectfont {pn_prefix}{num_macro}{pn_suffix}}}"
 
-        # Pass 2: compile master book twice (for TikZ page border coordinates)
+        pos_v = pn.get("position_v", "bottom")
+        pos_h = {"left": "L", "center": "C", "right": "R"}.get(pn.get("position_h", "center"), "C")
+        hf_cmd = r"\fancyhead" if pos_v == "top" else r"\fancyfoot"
+        hf_lines = [rf"{hf_cmd}[{pos_h}]{{{pn_display}}}"]
+        pd = cfg.get("page_design", {})
+        if pd.get("header_text"):
+            hdr_pos = "L" if (pos_v == "top" and pos_h == "C") else "C"
+            hf_lines.append(rf"\fancyhead[{hdr_pos}]{{{{\sffamily\fontsize{{9}}{{11}}\selectfont {escape_latex_text(pd['header_text'])}}}}}")
+        if pd.get("footer_text"):
+            ftr_pos = "L" if (pos_v == "bottom" and pos_h == "C") else "C"
+            hf_lines.append(rf"\fancyfoot[{ftr_pos}]{{{{\sffamily\fontsize{{9}}{{11}}\selectfont {escape_latex_text(pd['footer_text'])}}}}}")
+
+        bg_hook = ""
+        if pd.get("background_color") and _hex_to_xcolor("pagebg", pd["background_color"]):
+            bg_hook = r"\pagecolor{pagebg}"
+
         master_tpl = (tpl_dir / "master_book.tex.tpl").read_text(encoding="utf-8")
         master_tex_content = _render_template(
             master_tpl,
             {
+                "PAPER_DOC_OPT": cfg.get("paper", "a4paper"),
+                "PAPER_GEOMETRY": _paper_geometry_opt(cfg),
                 "TOP_MM": str(cfg["margins"]["top_mm"]),
                 "BOTTOM_MM": str(cfg["margins"]["bottom_mm"]),
                 "LEFT_MM": str(cfg["margins"]["left_mm"]),
                 "RIGHT_MM": str(cfg["margins"]["right_mm"]),
                 "FOOTSKIP_PT": str(cfg["margins"]["footskip_pt"]),
                 "MAIN_FONT": cfg["fonts"]["main"],
-                "FOOTER_FONT": cfg["fonts"]["footer"],
+                "HEADING_FONT": cfg["fonts"].get("heading") or cfg["fonts"]["main"],
+                "FOOTER_FONT": pn_font,
+                "COLOR_DEFS": _build_color_defs(cfg),
+                "PAGE_BG_HOOK": bg_hook,
                 "BORDER_HOOK": _build_border_hook(cfg),
-                "CYCLE_TITLE_PT": str(cfg["sizes"]["cycle_title_pt"]),
-                "PAGE_NUM_PT": str(cfg["sizes"]["page_num_pt"]),
+                "START_PAGE_MINUS_ONE": str(start_num - 1),
+                "PAGE_NUM_FORMAT_DEF": "",
+                "HEADER_FOOTER_SETUP": "\n".join(hf_lines),
                 "BODY_PAGES": "\n".join(body_commands),
             },
         )

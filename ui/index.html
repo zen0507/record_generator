@@ -333,6 +333,284 @@
       background: #eff6ff;
       color: #1e3a8a;
     }
+
+    .nav-tabs {
+      display: flex;
+      gap: 6px;
+      background: #1f2937;
+      padding: 4px;
+      border-radius: 8px;
+    }
+
+    .nav-tab {
+      background: transparent;
+      border: none;
+      color: #9ca3af;
+      padding: 7px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.88rem;
+    }
+
+    .nav-tab.active {
+      background: #2563eb;
+      color: #fff;
+    }
+
+    .settings-layout {
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      gap: 20px;
+      max-width: 1400px;
+      margin: 20px auto;
+      padding: 0 20px 40px;
+      align-items: start;
+    }
+
+    @media (max-width: 1050px) {
+      .settings-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .cat-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+    }
+
+    .cat-tab {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: #374151;
+    }
+
+    .cat-tab.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .cat-panel {
+      display: none;
+    }
+
+    .cat-panel.active {
+      display: block;
+    }
+
+    .sub-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 14px;
+      background: #fcfcfd;
+    }
+
+    .sub-card h3 {
+      margin: 0 0 10px;
+      font-size: 0.95rem;
+      color: #111827;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+    }
+
+    .settings-actions-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
+
+    .preset-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      background: #fff;
+    }
+
+    .preset-card.active {
+      border-color: var(--primary);
+      background: #eff6ff;
+    }
+
+    .preset-card-hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .preset-card-btns {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #334155;
+      font-weight: 600;
+    }
+
+    .badge-blue {
+      background: #dbeafe;
+      color: #1e40af;
+    }
+
+    .section-item-card {
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      background: #fff;
+      cursor: grab;
+    }
+
+    .section-item-top {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .drag-handle {
+      cursor: grab;
+      color: #64748b;
+      font-weight: 700;
+      user-select: none;
+    }
+
+    .toggle-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 500;
+      font-size: 0.88rem;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .toggle-row input[type="checkbox"] {
+      width: auto;
+    }
+
+    .radio-card {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      background: #fff;
+      cursor: pointer;
+    }
+
+    .radio-card.active {
+      border-color: var(--primary);
+      background: #eff6ff;
+    }
+
+    .radio-card input {
+      width: auto;
+      margin-top: 3px;
+    }
+
+    .plan-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+    }
+
+    .plan-table th,
+    .plan-table td {
+      border-bottom: 1px solid var(--border);
+      padding: 6px 8px;
+      text-align: left;
+    }
+
+    .pv-sticky {
+      position: sticky;
+      top: 16px;
+    }
+
+    .pv-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .pv-page {
+      width: 210px;
+      height: 297px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+      padding: 10px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .pv-stack.pv-landscape .pv-page {
+      width: 297px;
+      height: 210px;
+    }
+
+    .pv-inner {
+      width: 100%;
+      height: 100%;
+      padding: 8px;
+      position: relative;
+      box-sizing: border-box;
+    }
+
+    .pv-pagenum {
+      position: absolute;
+      font-size: 8px;
+      color: #334155;
+      font-family: Calibri, sans-serif;
+    }
+
+    .pv-bottom { bottom: 4px; }
+    .pv-top { top: 4px; }
+    .pv-left { left: 8px; }
+    .pv-center { left: 50%; transform: translateX(-50%); }
+    .pv-right { right: 8px; }
+    .pv-hdr { font-size: 7px; color: #64748b; text-align: center; margin-bottom: 4px; }
+    .pv-ftr { position: absolute; bottom: 4px; left: 8px; font-size: 7px; color: #64748b; }
   </style>
 </head>
 
@@ -340,7 +618,11 @@
   <header>
     <div>
       <h1>Practical Record Generator</h1>
-      <p>Add experiments (Aim, Program, Output screenshots) and generate your formatted A4 LaTeX PDF</p>
+      <p>Add experiments and customize every heading, numbering, page layout, and design setting</p>
+    </div>
+    <div class="nav-tabs">
+      <button type="button" class="nav-tab active" id="navExpBtn">Experiments</button>
+      <button type="button" class="nav-tab" id="navSettingsBtn">Document Settings &amp; Presets</button>
     </div>
     <div class="header-actions">
       <button class="btn" id="btnLoadSample" type="button">Load Sample Record</button>
@@ -352,7 +634,7 @@
 
   <div id="statusBanner" class="status-banner"></div>
 
-  <div class="layout">
+  <div id="experimentsView" class="layout">
     <!-- Left Sidebar: Experiments -->
     <div class="card">
       <h2>
@@ -427,9 +709,34 @@
           <div class="hint">Upload via file picker or copy-paste (Ctrl+V). Images are automatically placed on the left-hand Output page(s) without distortion.</div>
         </div>
 
+        <div id="customSectionsContainer" style="display:none;"></div>
+
         <div class="section-box">
           <label for="resultInput">RESULT</label>
           <input type="text" id="resultInput" value="{{ default_result }}" />
+        </div>
+
+        <div id="manualLayoutBox" class="section-box" style="display:none; background:#fffbeb; border-color:#fde68a;">
+          <label style="margin-bottom:8px;">Manual Page Management (Active in Manual Layout Mode)</label>
+          <div class="grid-2">
+            <label class="toggle-row"><input type="checkbox" id="mlBreakAim" /> Page break before AIM</label>
+            <label class="toggle-row"><input type="checkbox" id="mlBreakProg" /> Page break before PROGRAM</label>
+            <label class="toggle-row"><input type="checkbox" id="mlBreakOut" /> Page break before OUTPUT</label>
+            <label class="toggle-row"><input type="checkbox" id="mlBreakRes" /> Page break before RESULT</label>
+            <label class="toggle-row"><input type="checkbox" id="mlBlankBefore" /> Insert blank page before experiment</label>
+            <label class="toggle-row"><input type="checkbox" id="mlBlankAfter" /> Insert blank page after experiment</label>
+          </div>
+          <div style="margin-top:8px;">
+            <label>Arrangement Override for this Experiment</label>
+            <select id="mlArrOverride">
+              <option value="">Use Global Setting</option>
+              <option value="two_sided_spread">Two-sided Spread</option>
+              <option value="separate_pages">Separate Pages</option>
+              <option value="program_then_output">Program then Output</option>
+              <option value="output_then_program">Output then Program</option>
+              <option value="same_page_if_fits">Same Page if Fits</option>
+            </select>
+          </div>
         </div>
 
         <div style="display:flex; gap:10px; justify-content:flex-end;">
@@ -437,6 +744,36 @@
           <button class="btn btn-primary" type="submit">Save Experiment</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Settings & Presets View -->
+  <div id="settingsView" class="settings-layout" style="display:none;">
+    <div class="card">
+      <h2>
+        <span>Document Customization</span>
+        <button type="button" class="btn btn-primary" id="btnSaveSettings">Save Settings</button>
+      </h2>
+      <div class="cat-tabs">
+        <button type="button" class="cat-tab active" data-cat="presets">Presets &amp; Templates</button>
+        <button type="button" class="cat-tab" data-cat="headings">Headings &amp; Sections</button>
+        <button type="button" class="cat-tab" data-cat="numbering">Program &amp; Cycle Numbering</button>
+        <button type="button" class="cat-tab" data-cat="page-numbering">Page Numbering</button>
+        <button type="button" class="cat-tab" data-cat="arrangement">Layout &amp; Arrangement</button>
+        <button type="button" class="cat-tab" data-cat="design">Page Design &amp; Fonts</button>
+      </div>
+      <div id="tab-presets" class="cat-panel active"></div>
+      <div id="tab-headings" class="cat-panel"></div>
+      <div id="tab-numbering" class="cat-panel"></div>
+      <div id="tab-page-numbering" class="cat-panel"></div>
+      <div id="tab-arrangement" class="cat-panel"></div>
+      <div id="tab-design" class="cat-panel"></div>
+    </div>
+
+    <div class="card pv-sticky">
+      <h2><span>Live Document Preview</span></h2>
+      <div id="liveDocPreview"></div>
+      <div class="hint" style="margin-top:10px; text-align:center;">Updates live as you customize headings, borders, fonts, and page numbering.</div>
     </div>
   </div>
 
@@ -747,6 +1084,15 @@
       document.getElementById("resultInput").value = DEFAULT_RESULT;
       codeBlocks = [{ filename: "", code: "" }];
       outputs = [];
+      window.currentCustomSections = {};
+      document.getElementById("mlBreakAim").checked = false;
+      document.getElementById("mlBreakProg").checked = false;
+      document.getElementById("mlBreakOut").checked = false;
+      document.getElementById("mlBreakRes").checked = false;
+      document.getElementById("mlBlankBefore").checked = false;
+      document.getElementById("mlBlankAfter").checked = false;
+      document.getElementById("mlArrOverride").value = "";
+      if (window.RecordSettings) window.RecordSettings.syncExperimentFormExtras();
       renderCodeBlocks();
       renderOutputs();
       renderExperimentList();
@@ -776,6 +1122,16 @@
         caption: o.caption || "",
         caption_position: o.caption_position || "above",
       }));
+      window.currentCustomSections = Object.assign({}, exp.custom_sections || {});
+      const ml = exp.manual_layout || {};
+      document.getElementById("mlBreakAim").checked = !!ml.page_break_before_aim;
+      document.getElementById("mlBreakProg").checked = !!ml.page_break_before_program;
+      document.getElementById("mlBreakOut").checked = !!ml.page_break_before_output;
+      document.getElementById("mlBreakRes").checked = !!ml.page_break_before_result;
+      document.getElementById("mlBlankBefore").checked = !!ml.insert_blank_page_before;
+      document.getElementById("mlBlankAfter").checked = !!ml.insert_blank_page_after;
+      document.getElementById("mlArrOverride").value = ml.arrangement_override || "";
+      if (window.RecordSettings) window.RecordSettings.syncExperimentFormExtras();
       renderCodeBlocks();
       renderOutputs();
       renderExperimentList();
@@ -949,6 +1305,16 @@
           program: codeBlocks,
           outputs: outputs,
           result: document.getElementById("resultInput").value,
+          custom_sections: window.currentCustomSections || {},
+          manual_layout: {
+            page_break_before_aim: document.getElementById("mlBreakAim").checked,
+            page_break_before_program: document.getElementById("mlBreakProg").checked,
+            page_break_before_output: document.getElementById("mlBreakOut").checked,
+            page_break_before_result: document.getElementById("mlBreakRes").checked,
+            insert_blank_page_before: document.getElementById("mlBlankBefore").checked,
+            insert_blank_page_after: document.getElementById("mlBlankAfter").checked,
+            arrangement_override: document.getElementById("mlArrOverride").value,
+          },
         },
       };
       const res = await fetch("/api/experiments", {
@@ -1014,8 +1380,45 @@
       }
     };
 
+    document.getElementById("navExpBtn").onclick = () => {
+      document.getElementById("navExpBtn").classList.add("active");
+      document.getElementById("navSettingsBtn").classList.remove("active");
+      document.getElementById("experimentsView").style.display = "grid";
+      document.getElementById("settingsView").style.display = "none";
+    };
+
+    document.getElementById("navSettingsBtn").onclick = () => {
+      document.getElementById("navSettingsBtn").classList.add("active");
+      document.getElementById("navExpBtn").classList.remove("active");
+      document.getElementById("experimentsView").style.display = "none";
+      document.getElementById("settingsView").style.display = "grid";
+      if (window.RecordSettings) {
+        window.RecordSettings.refreshNumberingPlanPreview();
+        window.RecordSettings.renderLivePreview();
+      }
+    };
+
+    document.querySelectorAll(".cat-tab").forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll(".cat-tab").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".cat-panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("tab-" + btn.dataset.cat).classList.add("active");
+      };
+    });
+
+    document.getElementById("btnSaveSettings").onclick = () => {
+      if (window.RecordSettings) {
+        window.RecordSettings.saveSettings(false).catch((err) => showStatus(err.message, "error"));
+      }
+    };
+
     refreshExperiments().then(resetForm);
+    window.addEventListener("DOMContentLoaded", () => {
+      if (window.RecordSettings) window.RecordSettings.loadSettings();
+    });
   </script>
+  <script src="/settings.js"></script>
 </body>
 
 </html>
