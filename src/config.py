@@ -144,22 +144,28 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "title_with_number": False,
     },
     "page_numbering": {
-        "mode": "writeup_only",  # writeup_only | all | output_only | program_and_output | cycle_only | custom | none
+        "mode": "writeup_only",  # writeup_only | all | output_only | program_and_output | cycle_only | program_output_no_cycle | custom | none
         "custom_pages": {
             "program": True,
             "output": False,
             "cycle": False,
             "blank": False,
         },
+        "custom_skip_pages": "",  # e.g. "1-2" or "1, 2, 5"
+        "start_from_physical_page": 1,
         "include_cycle_in_count": False,
+        "hide_on_cycle": True,
         "scope": "continuous",  # continuous | per_cycle
-        "style": "arabic",  # arabic | roman | roman_lower
+        "style": "arabic",  # arabic | arabic_pad | roman | roman_lower
         "prefix": "",
         "suffix": "",
         "position_v": "bottom",  # bottom | top
         "position_h": "center",  # left | center | right
         "font": "Calibri",
         "size_pt": 8,
+        "weight": "normal",  # normal | bold
+        "color": "#000000",
+        "edge_distance_pt": 21.0,
         "start_number": 1,
     },
     "cycle_layout": {
@@ -207,6 +213,8 @@ def _sync_legacy_fields(cfg: dict[str, Any]) -> dict[str, Any]:
         cfg["sizes"]["page_num_pt"] = cfg["page_numbering"]["size_pt"]
     if "page_numbering" in cfg and "font" in cfg["page_numbering"] and cfg["page_numbering"]["font"]:
         cfg["fonts"]["footer"] = cfg["page_numbering"]["font"]
+    if "page_numbering" in cfg and "edge_distance_pt" in cfg["page_numbering"]:
+        cfg["margins"]["footskip_pt"] = cfg["page_numbering"]["edge_distance_pt"]
     return cfg
 
 

@@ -106,6 +106,11 @@
 
   /* ---------------- TAB 1: PRESETS ---------------- */
   S.renderPresetsTab = function () {
+    const dashSum = document.getElementById("dashPresetsSummary");
+    if (dashSum) {
+      const act = S.presets.find((x) => x.id === S.activePresetId);
+      dashSum.innerHTML = `<strong>Active Template:</strong> ${act ? act.name : "Original"}<div class="hint">${S.presets.length} template(s) available</div>`;
+    }
     const el = document.getElementById("tab-presets");
     if (!el) return;
     el.innerHTML = `
@@ -694,7 +699,7 @@
     document.getElementById("clDividerSubtitle").oninput = (e) => { cl.divider_subtitle = e.target.value; S.renderLivePreview(); };
   };
 
-  /* ---------------- TAB 4: PAGE NUMBERING ---------------- */
+  /* ---------------- TAB 4: ADVANCED PAGE NUMBERING ---------------- */
   S.renderPageNumberingTab = function () {
     const el = document.getElementById("tab-page-numbering");
     if (!el) return;
@@ -703,70 +708,76 @@
 
     el.innerHTML = `
       <div class="sub-card">
-        <h3>Which Pages Display Page Numbers?</h3>
+        <h3>A. Starting Page &amp; Displayed Number</h3>
+        <p class="hint" style="margin:0 0 10px;">Choose which physical PDF page starts numbering (pages before it stay unnumbered) and what number is printed on that page.</p>
         <div class="grid-2">
           <div>
-            <label>Page Numbering Mode</label>
+            <label>Start page numbering from (Physical PDF Page)</label>
+            <input type="number" id="pnStartPhys" min="1" value="${pn.start_from_physical_page || 1}" />
+          </div>
+          <div>
+            <label>Starting displayed page number</label>
+            <input type="number" id="pnStart" min="1" value="${pn.start_number || 1}" />
+          </div>
+        </div>
+      </div>
+
+      <div class="sub-card">
+        <h3>B. Visibility &amp; Cycle Behaviour</h3>
+        <div class="grid-2">
+          <div>
+            <label>Which pages display page numbers?</label>
             <select id="pnMode">
-              <option value="writeup_only" ${pn.mode === "writeup_only" ? "selected" : ""}>Program / Write-up pages only (Original)</option>
+              <option value="writeup_only" ${pn.mode === "writeup_only" ? "selected" : ""}>Program pages only (Original)</option>
               <option value="all" ${pn.mode === "all" ? "selected" : ""}>All pages</option>
               <option value="output_only" ${pn.mode === "output_only" ? "selected" : ""}>Output pages only</option>
               <option value="program_and_output" ${pn.mode === "program_and_output" ? "selected" : ""}>Both Program and Output pages</option>
+              <option value="program_output_no_cycle" ${pn.mode === "program_output_no_cycle" ? "selected" : ""}>Program &amp; Output (exclude cycle dividers)</option>
               <option value="cycle_only" ${pn.mode === "cycle_only" ? "selected" : ""}>Cycle divider pages only</option>
-              <option value="custom" ${pn.mode === "custom" ? "selected" : ""}>Custom selected page types</option>
+              <option value="custom" ${pn.mode === "custom" ? "selected" : ""}>Custom page selection</option>
               <option value="none" ${pn.mode === "none" ? "selected" : ""}>No page numbers</option>
             </select>
           </div>
           <div>
-            <label>Numbering Scope</label>
+            <label>Cycle Numbering Behaviour</label>
             <select id="pnScope">
-              <option value="continuous" ${pn.scope === "continuous" ? "selected" : ""}>Continuous across cycles</option>
-              <option value="per_cycle" ${pn.scope === "per_cycle" ? "selected" : ""}>Restart numbering for each cycle</option>
+              <option value="continuous" ${pn.scope === "continuous" ? "selected" : ""}>Continue numbering across all cycles</option>
+              <option value="per_cycle" ${pn.scope === "per_cycle" ? "selected" : ""}>Restart numbering at each cycle</option>
             </select>
           </div>
         </div>
-        <div id="pnCustomBoxes" style="display:${pn.mode === "custom" ? "flex" : "none"}; gap:14px; margin-top:10px; flex-wrap:wrap;">
-          <label><input type="checkbox" id="pnCustProg" ${cp.program ? "checked" : ""} /> Program Pages</label>
-          <label><input type="checkbox" id="pnCustOut" ${cp.output ? "checked" : ""} /> Output Pages</label>
-          <label><input type="checkbox" id="pnCustCycle" ${cp.cycle ? "checked" : ""} /> Cycle Dividers</label>
-          <label><input type="checkbox" id="pnCustBlank" ${cp.blank ? "checked" : ""} /> Blank Pages</label>
+        <div id="pnCustomBoxes" style="display:${pn.mode === "custom" ? "block" : "none"}; margin-top:10px; padding:10px; background:var(--bg-subtle); border-radius:6px;">
+          <div style="display:flex; gap:14px; flex-wrap:wrap; margin-bottom:8px;">
+            <label class="toggle-row"><input type="checkbox" id="pnCustProg" ${cp.program ? "checked" : ""} /> Program Pages</label>
+            <label class="toggle-row"><input type="checkbox" id="pnCustOut" ${cp.output ? "checked" : ""} /> Output Pages</label>
+            <label class="toggle-row"><input type="checkbox" id="pnCustCycle" ${cp.cycle ? "checked" : ""} /> Cycle Dividers</label>
+            <label class="toggle-row"><input type="checkbox" id="pnCustBlank" ${cp.blank ? "checked" : ""} /> Blank Pages</label>
+          </div>
+          <div>
+            <label>Hide numbering on specific physical PDF pages (e.g. 1-2, 5)</label>
+            <input type="text" id="pnSkipPages" value="${pn.custom_skip_pages || ""}" placeholder="e.g. 1-2" />
+          </div>
         </div>
-        <label class="toggle-row" style="margin-top:10px;">
-          <input type="checkbox" id="pnIncludeCycleCount" ${pn.include_cycle_in_count ? "checked" : ""} /> Include cycle divider pages in page count
-        </label>
+        <div class="toggle-grid" style="margin-top:10px;">
+          <label class="toggle-row"><input type="checkbox" id="pnIncludeCycleCount" ${pn.include_cycle_in_count ? "checked" : ""} /> Include cycle divider pages in page count</label>
+          <label class="toggle-row"><input type="checkbox" id="pnHideOnCycle" ${pn.hide_on_cycle !== false ? "checked" : ""} /> Hide printed number on cycle divider pages</label>
+        </div>
       </div>
 
       <div class="sub-card">
-        <h3>Format, Position &amp; Typography</h3>
+        <h3>C. Number Format, Position &amp; Appearance</h3>
         <div class="grid-3">
           <div>
             <label>Number Format</label>
             <select id="pnStyle">
-              <option value="arabic" ${pn.style === "arabic" ? "selected" : ""}>Arabic (1, 2, 3)</option>
-              <option value="roman" ${pn.style === "roman" ? "selected" : ""}>Roman Upper (I, II, III)</option>
-              <option value="roman_lower" ${pn.style === "roman_lower" ? "selected" : ""}>Roman Lower (i, ii, iii)</option>
+              <option value="arabic" ${pn.style === "arabic" ? "selected" : ""}>1, 2, 3, 4</option>
+              <option value="arabic_pad" ${pn.style === "arabic_pad" ? "selected" : ""}>01, 02, 03, 04</option>
+              <option value="roman" ${pn.style === "roman" ? "selected" : ""}>I, II, III, IV</option>
+              <option value="roman_lower" ${pn.style === "roman_lower" ? "selected" : ""}>i, ii, iii, iv</option>
             </select>
           </div>
-          <div>
-            <label>Starting Number</label>
-            <input type="number" id="pnStart" min="1" value="${pn.start_number || 1}" />
-          </div>
-          <div>
-            <label>Font Size (pt)</label>
-            <input type="number" id="pnSize" min="6" max="20" value="${pn.size_pt || 8}" />
-          </div>
-          <div>
-            <label>Prefix</label>
-            <input type="text" id="pnPrefix" value="${pn.prefix || ""}" placeholder="e.g. Page " />
-          </div>
-          <div>
-            <label>Suffix</label>
-            <input type="text" id="pnSuffix" value="${pn.suffix || ""}" placeholder="e.g. ." />
-          </div>
-          <div>
-            <label>Font Family</label>
-            <input type="text" id="pnFont" value="${pn.font || "Calibri"}" />
-          </div>
+          <div><label>Prefix</label><input type="text" id="pnPrefix" value="${pn.prefix || ""}" placeholder="e.g. Page " /></div>
+          <div><label>Suffix</label><input type="text" id="pnSuffix" value="${pn.suffix || ""}" placeholder="e.g. ." /></div>
           <div>
             <label>Vertical Position</label>
             <select id="pnPosV">
@@ -778,15 +789,26 @@
             <label>Horizontal Position</label>
             <select id="pnPosH">
               <option value="left" ${pn.position_h === "left" ? "selected" : ""}>Left</option>
-              <option value="center" ${pn.position_h === "center" ? "selected" : ""}>Center</option>
+              <option value="center" ${pn.position_h === "center" ? "selected" : ""}>Centre</option>
               <option value="right" ${pn.position_h === "right" ? "selected" : ""}>Right</option>
             </select>
           </div>
+          <div><label>Font Family</label><input type="text" id="pnFont" value="${pn.font || "Calibri"}" /></div>
+          <div><label>Font Size (pt)</label><input type="number" id="pnSize" min="6" max="24" value="${pn.size_pt || 8}" /></div>
+          <div>
+            <label>Font Weight</label>
+            <select id="pnWeight">
+              <option value="normal" ${pn.weight !== "bold" ? "selected" : ""}>Normal</option>
+              <option value="bold" ${pn.weight === "bold" ? "selected" : ""}>Bold</option>
+            </select>
+          </div>
+          <div class="advanced-only"><label>Text Colour (Hex)</label><input type="text" id="pnColor" value="${pn.color || "#000000"}" /></div>
+          <div class="advanced-only"><label>Edge Distance (pt)</label><input type="number" id="pnEdgeDist" value="${pn.edge_distance_pt || 21}" /></div>
         </div>
       </div>
 
       <div class="sub-card">
-        <h3>Preview of Page Numbering Arrangement</h3>
+        <h3>D. Visual Page Numbering Preview</h3>
         <div id="numberingPlanPreview" class="plan-preview-list">Loading preview...</div>
       </div>
     `;
@@ -795,9 +817,11 @@
       S.renderLivePreview();
       S.refreshNumberingPlanPreview();
     };
+    document.getElementById("pnStartPhys").oninput = (e) => { pn.start_from_physical_page = Math.max(1, parseInt(e.target.value, 10) || 1); refreshAllPn(); };
+    document.getElementById("pnStart").oninput = (e) => { pn.start_number = Math.max(1, parseInt(e.target.value, 10) || 1); refreshAllPn(); };
     document.getElementById("pnMode").onchange = (e) => {
       pn.mode = e.target.value;
-      document.getElementById("pnCustomBoxes").style.display = pn.mode === "custom" ? "flex" : "none";
+      document.getElementById("pnCustomBoxes").style.display = pn.mode === "custom" ? "block" : "none";
       refreshAllPn();
     };
     document.getElementById("pnScope").onchange = (e) => { pn.scope = e.target.value; refreshAllPn(); };
@@ -805,15 +829,21 @@
     document.getElementById("pnCustOut").onchange = (e) => { cp.output = e.target.checked; refreshAllPn(); };
     document.getElementById("pnCustCycle").onchange = (e) => { cp.cycle = e.target.checked; refreshAllPn(); };
     document.getElementById("pnCustBlank").onchange = (e) => { cp.blank = e.target.checked; refreshAllPn(); };
+    document.getElementById("pnSkipPages").oninput = (e) => { pn.custom_skip_pages = e.target.value; refreshAllPn(); };
     document.getElementById("pnIncludeCycleCount").onchange = (e) => { pn.include_cycle_in_count = e.target.checked; refreshAllPn(); };
+    document.getElementById("pnHideOnCycle").onchange = (e) => { pn.hide_on_cycle = e.target.checked; refreshAllPn(); };
     document.getElementById("pnStyle").onchange = (e) => { pn.style = e.target.value; refreshAllPn(); };
-    document.getElementById("pnStart").oninput = (e) => { pn.start_number = parseInt(e.target.value, 10) || 1; refreshAllPn(); };
     document.getElementById("pnSize").oninput = (e) => { pn.size_pt = parseFloat(e.target.value) || 8; S.config.sizes.page_num_pt = pn.size_pt; S.renderLivePreview(); };
     document.getElementById("pnPrefix").oninput = (e) => { pn.prefix = e.target.value; refreshAllPn(); };
     document.getElementById("pnSuffix").oninput = (e) => { pn.suffix = e.target.value; refreshAllPn(); };
     document.getElementById("pnFont").oninput = (e) => { pn.font = e.target.value; S.config.fonts.footer = pn.font; S.renderLivePreview(); };
-    document.getElementById("pnPosV").onchange = (e) => { pn.position_v = e.target.value; S.renderLivePreview(); };
-    document.getElementById("pnPosH").onchange = (e) => { pn.position_h = e.target.value; S.renderLivePreview(); };
+    document.getElementById("pnPosV").onchange = (e) => { pn.position_v = e.target.value; refreshAllPn(); };
+    document.getElementById("pnPosH").onchange = (e) => { pn.position_h = e.target.value; refreshAllPn(); };
+    document.getElementById("pnWeight").onchange = (e) => { pn.weight = e.target.value; S.renderLivePreview(); };
+    const pnColor = document.getElementById("pnColor");
+    if (pnColor) pnColor.oninput = (e) => { pn.color = e.target.value; S.renderLivePreview(); };
+    const pnEdge = document.getElementById("pnEdgeDist");
+    if (pnEdge) pnEdge.oninput = (e) => { pn.edge_distance_pt = parseFloat(e.target.value) || 21; S.config.margins.footskip_pt = pn.edge_distance_pt; };
   };
 
   S.refreshNumberingPlanPreview = async function () {
@@ -823,12 +853,30 @@
       const data = await apiJson("/api/preview-numbering", "POST", { config: S.config });
       const pages = data.pages || [];
       if (!pages.length) {
-        box.innerHTML = `<div class="hint">Add at least one experiment to see the page numbering plan.</div>`;
+        box.innerHTML = `<div class="hint">Add at least one program to preview page numbering.</div>`;
         return;
       }
+      const pn = S.config.page_numbering || {};
+      const posAlign = pn.position_h === "left" ? "left" : (pn.position_h === "right" ? "right" : "center");
+      const isTop = pn.position_v === "top";
       box.innerHTML = `
-        <table class="plan-table">
-          <thead><tr><th>Sheet #</th><th>Page Type</th><th>Content</th><th>Printed Number</th></tr></thead>
+        <div class="pn-visual-strip">
+          ${pages.map((p) => {
+            const numHtml = `<div class="pn-mini-num ${p.numbered ? "" : "hidden"}" style="text-align:${posAlign};">${p.displayed_number}</div>`;
+            return `
+              <div class="pn-mini-page ${p.numbered ? "" : "unnumbered"}" title="${p.label}">
+                ${isTop ? numHtml : ""}
+                <div>
+                  <div class="pn-mini-badge">PDF p.${p.physical_page} • ${p.type}</div>
+                  <div style="font-size:0.68rem; color:var(--text-secondary); margin-top:4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${p.label}</div>
+                </div>
+                ${!isTop ? numHtml : ""}
+              </div>
+            `;
+          }).join("")}
+        </div>
+        <table class="plan-table" style="margin-top:8px;">
+          <thead><tr><th>PDF Page</th><th>Type</th><th>Content</th><th>Displayed Number</th></tr></thead>
           <tbody>
             ${pages.map((p) => `
               <tr>

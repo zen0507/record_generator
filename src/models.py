@@ -41,6 +41,7 @@ class Experiment:
     custom_sections: dict[str, str] = field(default_factory=dict)
     content_blocks: dict[str, list[dict[str, Any]]] = field(default_factory=dict)
     section_formats: dict[str, str] = field(default_factory=dict)
+    aim_style: dict[str, Any] = field(default_factory=dict)
     manual_layout: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -77,6 +78,8 @@ class Experiment:
             data["content_blocks"] = self.content_blocks
         if self.section_formats:
             data["section_formats"] = self.section_formats
+        if self.aim_style:
+            data["aim_style"] = self.aim_style
         if self.manual_layout:
             data["manual_layout"] = self.manual_layout
         return data
@@ -176,6 +179,8 @@ def normalize_experiments(
         clean_blocks = {str(k): list(v) for k, v in raw_blocks.items() if isinstance(v, list) and v} if isinstance(raw_blocks, dict) else {}
         raw_fmts = item.get("section_formats") or {}
         clean_fmts = {str(k): str(v) for k, v in raw_fmts.items() if str(v).strip()} if isinstance(raw_fmts, dict) else {}
+        raw_aim_style = item.get("aim_style") or {}
+        clean_aim_style = dict(raw_aim_style) if isinstance(raw_aim_style, dict) else {}
         raw_manual = item.get("manual_layout") or {}
         clean_manual = dict(raw_manual) if isinstance(raw_manual, dict) else {}
         exp = Experiment(
@@ -190,6 +195,7 @@ def normalize_experiments(
             custom_sections=clean_custom,
             content_blocks=clean_blocks,
             section_formats=clean_fmts,
+            aim_style=clean_aim_style,
             manual_layout=clean_manual,
         )
         experiments.append(exp)

@@ -432,17 +432,19 @@ def _build_writeup_tex(
             aim_blocks = (exp.content_blocks or {}).get("aim")
             if not aim_blocks and not exp.aim.strip():
                 continue
-            body_parts.append(_render_section_heading_tex(sec, config))
+            merged_aim_sec = {**sec, **(exp.aim_style or {})}
+            body_parts.append(_render_section_heading_tex(merged_aim_sec, config))
             if aim_blocks:
-                body_parts.append(format_blocks_latex(aim_blocks, sec, config, exp_work_dir=exp_work_dir))
+                body_parts.append(format_blocks_latex(aim_blocks, merged_aim_sec, config, exp_work_dir=exp_work_dir))
             else:
-                indent_in = float(sec.get("indent_in", layout["aim_indent_in"]))
+                indent_in = float(merged_aim_sec.get("indent_in", layout["aim_indent_in"]))
                 body_parts.append(
                     format_aim_latex(
                         exp.aim,
                         indent_in=indent_in,
-                        font_pt=float(sec.get("body_pt") or sizes["aim_pt"]),
-                        leading_pt=float(sec.get("line_spacing_pt") or sizes["aim_leading_pt"]),
+                        font_pt=float(merged_aim_sec.get("body_pt") or sizes["aim_pt"]),
+                        leading_pt=float(merged_aim_sec.get("line_spacing_pt") or sizes["aim_leading_pt"]),
+                        style_opts=merged_aim_sec,
                     )
                 )
         elif sec_id == "program":
@@ -578,17 +580,50 @@ def _should_draw_border(page_type: str, config: dict[str, Any]) -> int:
     return 1
 
 
-def _page_number_flags(page_type: str, config: dict[str, Any]) -> tuple[int, int]:
-    """Return (show_number, step_counter) as 1 or 0 for the given page_type ('program', 'output', 'cycle', 'blank')."""
+def _parse_page_set(spec: str) -> set[int]:
+    """Parse a page range string like '1-2, 5, 8-10' into a set of 1-based integers."""
+    result: set[int] = set()
+    if not spec or not str(spec).strip():
+        return result
+    for part in str(spec).split(","):
+        p = part.strip()
+        if not p:
+            continue
+        if "-" in p:
+            bounds = p.split("-", 1)
+            try:
+                lo, hi = int(bounds[0].strip()), int(bounds[1].strip())
+                if lo <= hi:
+                    result.update(range(lo, min(hi + 1, lo + 500)))
+            except ValueError:
+                continue
+        else:
+            try:
+                result.add(int(p))
+            except ValueError:
+                continue
+    return result
+
+
+def _page_number_flags(page_type: str, config: dict[str, Any], physical_page: int = 1) -> tuple[int, int]:
+    """Return (show_number, step_counter) as 1 or 0 for the given page_type and physical_page."""
     pn = config.get("page_numbering", {})
     mode = pn.get("mode", "writeup_only")
     include_cycle = bool(pn.get("include_cycle_in_count", False))
+    hide_on_cycle = bool(pn.get("hide_on_cycle", True))
+    start_phys = max(1, int(pn.get("start_from_physical_page", 1) or 1))
+    skip_pages = _parse_page_set(pn.get("custom_skip_pages", ""))
 
     if mode == "none":
         return 0, 0
+    if physical_page < start_phys or physical_page in skip_pages:
+        return 0, 0
+
     if mode == "all":
-        if page_type == "cycle" and not include_cycle:
-            return 0, 0
+        if page_type == "cycle":
+            if not include_cycle:
+                return 0, 0
+            return (0 if hide_on_cycle else 1), 1
         return 1, 1
     if mode == "writeup_only":
         return (1, 1) if page_type == "program" else (0, 0)
@@ -596,11 +631,17 @@ def _page_number_flags(page_type: str, config: dict[str, Any]) -> tuple[int, int
         return (1, 1) if page_type == "output" else (0, 0)
     if mode == "program_and_output":
         return (1, 1) if page_type in ("program", "output") else (0, 0)
+    if mode == "program_output_no_cycle":
+        if page_type == "cycle":
+            return 0, (1 if include_cycle else 0)
+        return (1, 1) if page_type in ("program", "output") else (0, 0)
     if mode == "cycle_only":
         return (1, 1) if page_type == "cycle" else (0, 0)
     if mode == "custom":
         cp = pn.get("custom_pages", {})
         show = 1 if cp.get(page_type, False) else 0
+        if page_type == "cycle" and hide_on_cycle:
+            show = 0
         step = 1 if (show or (page_type == "cycle" and include_cycle)) else 0
         return show, step
     return (1, 1) if page_type == "program" else (0, 0)
@@ -649,6 +690,8 @@ def _format_num_preview(n: int, style: str, prefix: str, suffix: str) -> str:
         s = "".join(res)
     elif style == "roman_lower":
         s = _format_num_preview(n, "roman", "", "").lower()
+    elif style == "arabic_pad":
+        s = str(n).zfill(2)
     else:
         s = str(n)
     return f"{prefix}{s}{suffix}"
@@ -670,15 +713,16 @@ def preview_page_plan(experiments: list[Experiment], config: dict[str, Any]) -> 
 
     def add_page(ptype: str, label: str) -> None:
         nonlocal counter, phys_page
-        show, step = _page_number_flags(ptype, config)
+        show, step = _page_number_flags(ptype, config, physical_page=phys_page)
         if step:
             counter += 1
-        disp = _format_num_preview(counter, pn.get("style", "arabic"), pn.get("prefix", ""), pn.get("suffix", "")) if show else "— (unnumbered)"
+        disp = _format_num_preview(counter, pn.get("style", "arabic"), pn.get("prefix", ""), pn.get("suffix", "")) if show else "— (hidden)"
         plan.append({
             "physical_page": phys_page,
             "type": ptype,
             "label": label,
             "displayed_number": disp,
+            "numbered": bool(show),
         })
         phys_page += 1
 
@@ -767,11 +811,11 @@ def generate_record_pdf(
                     body_commands.append(rf"\setcounter{{recordpage}}{{{start_num - 1}}}")
                 if include_cycles:
                     if default_arrangement == "two_sided_spread" and not avoid_blanks and pdf_page_cursor % 2 == 0:
-                        sn, sc = _page_number_flags("blank", cfg)
+                        sn, sc = _page_number_flags("blank", cfg, pdf_page_cursor)
                         db = _should_draw_border("blank", cfg)
                         body_commands.append(rf"\BlankBorderPage{{{sn}}}{{{sc}}}{{{db}}}")
                         pdf_page_cursor += 1
-                    sn, sc = _page_number_flags("cycle", cfg)
+                    sn, sc = _page_number_flags("cycle", cfg, pdf_page_cursor)
                     db = _should_draw_border("cycle", cfg)
                     cover_tex = _build_cycle_cover_tex(exp.cycle, cfg)
                     body_commands.append(rf"\CycleCoverPage{{{cover_tex}}}{{{sn}}}{{{sc}}}{{{db}}}")
@@ -782,7 +826,7 @@ def generate_record_pdf(
 
             manual = exp.manual_layout or {}
             if is_manual_mode and manual.get("insert_blank_page_before"):
-                sn, sc = _page_number_flags("blank", cfg)
+                sn, sc = _page_number_flags("blank", cfg, pdf_page_cursor)
                 db = _should_draw_border("blank", cfg)
                 body_commands.append(rf"\BlankBorderPage{{{sn}}}{{{sc}}}{{{db}}}")
                 pdf_page_cursor += 1
@@ -793,7 +837,7 @@ def generate_record_pdf(
 
             if exp_arr == "two_sided_spread":
                 if pdf_page_cursor % 2 == 1 and not avoid_blanks:
-                    sn, sc = _page_number_flags("blank", cfg)
+                    sn, sc = _page_number_flags("blank", cfg, pdf_page_cursor)
                     db = _should_draw_border("blank", cfg)
                     body_commands.append(rf"\BlankBorderPage{{{sn}}}{{{sc}}}{{{db}}}")
                     pdf_page_cursor += 1
@@ -819,23 +863,23 @@ def generate_record_pdf(
                 spread_count = max(out_pages_count, writeup_pages_count, 1)
                 for p_idx in range(1, spread_count + 1):
                     if p_idx <= out_pages_count and out_pdf_part is not None:
-                        sn, sc = _page_number_flags("output", cfg)
+                        sn, sc = _page_number_flags("output", cfg, pdf_page_cursor)
                         db = _should_draw_border("output", cfg)
                         body_commands.append(rf"\IncludeRecordPage{{{_tex_path_str(out_pdf_part)}}}{{{p_idx}}}{{{sn}}}{{{sc}}}{{{db}}}")
                         pdf_page_cursor += 1
                     elif not avoid_blanks:
-                        sn, sc = _page_number_flags("blank", cfg)
+                        sn, sc = _page_number_flags("blank", cfg, pdf_page_cursor)
                         db = _should_draw_border("blank", cfg)
                         body_commands.append(rf"\BlankBorderPage{{{sn}}}{{{sc}}}{{{db}}}")
                         pdf_page_cursor += 1
 
                     if p_idx <= writeup_pages_count:
-                        sn, sc = _page_number_flags("program", cfg)
+                        sn, sc = _page_number_flags("program", cfg, pdf_page_cursor)
                         db = _should_draw_border("program", cfg)
                         body_commands.append(rf"\IncludeRecordPage{{{_tex_path_str(writeup_pdf_part)}}}{{{p_idx}}}{{{sn}}}{{{sc}}}{{{db}}}")
                         pdf_page_cursor += 1
                     elif not avoid_blanks:
-                        sn, sc = _page_number_flags("blank", cfg)
+                        sn, sc = _page_number_flags("blank", cfg, pdf_page_cursor)
                         db = _should_draw_border("blank", cfg)
                         body_commands.append(rf"\BlankBorderPage{{{sn}}}{{{sc}}}{{{db}}}")
                         pdf_page_cursor += 1
@@ -848,7 +892,7 @@ def generate_record_pdf(
                 writeup_pdf_part = compile_tex(writeup_tex, exp_dir, engine=engine, extra_args=extra_args, passes=1)
                 with fitz.open(writeup_pdf_part) as d:
                     for p_idx in range(1, len(d) + 1):
-                        sn, sc = _page_number_flags("program", cfg)
+                        sn, sc = _page_number_flags("program", cfg, pdf_page_cursor)
                         db = _should_draw_border("program", cfg)
                         body_commands.append(rf"\IncludeRecordPage{{{_tex_path_str(writeup_pdf_part)}}}{{{p_idx}}}{{{sn}}}{{{sc}}}{{{db}}}")
                         pdf_page_cursor += 1
@@ -859,7 +903,7 @@ def generate_record_pdf(
                     out_pdf_part = compile_tex(out_tex, exp_dir, engine=engine, extra_args=extra_args, passes=1)
                     with fitz.open(out_pdf_part) as d:
                         for p_idx in range(1, len(d) + 1):
-                            sn, sc = _page_number_flags("output", cfg)
+                            sn, sc = _page_number_flags("output", cfg, pdf_page_cursor)
                             db = _should_draw_border("output", cfg)
                             body_commands.append(rf"\IncludeRecordPage{{{_tex_path_str(out_pdf_part)}}}{{{p_idx}}}{{{sn}}}{{{sc}}}{{{db}}}")
                             pdf_page_cursor += 1
@@ -876,13 +920,13 @@ def generate_record_pdf(
                 writeup_pdf_part = compile_tex(writeup_tex, exp_dir, engine=engine, extra_args=extra_args, passes=1)
                 with fitz.open(writeup_pdf_part) as d:
                     for p_idx in range(1, len(d) + 1):
-                        sn, sc = _page_number_flags("program", cfg)
+                        sn, sc = _page_number_flags("program", cfg, pdf_page_cursor)
                         db = _should_draw_border("program", cfg)
                         body_commands.append(rf"\IncludeRecordPage{{{_tex_path_str(writeup_pdf_part)}}}{{{p_idx}}}{{{sn}}}{{{sc}}}{{{db}}}")
                         pdf_page_cursor += 1
 
             if is_manual_mode and manual.get("insert_blank_page_after"):
-                sn, sc = _page_number_flags("blank", cfg)
+                sn, sc = _page_number_flags("blank", cfg, pdf_page_cursor)
                 db = _should_draw_border("blank", cfg)
                 body_commands.append(rf"\BlankBorderPage{{{sn}}}{{{sc}}}{{{db}}}")
                 pdf_page_cursor += 1
@@ -893,13 +937,18 @@ def generate_record_pdf(
             num_macro = r"\Roman{recordpage}"
         elif pn_style == "roman_lower":
             num_macro = r"\roman{recordpage}"
+        elif pn_style == "arabic_pad":
+            num_macro = r"\ifnum\value{recordpage}<10 0\fi\arabic{recordpage}"
         else:
             num_macro = r"\arabic{recordpage}"
         pn_prefix = escape_latex_text(pn.get("prefix", ""))
         pn_suffix = escape_latex_text(pn.get("suffix", ""))
         pn_font = pn.get("font") or cfg["fonts"].get("footer", "Calibri")
         pn_size = pn.get("size_pt", cfg["sizes"].get("page_num_pt", 8))
-        pn_display = rf"{{\fontspec{{{pn_font}}}\fontsize{{{pn_size}}}{{10}}\selectfont {pn_prefix}{num_macro}{pn_suffix}}}"
+        pn_weight = r"\bfseries" if pn.get("weight") == "bold" else ""
+        pn_color_def = _hex_to_xcolor("pnumcolor", pn.get("color", "#000000"))
+        pn_color_cmd = r"\color{pnumcolor}" if pn_color_def else ""
+        pn_display = rf"{{\fontspec{{{pn_font}}}\fontsize{{{pn_size}}}{{10}}\selectfont{pn_weight}{pn_color_cmd} {pn_prefix}{num_macro}{pn_suffix}}}"
 
         pos_v = pn.get("position_v", "bottom")
         pos_h = {"left": "L", "center": "C", "right": "R"}.get(pn.get("position_h", "center"), "C")
@@ -917,6 +966,11 @@ def generate_record_pdf(
         if pd.get("background_color") and _hex_to_xcolor("pagebg", pd["background_color"]):
             bg_hook = r"\pagecolor{pagebg}"
 
+        color_defs_master = _build_color_defs(cfg)
+        if pn_color_def:
+            color_defs_master = (color_defs_master + "\n" + pn_color_def).strip()
+        footskip = pn.get("edge_distance_pt", cfg["margins"]["footskip_pt"])
+
         master_tpl = (tpl_dir / "master_book.tex.tpl").read_text(encoding="utf-8")
         master_tex_content = _render_template(
             master_tpl,
@@ -927,11 +981,11 @@ def generate_record_pdf(
                 "BOTTOM_MM": str(cfg["margins"]["bottom_mm"]),
                 "LEFT_MM": str(cfg["margins"]["left_mm"]),
                 "RIGHT_MM": str(cfg["margins"]["right_mm"]),
-                "FOOTSKIP_PT": str(cfg["margins"]["footskip_pt"]),
+                "FOOTSKIP_PT": str(footskip),
                 "MAIN_FONT": cfg["fonts"]["main"],
                 "HEADING_FONT": cfg["fonts"].get("heading") or cfg["fonts"]["main"],
                 "FOOTER_FONT": pn_font,
-                "COLOR_DEFS": _build_color_defs(cfg),
+                "COLOR_DEFS": color_defs_master,
                 "PAGE_BG_HOOK": bg_hook,
                 "BORDER_HOOK": _build_border_hook(cfg),
                 "START_PAGE_MINUS_ONE": str(start_num - 1),

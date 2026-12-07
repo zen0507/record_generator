@@ -44,15 +44,39 @@ def escape_latex_text(text: str) -> str:
     return _ESCAPE_RE.sub(lambda m: _LATEX_ESCAPES[m.group(0)], text)
 
 
-def format_aim_latex(aim_text: str, indent_in: float, font_pt: float, leading_pt: float) -> str:
+def format_aim_latex(
+    aim_text: str,
+    indent_in: float,
+    font_pt: float,
+    leading_pt: float,
+    style_opts: dict[str, Any] | None = None,
+) -> str:
     """Convert AIM text (paragraphs and optional numbered/bulleted items) into LaTeX."""
     if not aim_text.strip():
         return ""
 
+    opts = style_opts or {}
+    align = opts.get("body_alignment", "left")
+    align_cmd = r"\centering" if align == "center" else (r"\raggedleft" if align == "right" else r"\raggedright")
+    font_name = opts.get("body_font") or ""
+    font_cmd = rf"\fontspec{{{font_name}}}" if font_name else ""
+    par_space = float(opts.get("paragraph_spacing_pt", 4))
+    item_sep = float(opts.get("list_item_spacing_pt", 3))
+    num_style = opts.get("list_number_style", "")
+    sub_bullet = opts.get("sub_bullet_style", r"\textbullet")
+    if sub_bullet == "circle":
+        sub_bullet_tex = r"$\circ$"
+    elif sub_bullet == "square":
+        sub_bullet_tex = r"$\blacksquare$"
+    elif sub_bullet == "dash":
+        sub_bullet_tex = "--"
+    else:
+        sub_bullet_tex = r"\textbullet"
+
     lines = aim_text.replace("\r\n", "\n").split("\n")
     out: list[str] = [
-        rf"\begin{{list}}{{}}{{\setlength{{\leftmargin}}{{{indent_in}in}}\setlength{{\itemindent}}{{0pt}}\setlength{{\parsep}}{{0pt}}\setlength{{\topsep}}{{0pt}}\setlength{{\partopsep}}{{0pt}}}}",
-        rf"\item[] \fontsize{{{font_pt}}}{{{leading_pt}}}\selectfont\raggedright",
+        rf"\begin{{list}}{{}}{{\setlength{{\leftmargin}}{{{indent_in}in}}\setlength{{\itemindent}}{{0pt}}\setlength{{\parsep}}{{{par_space}pt}}\setlength{{\topsep}}{{0pt}}\setlength{{\partopsep}}{{0pt}}}}",
+        rf"\item[] {font_cmd}\fontsize{{{font_pt}}}{{{leading_pt}}}\selectfont{align_cmd}",
     ]
 
     state_stack: list[str] = []  # "enum" or "item"
@@ -76,14 +100,14 @@ def format_aim_latex(aim_text: str, indent_in: float, font_pt: float, leading_pt
             pending_blank = False
             indent_len = len(num_match.group(1).replace("\t", "    "))
             marker = num_match.group(2)
-            body = escape_latex_text(num_match.group(3).strip())
+            body = format_rich_inline_latex(num_match.group(3).strip())
             if indent_len == 0:
                 close_lists(1)
                 if not state_stack or state_stack[0] != "enum":
                     close_lists(0)
-                    label_style = r"\alph*." if marker.isalpha() else r"\arabic*."
+                    label_style = _enum_label_for_style(num_style) if num_style else (r"\alph*." if marker.isalpha() else r"\arabic*.")
                     out.append(
-                        rf"\begin{{enumerate}}[label={label_style}, leftmargin=0.25in, itemsep=3pt, parsep=0pt, topsep=4pt]"
+                        rf"\begin{{enumerate}}[label={label_style}, leftmargin=0.25in, itemsep={item_sep}pt, parsep=0pt, topsep=4pt]"
                     )
                     if marker.isdigit() and int(marker) > 1:
                         out.append(rf"\setcounter{{enumi}}{{{int(marker) - 1}}}")
@@ -93,7 +117,7 @@ def format_aim_latex(aim_text: str, indent_in: float, font_pt: float, leading_pt
                 out.append(rf"\item {body}")
             else:
                 if not state_stack:
-                    out.append(r"\begin{enumerate}[leftmargin=0.25in, itemsep=3pt, parsep=0pt, topsep=4pt]")
+                    out.append(rf"\begin{{enumerate}}[leftmargin=0.25in, itemsep={item_sep}pt, parsep=0pt, topsep=4pt]")
                     state_stack.append("enum")
                 if len(state_stack) < 2:
                     label_style = r"\alph*." if marker.isalpha() else r"\arabic*."
@@ -105,11 +129,11 @@ def format_aim_latex(aim_text: str, indent_in: float, font_pt: float, leading_pt
         elif bul_match:
             pending_blank = False
             indent_len = len(bul_match.group(1).replace("\t", "    "))
-            body = escape_latex_text(bul_match.group(2).strip())
+            body = format_rich_inline_latex(bul_match.group(2).strip())
             # Nest bullets inside an active numbered list (even if unindented) so numbering never resets
             if state_stack and (indent_len > 0 or state_stack[0] == "enum"):
                 if len(state_stack) < 2:
-                    bullet_label = r"$\circ$" if state_stack[0] == "item" else r"\textbullet"
+                    bullet_label = r"$\circ$" if state_stack[0] == "item" else sub_bullet_tex
                     out.append(
                         rf"\begin{{itemize}}[label={bullet_label}, leftmargin=0.28in, itemsep=2pt, parsep=0pt, topsep=2pt]"
                     )
@@ -120,18 +144,18 @@ def format_aim_latex(aim_text: str, indent_in: float, font_pt: float, leading_pt
                 if not state_stack or state_stack[0] != "item":
                     close_lists(0)
                     out.append(
-                        r"\begin{itemize}[label=\textbullet, leftmargin=0.25in, itemsep=3pt, parsep=0pt, topsep=4pt]"
+                        rf"\begin{{itemize}}[label={sub_bullet_tex}, leftmargin=0.25in, itemsep={item_sep}pt, parsep=0pt, topsep=4pt]"
                     )
                     state_stack.append("item")
                 out.append(rf"\item {body}")
         else:
             if pending_blank:
                 close_lists(0)
-                out.append(r"\par\vspace{4pt}")
+                out.append(rf"\par\vspace{{{par_space}pt}}")
                 pending_blank = False
             else:
                 close_lists(0)
-            out.append(rf"{escape_latex_text(stripped)}\par")
+            out.append(rf"{format_rich_inline_latex(stripped)}\par")
 
     close_lists(0)
     out.append(r"\end{list}")

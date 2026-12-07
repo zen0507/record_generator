@@ -19,7 +19,7 @@
 
 <body class="beginner-mode">
   <div class="app-shell">
-    <!-- Collapsible Sidebar -->
+    <!-- Vertical Workflow Sidebar -->
     <aside class="sidebar" id="appSidebar">
       <div class="sb-brand">
         <div class="sb-brand-left">
@@ -31,23 +31,28 @@
         </button>
       </div>
 
-      <nav class="sb-nav">
-        <button type="button" class="sb-item active" data-view="dashboard">
-          <i data-lucide="layout-dashboard" style="width:17px;height:17px;"></i>
-          <span class="sb-label">Dashboard</span>
-        </button>
-        <button type="button" class="sb-item" data-view="editor">
-          <i data-lucide="file-edit" style="width:17px;height:17px;"></i>
-          <span class="sb-label">Program Editor</span>
-        </button>
-        <button type="button" class="sb-item" data-view="studio">
-          <i data-lucide="sliders" style="width:17px;height:17px;"></i>
-          <span class="sb-label">Customization Studio</span>
-        </button>
-        <button type="button" class="sb-item" data-view="preview">
-          <i data-lucide="eye" style="width:17px;height:17px;"></i>
-          <span class="sb-label">Live PDF Preview</span>
-        </button>
+      <div class="sb-progress-wrap">
+        <div class="sb-progress-meta">
+          <span>Workflow Progress</span>
+          <span id="sbProgressPct">9%</span>
+        </div>
+        <div class="sb-progress-track">
+          <div class="sb-progress-fill" id="sbProgressFill" style="width:9%;"></div>
+        </div>
+      </div>
+
+      <nav class="sb-nav" id="verticalWorkflowNav">
+        <button type="button" class="sb-item active" data-step="1"><span class="sb-step-num">1</span><span class="sb-label">Create Document</span></button>
+        <button type="button" class="sb-item" data-step="2"><span class="sb-step-num">2</span><span class="sb-label">Configure</span></button>
+        <button type="button" class="sb-item" data-step="3"><span class="sb-step-num">3</span><span class="sb-label">Cycles</span></button>
+        <button type="button" class="sb-item" data-step="4"><span class="sb-step-num">4</span><span class="sb-label">Programs</span></button>
+        <button type="button" class="sb-item" data-step="5"><span class="sb-step-num">5</span><span class="sb-label">AIM &amp; Content</span></button>
+        <button type="button" class="sb-item" data-step="6"><span class="sb-step-num">6</span><span class="sb-label">Source Code</span></button>
+        <button type="button" class="sb-item" data-step="7"><span class="sb-step-num">7</span><span class="sb-label">Output Images</span></button>
+        <button type="button" class="sb-item" data-step="8"><span class="sb-step-num">8</span><span class="sb-label">Page Design</span></button>
+        <button type="button" class="sb-item" data-step="9"><span class="sb-step-num">9</span><span class="sb-label">Page Numbering</span></button>
+        <button type="button" class="sb-item" data-step="10"><span class="sb-step-num">10</span><span class="sb-label">Preview</span></button>
+        <button type="button" class="sb-item" data-step="11"><span class="sb-step-num">11</span><span class="sb-label">Generate PDF</span></button>
       </nav>
 
       <div class="sb-footer">
@@ -71,277 +76,313 @@
           <button type="button" class="btn btn-icon btn-sm" id="btnMobileMenu" title="Menu">
             <i data-lucide="menu" style="width:16px;height:16px;"></i>
           </button>
-          <strong id="topbarTitle">Dashboard</strong>
+          <strong id="topbarTitle">1. Create Document</strong>
           <span id="saveStatusPill" class="save-pill saved">All changes saved</span>
         </div>
         <div class="topbar-right">
-          <div class="segmented" title="Switch between simplified Beginner Mode and full Advanced Mode">
+          <div class="segmented" title="Beginner Mode hides complex options; Advanced Mode unlocks everything">
             <button type="button" id="btnModeBeginner" class="active">Beginner</button>
             <button type="button" id="btnModeAdvanced">Advanced</button>
           </div>
+          <button class="btn btn-primary btn-sm" id="btnSaveActiveProgram" type="button" title="Ctrl+S">
+            <i data-lucide="save" style="width:15px;height:15px;"></i> Save Program
+          </button>
           <button class="btn btn-success btn-sm" id="btnGenerate" type="button" title="Ctrl+Enter">
             <i data-lucide="file-check" style="width:15px;height:15px;"></i> Generate PDF
           </button>
-          <a class="btn btn-primary btn-sm" id="btnOpenPdf" href="/api/download-pdf" target="_blank" style="display:none;">
-            <i data-lucide="download" style="width:15px;height:15px;"></i> Download PDF
+          <a class="btn btn-sm" id="btnOpenPdf" href="/api/download-pdf" target="_blank" style="display:none;">
+            <i data-lucide="download" style="width:15px;height:15px;"></i> Download
           </a>
         </div>
       </header>
 
-      <!-- Guided 8-Step Workflow Bar -->
-      <div class="workflow-bar" id="workflowBar">
-        <button type="button" class="wf-step active" data-wf="1" data-goto="dashboard"><span class="wf-num">1</span> Select Document</button>
-        <button type="button" class="wf-step" data-wf="2" data-goto="editor"><span class="wf-num">2</span> Organize Cycles</button>
-        <button type="button" class="wf-step" data-wf="3" data-goto="editor"><span class="wf-num">3</span> Add Programs</button>
-        <button type="button" class="wf-step" data-wf="4" data-goto="editor" data-focus="aimInput"><span class="wf-num">4</span> AIM &amp; Questions</button>
-        <button type="button" class="wf-step" data-wf="5" data-goto="editor" data-focus="codeBlocksContainer"><span class="wf-num">5</span> Code &amp; Outputs</button>
-        <button type="button" class="wf-step" data-wf="6" data-goto="studio"><span class="wf-num">6</span> Customize</button>
-        <button type="button" class="wf-step" data-wf="7" data-goto="preview"><span class="wf-num">7</span> Preview</button>
-        <button type="button" class="wf-step" data-wf="8" data-action="generate"><span class="wf-num">8</span> Generate PDF</button>
-      </div>
-
-      <!-- 1. DASHBOARD VIEW -->
-      <section id="view-dashboard" class="view-pane active">
-        <div class="kpi-grid">
-          <div class="kpi-card">
-            <div class="kpi-label">Total Programs</div>
-            <div class="kpi-value" id="kpiPrograms">0</div>
+      <!-- STEP 1: CREATE DOCUMENT (DASHBOARD) -->
+      <section id="step-1" class="view-pane active">
+        <div class="card" style="margin-bottom:18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
+          <div>
+            <h2 style="margin:0 0 4px; font-size:1.15rem;">Welcome to Practical Record Studio</h2>
+            <p class="hint" style="margin:0;">Create, organize, customize, and compile your practical record PDF step by step.</p>
           </div>
-          <div class="kpi-card">
-            <div class="kpi-label">Lab Cycles</div>
-            <div class="kpi-value" id="kpiCycles">0</div>
-          </div>
-          <div class="kpi-card">
-            <div class="kpi-label">Output Screenshots</div>
-            <div class="kpi-value" id="kpiImages">0</div>
-          </div>
-          <div class="kpi-card">
-            <div class="kpi-label">Compiled PDF</div>
-            <div class="kpi-value" id="kpiPdfPages" style="font-size:1.15rem; margin-top:8px;">Not generated</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary" id="btnDashNewProgram">+ Create New Program</button>
+            <button type="button" class="btn" id="btnDashOpenStudio">Design Presets</button>
           </div>
         </div>
 
         <div class="dash-grid">
           <div class="card">
             <h2>
-              <span>Programs &amp; Cycles Overview</span>
-              <button type="button" class="btn btn-sm btn-primary" id="btnDashNewProgram">+ Add Program</button>
+              <span>Recent Programs &amp; Unfinished Drafts</span>
+              <button type="button" class="btn btn-sm" id="btnRestoreDraftDash">Restore Draft</button>
             </h2>
             <div id="dashRecentList"></div>
           </div>
           <div class="card">
-            <h2><span>Quick Shortcuts &amp; PDF Status</span></h2>
+            <h2><span>Saved Templates &amp; Recently Generated PDF</span></h2>
             <div style="display:flex; flex-direction:column; gap:10px;">
-              <button type="button" class="btn" id="btnDashOpenEditor"><i data-lucide="file-edit" style="width:15px;height:15px;"></i> Open Program Editor</button>
-              <button type="button" class="btn" id="btnDashOpenStudio"><i data-lucide="sliders" style="width:15px;height:15px;"></i> Customize Headings, Margins &amp; Presets</button>
-              <button type="button" class="btn" id="btnDashOpenPreview"><i data-lucide="eye" style="width:15px;height:15px;"></i> Inspect Live PDF Preview</button>
-              <div id="dashPdfMeta" class="sub-card" style="margin-top:6px;">
-                <div class="hint">No PDF generated yet. Add a program and click <strong>Generate PDF</strong>.</div>
+              <div id="dashPresetsSummary" class="sub-card" style="margin:0;">
+                <div class="hint">Loading templates...</div>
               </div>
+              <div id="dashPdfMeta" class="sub-card" style="margin:0;">
+                <div class="hint">No PDF generated yet.</div>
+              </div>
+              <button type="button" class="btn" id="btnDashOpenPreview">Open Live PDF Preview</button>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- 2. PROGRAM EDITOR VIEW -->
-      <section id="view-editor" class="view-pane">
-        <div class="editor-layout">
-          <!-- Left Program List -->
-          <div class="card">
+      <!-- STEP 2: CONFIGURE DOCUMENT -->
+      <section id="step-2" class="view-pane">
+        <div class="card" style="max-width:820px;">
+          <h2><span>Document Configuration</span></h2>
+          <p class="hint" style="margin:0 0 14px;">Set your basic document paper size, orientation, and default closing result text.</p>
+          <div class="grid-2">
+            <div>
+              <label>Paper Size</label>
+              <select id="cfgQuickPaper">
+                <option value="a4paper">A4 (210 × 297 mm)</option>
+                <option value="letterpaper">Letter (8.5 × 11 in)</option>
+                <option value="legalpaper">Legal (8.5 × 14 in)</option>
+                <option value="a5paper">A5 (148 × 210 mm)</option>
+              </select>
+            </div>
+            <div>
+              <label>Orientation</label>
+              <select id="cfgQuickOrient">
+                <option value="portrait">Portrait</option>
+                <option value="landscape">Landscape</option>
+              </select>
+            </div>
+          </div>
+          <div style="margin-top:14px;">
+            <label for="resultInput">Default RESULT Statement</label>
+            <input type="text" id="resultInput" value="{{ default_result }}" />
+          </div>
+          <div style="margin-top:14px;">
+            <button type="button" class="btn btn-primary btn-sm" id="btnSaveQuickConfig">Save Document Config</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 3: CYCLES -->
+      <section id="step-3" class="view-pane">
+        <div class="card" style="max-width:860px;">
+          <h2>
+            <span>Cycle Management</span>
+            <button type="button" class="btn btn-sm btn-primary" id="btnAddCycleProgram">+ Add Program to New Cycle</button>
+          </h2>
+          <p class="hint" style="margin:0 0 14px;">Organize your practical record into Lab Cycles (optional). Configure divider pages and numbering behavior.</p>
+          <div id="cyclesOverviewList" style="margin-bottom:14px;"></div>
+          <div class="sub-card">
+            <h3>Cycle Divider Options</h3>
+            <div class="toggle-grid">
+              <label class="toggle-row"><input type="checkbox" id="cycIncludeDividers" /> Include Cycle Divider Pages (CYCLE 1, CYCLE 2...)</label>
+              <label class="toggle-row"><input type="checkbox" id="cycShowOnEveryPage" /> Show Lab Cycle label on every program page</label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 4: PROGRAMS (3-Panel Program Manager) -->
+      <section id="step-4" class="view-pane">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-sm" id="btnToggleLeftPanel">◧ Toggle Structure</button>
+          <span class="hint" style="margin:0;">Select or create a program, then proceed to AIM, Source Code, and Output Images.</span>
+          <button type="button" class="btn btn-sm" id="btnToggleRightPanel">Toggle Inspector ◨</button>
+        </div>
+
+        <div class="editor-layout" id="editorThreePanel">
+          <!-- Left: Document Structure -->
+          <div class="card doc-structure-panel">
             <h2>
               <span>Programs</span>
               <button class="btn btn-sm btn-primary" id="btnNewExp" type="button">+ New</button>
             </h2>
-            <input type="text" id="programSearchInput" placeholder="Search programs or cycles..." style="margin-bottom:10px;" />
+            <input type="text" id="programSearchInput" placeholder="Search cycles or programs..." style="margin-bottom:10px;" />
             <div id="experimentList"></div>
           </div>
 
-          <!-- Main Editor -->
+          <!-- Centre: Selected Program Metadata & Sections -->
           <div class="card">
             <h2>
               <span id="formHeading">Add New Program</span>
               <div style="display:flex; gap:6px; flex-wrap:wrap;">
                 <button class="btn btn-sm" id="btnSaveDraft" type="button">Save Draft</button>
-                <button class="btn btn-sm" id="btnRestoreDraft" type="button">Restore Draft</button>
                 <button class="btn btn-sm" id="btnDuplicateCurrent" type="button" style="display:none;">Duplicate</button>
                 <button class="btn btn-sm btn-danger" id="btnDeleteCurrent" type="button" style="display:none;">Delete</button>
               </div>
             </h2>
-
-            <!-- Contextual Bar -->
-            <div class="contextual-bar" id="contextualBar">
-              <span id="contextualHint">Tip: Click AIM, Source Code, or Outputs to see contextual formatting tools.</span>
-              <button type="button" class="btn btn-sm" id="btnQuickPreviewPdf">Preview in PDF</button>
+            <div class="grid-2" style="margin-bottom:12px;">
+              <div>
+                <label for="cycleInput">Cycle</label>
+                <input type="number" id="cycleInput" min="1" value="1" />
+              </div>
+              <div>
+                <label for="expNumInput">Program / Exp No.</label>
+                <input type="number" id="expNumInput" min="1" value="1" />
+              </div>
+              <div>
+                <label for="titleInput">Experiment Title</label>
+                <input type="text" id="titleInput" placeholder="e.g., STATIC WEBPAGE FOR COLLEGE" />
+              </div>
+              <div>
+                <label for="dateInput">Date (Optional)</label>
+                <input type="text" id="dateInput" placeholder="DD/MM/YYYY" />
+              </div>
             </div>
 
-            <form id="expForm">
-              <div class="form-grid">
-                <div>
-                  <label for="cycleInput">Cycle</label>
-                  <input type="number" id="cycleInput" min="1" value="1" required />
-                </div>
-                <div>
-                  <label for="expNumInput">Program / Exp No.</label>
-                  <input type="number" id="expNumInput" min="1" value="1" required />
-                </div>
-                <div>
-                  <label for="titleInput">Experiment Title</label>
-                  <input type="text" id="titleInput" placeholder="e.g., STATIC WEBPAGE FOR COLLEGE" required />
-                </div>
-                <div>
-                  <label for="dateInput">Date (Optional)</label>
-                  <input type="text" id="dateInput" placeholder="DD/MM/YYYY" />
-                </div>
+            <div class="sub-card">
+              <h3>Program Sections</h3>
+              <p class="hint" style="margin:0 0 10px;">Jump directly to any section of this program:</p>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-sm" onclick="goToStep(5)">Edit AIM &amp; Content →</button>
+                <button type="button" class="btn btn-sm" onclick="goToStep(6)">Edit Source Code →</button>
+                <button type="button" class="btn btn-sm" onclick="goToStep(7)">Manage Output Images →</button>
               </div>
+            </div>
 
-              <!-- AIM / Question Editor -->
-              <div class="section-box" data-context="aim">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:8px;">
-                  <label for="aimInput" style="margin:0;">1. AIM &amp; Question Editor</label>
-                  <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
-                    <input type="file" id="extractFileInput" accept=".docx,.pdf,.png,.jpg,.jpeg,.webp,.bmp,.txt" style="display:none;" />
-                    <button class="btn btn-sm" id="btnUploadExtract" type="button">Upload .docx / .pdf / Image</button>
-                    <button class="btn btn-sm btn-primary" id="btnAnalyzeAim" type="button">AI Analyze &amp; Suggest</button>
-                    <button class="btn btn-sm" id="btnFormatAim" type="button">Auto-Format Bullets</button>
-                  </div>
-                </div>
-                <div class="editor-toolbar">
-                  <button type="button" class="btn btn-sm" id="btnUndoAim" title="Undo (Ctrl+Z)">↩ Undo</button>
-                  <button type="button" class="btn btn-sm" id="btnRedoAim" title="Redo (Ctrl+Y)">↪ Redo</button>
-                  <button type="button" class="btn btn-sm" id="btnBoldAim"><strong>B</strong></button>
-                  <button type="button" class="btn btn-sm" id="btnItalicAim"><em>I</em></button>
-                  <button type="button" class="btn btn-sm" id="btnUnderAim"><u>U</u></button>
-                  <button type="button" class="btn btn-sm" id="btnMathAim">$fx$</button>
-                  <button type="button" class="btn btn-sm" id="btnToggleFindReplace">Find &amp; Replace</button>
-                  <select id="aimFormatSelect" style="width:auto; margin-left:auto;" title="Question Formatting Option">
-                    <option value="preserve_original">Preserve Original Format</option>
-                    <option value="normal_paragraph">1. Normal Paragraph</option>
-                    <option value="numbered">2. Numbered List (1, 2, 3)</option>
-                    <option value="bulleted">3. Bulleted List</option>
-                    <option value="alpha_sub">4. Alphabetical (a), (b), (c)</option>
-                    <option value="roman_sub">5. Roman (i), (ii), (iii)</option>
-                    <option value="separate_blocks">6. Separate Question Blocks</option>
-                    <option value="nested_qa">7. Main + Nested Subquestions</option>
-                    <option value="custom">9. Custom Content Blocks Mode</option>
-                  </select>
-                </div>
-                <div id="findReplaceBar" class="find-replace-bar">
-                  <input type="text" id="findInput" placeholder="Find..." style="max-width:180px;" />
-                  <input type="text" id="replaceInput" placeholder="Replace with..." style="max-width:180px;" />
-                  <button type="button" class="btn btn-sm btn-primary" id="btnDoReplace">Replace All</button>
-                </div>
-                <textarea id="aimInput" rows="5" spellcheck="true"
-                  placeholder="Type, paste, or upload (.docx, .pdf, image) your AIM or question."></textarea>
-                <div id="aimCustomBlocksWrap" style="display:none; margin-top:10px; border-top:1px dashed var(--border-strong); padding-top:10px;">
-                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
-                    <strong>Custom Content Blocks (Drag to Reorder)</strong>
-                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                      <select id="addAimBlockType" style="width:auto;">
-                        <option value="paragraph">Normal / Rich Text</option>
-                        <option value="heading">Subheading</option>
-                        <option value="numbered_list">Numbered List</option>
-                        <option value="bullet_list">Bullet List</option>
-                        <option value="question">Question + Subquestions</option>
-                        <option value="qa">Question &amp; Answer</option>
-                        <option value="table">Table</option>
-                        <option value="math">Math Formula</option>
-                        <option value="note">Note / Instruction Box</option>
-                        <option value="code">Inline Code Snippet</option>
-                        <option value="divider">Horizontal Divider</option>
-                      </select>
-                      <button type="button" class="btn btn-sm btn-primary" id="btnAddAimBlock">+ Add Block</button>
-                      <button type="button" class="btn btn-sm" id="btnInsertReusable">Insert Reusable</button>
-                    </div>
-                  </div>
-                  <div id="aimBlocksContainer"></div>
-                </div>
+            <div id="manualLayoutBox" class="sub-card advanced-only" style="display:none; background:var(--warning-soft);">
+              <h3>Manual Page Management</h3>
+              <div class="grid-2">
+                <label class="toggle-row"><input type="checkbox" id="mlBreakAim" /> Page break before AIM</label>
+                <label class="toggle-row"><input type="checkbox" id="mlBreakProg" /> Page break before PROGRAM</label>
+                <label class="toggle-row"><input type="checkbox" id="mlBreakOut" /> Page break before OUTPUT</label>
+                <label class="toggle-row"><input type="checkbox" id="mlBreakRes" /> Page break before RESULT</label>
+                <label class="toggle-row"><input type="checkbox" id="mlBlankBefore" /> Insert blank page before</label>
+                <label class="toggle-row"><input type="checkbox" id="mlBlankAfter" /> Insert blank page after</label>
               </div>
-
-              <!-- Separate Source Code Editor -->
-              <div class="section-box" data-context="code">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:8px;">
-                  <label style="margin:0;">2. SOURCE CODE (Dedicated Code Editor)</label>
-                  <button class="btn btn-sm" id="btnAddCodeBlock" type="button">+ Add Another File</button>
-                </div>
-                <div id="codeBlocksContainer"></div>
-                <div class="hint">Syntax highlighting, line numbers, auto-indentation, and single-blank-line cleanup enabled.</div>
+              <div style="margin-top:8px;">
+                <label>Arrangement Override</label>
+                <select id="mlArrOverride">
+                  <option value="">Use Global Setting</option>
+                  <option value="two_sided_spread">Two-sided Spread</option>
+                  <option value="separate_pages">Separate Pages</option>
+                  <option value="program_then_output">Program then Output</option>
+                  <option value="output_then_program">Output then Program</option>
+                  <option value="same_page_if_fits">Same Page if Fits</option>
+                </select>
               </div>
+            </div>
 
-              <!-- Output Screenshots -->
-              <div class="section-box" data-context="outputs">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:8px;">
-                  <label style="margin:0;">3. OUTPUT Screenshots (Drag cards to reorder)</label>
-                  <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-                    <button class="btn btn-sm" id="btnPasteImage" type="button">Paste from Clipboard</button>
-                    <input type="file" id="outputFilesInput" accept="image/*" multiple style="width:auto;" />
-                  </div>
-                </div>
-                <div id="outputPasteZone" class="paste-zone" tabindex="0">
-                  Click here and press <strong>Ctrl+V</strong> to paste a screenshot, drag &amp; drop images, or use <strong>Choose Files</strong> above.
-                </div>
-                <div id="uploadProgressMsg" class="hint" style="display:none; color:var(--accent); font-weight:600;"></div>
-                <div id="outputsContainer" class="output-grid"></div>
-              </div>
+            <div style="display:flex; gap:10px; justify-content:flex-end;">
+              <button class="btn" id="btnResetForm" type="button">Clear Form</button>
+              <button class="btn btn-primary" id="btnSaveProgramInline" type="button">Save Program</button>
+            </div>
+          </div>
 
-              <div id="customSectionsContainer" style="display:none;"></div>
-
-              <div class="section-box" data-context="result">
-                <label for="resultInput">RESULT (Optional)</label>
-                <input type="text" id="resultInput" value="{{ default_result }}" />
-              </div>
-
-              <div id="manualLayoutBox" class="section-box advanced-only" style="display:none; background:var(--warning-soft);">
-                <label style="margin-bottom:8px;">Manual Page Management</label>
-                <div class="grid-2">
-                  <label class="toggle-row"><input type="checkbox" id="mlBreakAim" /> Page break before AIM</label>
-                  <label class="toggle-row"><input type="checkbox" id="mlBreakProg" /> Page break before PROGRAM</label>
-                  <label class="toggle-row"><input type="checkbox" id="mlBreakOut" /> Page break before OUTPUT</label>
-                  <label class="toggle-row"><input type="checkbox" id="mlBreakRes" /> Page break before RESULT</label>
-                  <label class="toggle-row"><input type="checkbox" id="mlBlankBefore" /> Insert blank page before</label>
-                  <label class="toggle-row"><input type="checkbox" id="mlBlankAfter" /> Insert blank page after</label>
-                </div>
-                <div style="margin-top:8px;">
-                  <label>Arrangement Override</label>
-                  <select id="mlArrOverride">
-                    <option value="">Use Global Setting</option>
-                    <option value="two_sided_spread">Two-sided Spread</option>
-                    <option value="separate_pages">Separate Pages</option>
-                    <option value="program_then_output">Program then Output</option>
-                    <option value="output_then_program">Output then Program</option>
-                    <option value="same_page_if_fits">Same Page if Fits</option>
-                  </select>
-                </div>
-              </div>
-
-              <div style="display:flex; gap:10px; justify-content:flex-end;">
-                <button class="btn" id="btnResetForm" type="button">Clear Form</button>
-                <button class="btn btn-primary" type="submit" title="Ctrl+S">Save Program</button>
-              </div>
-            </form>
+          <!-- Right: Contextual Settings -->
+          <div class="card ctx-settings-panel">
+            <h2><span>Program Settings</span></h2>
+            <div id="ctxInspectorBody">
+              <div class="hint">Program numbering &amp; title options can be customized in Step 8 (Page Design).</div>
+            </div>
           </div>
         </div>
       </section>
 
-      <!-- 3. CUSTOMIZATION STUDIO VIEW -->
-      <section id="view-studio" class="view-pane">
+      <!-- STEP 5: AIM & CONTENT (Clean, Focused Screen) -->
+      <section id="step-5" class="view-pane">
+        <div class="active-prog-bar">
+          <span class="active-prog-label">Editing Program: <strong>—</strong></span>
+          <select class="active-prog-select" style="max-width:280px;"></select>
+        </div>
+
+        <div class="card">
+          <h2>
+            <span>AIM &amp; Content</span>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <span id="aimMetaBadge" class="badge badge-blue">Original formatting preserved</span>
+              <span id="aimWordCount" class="hint" style="margin:0;">0 words</span>
+              <input type="file" id="extractFileInput" accept=".docx,.pdf,.png,.jpg,.jpeg,.webp,.bmp,.txt" style="display:none;" />
+              <button class="btn btn-sm" id="btnUploadExtract" type="button">Upload .docx / .pdf / Image</button>
+              <button class="btn btn-sm btn-primary" id="btnOpenAimStudio" type="button">Customize AIM</button>
+            </div>
+          </h2>
+
+          <p class="hint" style="margin:0 0 10px;">
+            Your original AIM structure (introductory paragraph, numbered requirements, and nested bullets) is preserved as entered. Click <strong>Customize AIM</strong> for rich formatting, structure conversion, list styles, and live preview.
+          </p>
+
+          <textarea id="aimInput" rows="10" spellcheck="true"
+            placeholder="Enter or paste your AIM / question here. Nested bullets (  - ...) and numbered items (1. ...) are preserved exactly as entered."></textarea>
+
+          <div id="customSectionsContainer" style="display:none; margin-top:16px;"></div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px; flex-wrap:wrap; gap:8px;">
+            <span class="hint">Need extra sections like OBJECTIVE, ALGORITHM, or CONCLUSION? Add them in Step 8 → Headings &amp; Sections.</span>
+            <button type="button" class="btn btn-primary btn-sm" onclick="saveCurrentProgramNow()">Save AIM &amp; Content</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 6: SOURCE CODE (Dedicated Screen) -->
+      <section id="step-6" class="view-pane">
+        <div class="active-prog-bar">
+          <span class="active-prog-label">Editing Program: <strong>—</strong></span>
+          <select class="active-prog-select" style="max-width:280px;"></select>
+        </div>
+
+        <div class="card">
+          <h2>
+            <span>Source Code Editor</span>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn btn-sm" id="btnCopyAllCode" type="button">Copy Code</button>
+              <button class="btn btn-sm btn-primary" id="btnAddCodeBlock" type="button">+ Add Another File</button>
+            </div>
+          </h2>
+          <p class="hint" style="margin:0 0 12px;">Your indentation and code are never modified. Multiple consecutive blank lines are collapsed to at most 1 blank line in PDF output.</p>
+          <div id="codeBlocksContainer"></div>
+          <div style="display:flex; justify-content:flex-end; margin-top:10px;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="saveCurrentProgramNow()">Save Source Code</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 7: OUTPUT IMAGES (Dedicated Visual Gallery Screen) -->
+      <section id="step-7" class="view-pane">
+        <div class="active-prog-bar">
+          <span class="active-prog-label">Editing Program: <strong>—</strong></span>
+          <select class="active-prog-select" style="max-width:280px;"></select>
+        </div>
+
+        <div class="card">
+          <h2>
+            <span>Output Screenshots Gallery</span>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <button class="btn btn-sm" id="btnPasteImage" type="button">Paste from Clipboard</button>
+              <input type="file" id="outputFilesInput" accept="image/*" multiple style="width:auto;" />
+            </div>
+          </h2>
+          <div id="outputPasteZone" class="paste-zone" tabindex="0">
+            Click here and press <strong>Ctrl+V</strong> to paste a screenshot, drag &amp; drop images, or use <strong>Choose Files</strong> above.
+          </div>
+          <div id="uploadProgressMsg" class="hint" style="display:none; color:var(--accent); font-weight:600; margin-top:6px;"></div>
+          <div id="outputsContainer" class="output-grid"></div>
+          <div style="display:flex; justify-content:flex-end; margin-top:14px;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="saveCurrentProgramNow()">Save Output Images</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 8: PAGE DESIGN (Customization Studio) -->
+      <section id="step-8" class="view-pane">
         <div class="settings-layout">
           <div class="card">
             <h2>
-              <span>Customization Studio</span>
+              <span>Page Design &amp; Customization Studio</span>
               <button type="button" class="btn btn-primary btn-sm" id="btnSaveSettings">Save Settings</button>
             </h2>
             <div class="cat-tabs">
               <button type="button" class="cat-tab active" data-cat="presets">Presets</button>
               <button type="button" class="cat-tab" data-cat="headings">Headings &amp; Sections</button>
               <button type="button" class="cat-tab" data-cat="numbering">Program &amp; Cycle Dividers</button>
-              <button type="button" class="cat-tab" data-cat="page-numbering">Page Numbering</button>
               <button type="button" class="cat-tab" data-cat="arrangement">Pagination &amp; Output Images</button>
               <button type="button" class="cat-tab" data-cat="design">Page Layout, Spacing &amp; Typography</button>
             </div>
             <div id="tab-presets" class="cat-panel active"></div>
             <div id="tab-headings" class="cat-panel"></div>
             <div id="tab-numbering" class="cat-panel"></div>
-            <div id="tab-page-numbering" class="cat-panel"></div>
             <div id="tab-arrangement" class="cat-panel"></div>
             <div id="tab-design" class="cat-panel"></div>
           </div>
@@ -349,13 +390,23 @@
           <div class="card pv-sticky">
             <h2><span>Live Layout Preview</span></h2>
             <div id="liveDocPreview"></div>
-            <div class="hint" style="margin-top:10px; text-align:center;">Visual mockup updates immediately. Use <strong>Live PDF Preview</strong> for the compiled XeLaTeX PDF.</div>
           </div>
         </div>
       </section>
 
-      <!-- 4. LIVE PDF PREVIEW VIEW -->
-      <section id="view-preview" class="view-pane">
+      <!-- STEP 9: PAGE NUMBERING (Dedicated Screen) -->
+      <section id="step-9" class="view-pane">
+        <div class="card">
+          <h2>
+            <span>Advanced Page Numbering Control</span>
+            <button type="button" class="btn btn-primary btn-sm" id="btnSavePnSettings">Save Page Numbering</button>
+          </h2>
+          <div id="tab-page-numbering"></div>
+        </div>
+      </section>
+
+      <!-- STEP 10: LIVE PDF PREVIEW -->
+      <section id="step-10" class="view-pane">
         <div class="pdf-preview-shell" id="pdfPreviewShell">
           <div class="pdf-thumbs" id="pdfThumbsList">
             <div class="hint">No PDF pages yet.</div>
@@ -371,18 +422,157 @@
                 <button type="button" class="btn btn-sm" id="btnZoomOut">−</button>
                 <span id="pdfZoomLabel" style="font-size:0.82rem; min-width:44px; text-align:center;">100%</span>
                 <button type="button" class="btn btn-sm" id="btnZoomIn">+</button>
+                <button type="button" class="btn btn-sm" id="btnFitWidth">Fit Width</button>
+                <button type="button" class="btn btn-sm" id="btnFitPage">Fit Page</button>
                 <button type="button" class="btn btn-sm" id="btnPdfFullscreen">Fullscreen</button>
-                <button type="button" class="btn btn-sm btn-primary" id="btnRegeneratePdf">Regenerate PDF</button>
+                <button type="button" class="btn btn-sm btn-primary" id="btnRegeneratePdf">Refresh Preview</button>
               </div>
             </div>
             <div id="pdfWarningsBar" style="display:none; padding:6px 14px; background:var(--warning-soft); color:var(--warning); font-size:0.8rem; border-bottom:1px solid var(--border);"></div>
             <div class="pdf-canvas-wrap" id="pdfCanvasWrap">
-              <div class="hint" id="pdfEmptyMsg">Click <strong>Regenerate PDF</strong> to compile and preview your actual PDF pages.</div>
+              <div class="hint" id="pdfEmptyMsg">Click <strong>Refresh Preview</strong> to compile and preview your actual PDF pages.</div>
               <img id="pdfPageImg" style="display:none; width:640px;" alt="PDF Page Preview" />
             </div>
           </div>
         </div>
       </section>
+
+      <!-- STEP 11: GENERATE PDF -->
+      <section id="step-11" class="view-pane">
+        <div class="card" style="max-width:720px; margin:0 auto; text-align:center; padding:32px 24px;">
+          <h2 style="justify-content:center; font-size:1.2rem;">Ready to Generate Final PDF</h2>
+          <p class="hint" style="margin:6px 0 18px;" id="genSummaryText">Your practical record will be compiled with XeLaTeX using your current headings, AIM formatting, code, screenshots, and page numbering settings.</p>
+          <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+            <button type="button" class="btn btn-success" id="btnFinalGenerate">Compile &amp; Generate PDF</button>
+            <a class="btn btn-primary" id="btnFinalDownload" href="/api/download-pdf" target="_blank" style="display:none;">Open / Download PDF</a>
+          </div>
+          <div id="genFinalStatus" class="hint" style="margin-top:16px;"></div>
+        </div>
+      </section>
+
+      <!-- Shared Bottom Step Navigation -->
+      <div style="padding:0 20px 24px; max-width:1440px; width:100%; margin:0 auto;">
+        <div class="step-footer-bar">
+          <button type="button" class="btn" id="btnStepPrev">← Previous Step</button>
+          <button type="button" class="btn" id="btnStepSaveDraft">Save Draft</button>
+          <button type="button" class="btn btn-primary" id="btnStepNext">Next Step →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DEDICATED FULL-SCREEN AIM CUSTOMIZATION WORKSPACE -->
+  <div id="aimStudioOverlay" class="aim-studio-overlay">
+    <div class="aim-studio-topbar">
+      <div style="display:flex; align-items:center; gap:12px;">
+        <strong>AIM Customization Studio</strong>
+        <div class="segmented">
+          <button type="button" data-as-tab="edit" class="active">Edit</button>
+          <button type="button" data-as-tab="preview">Live Preview</button>
+          <button type="button" data-as-tab="original">Original Content</button>
+        </div>
+      </div>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <button type="button" class="btn btn-sm" id="asBtnAnalyze">Analyze &amp; Suggest Formatting</button>
+        <button type="button" class="btn btn-sm" id="asBtnCancel">Cancel</button>
+        <button type="button" class="btn btn-sm btn-primary" id="asBtnSave">Save AIM</button>
+      </div>
+    </div>
+
+    <div class="aim-studio-body">
+      <div class="aim-studio-controls">
+        <div class="sub-card">
+          <h3>A. Content Structure</h3>
+          <label>Structure Mode</label>
+          <select id="asStructure">
+            <option value="preserve">Preserve original formatting</option>
+            <option value="plain">Plain paragraphs</option>
+            <option value="numbered">Numbered list</option>
+            <option value="bulleted">Bullet list</option>
+            <option value="nested">Nested numbered &amp; bullet lists</option>
+            <option value="qa">Main question with subquestions</option>
+          </select>
+        </div>
+
+        <div class="sub-card">
+          <h3>B. Numbering Styles</h3>
+          <label>Main List Numbering</label>
+          <select id="asNumStyle" style="margin-bottom:8px;">
+            <option value="">Preserve as typed</option>
+            <option value="1">1, 2, 3</option>
+            <option value="01">01, 02, 03</option>
+            <option value="(1)">(1), (2), (3)</option>
+            <option value="A">A, B, C</option>
+            <option value="a">a, b, c</option>
+            <option value="I">I, II, III</option>
+            <option value="i">i, ii, iii</option>
+            <option value="none">No numbering</option>
+          </select>
+          <label>Nested Bullet Style</label>
+          <select id="asSubStyle">
+            <option value="bullet">Filled Bullet (•)</option>
+            <option value="circle">Hollow Circle (◦)</option>
+            <option value="square">Square (▪)</option>
+            <option value="dash">Dash (–)</option>
+          </select>
+        </div>
+
+        <div class="sub-card">
+          <h3>C. Formatting &amp; Spacing</h3>
+          <div class="grid-2">
+            <div><label>Font</label><input type="text" id="asFont" value="Times New Roman" /></div>
+            <div><label>Size (pt)</label><input type="number" id="asFontSize" value="12" /></div>
+            <div>
+              <label>Alignment</label>
+              <select id="asAlign">
+                <option value="left">Left</option>
+                <option value="center">Center</option>
+                <option value="right">Right</option>
+              </select>
+            </div>
+            <div><label>Line Spacing (pt)</label><input type="number" id="asLineSpacing" value="16" /></div>
+            <div><label>Paragraph Gap (pt)</label><input type="number" id="asParSpacing" value="4" /></div>
+            <div><label>Item Spacing (pt)</label><input type="number" id="asItemSpacing" value="3" /></div>
+            <div><label>Indent (in)</label><input type="number" step="0.1" id="asIndent" value="0.5" /></div>
+            <div><label>Heading Before (pt)</label><input type="number" id="asSpaceBefore" value="0" /></div>
+            <div><label>Heading After (pt)</label><input type="number" id="asSpaceAfter" value="2" /></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="aim-studio-canvas">
+        <div id="asEditPane">
+          <div class="editor-toolbar">
+            <button type="button" class="btn btn-sm" id="asBtnUndo">↩ Undo</button>
+            <button type="button" class="btn btn-sm" id="asBtnRedo">↪ Redo</button>
+            <button type="button" class="btn btn-sm" id="asBtnBold"><strong>B</strong></button>
+            <button type="button" class="btn btn-sm" id="asBtnItalic"><em>I</em></button>
+            <button type="button" class="btn btn-sm" id="asBtnUnder"><u>U</u></button>
+            <button type="button" class="btn btn-sm" id="asBtnAddItem">+ Add Item</button>
+            <button type="button" class="btn btn-sm" id="asBtnSplitPara">Split Paragraphs</button>
+            <button type="button" class="btn btn-sm" id="asBtnMergePara">Merge Paragraphs</button>
+          </div>
+          <textarea id="asEditorTextarea" rows="10" spellcheck="true" style="margin-bottom:12px;"></textarea>
+          <div class="sub-card">
+            <h3>Drag-and-Drop Line &amp; List Organizer</h3>
+            <div id="asLineOrganizer"></div>
+          </div>
+        </div>
+
+        <div id="asPreviewPane" style="display:none;">
+          <div class="aim-paper-preview" id="asPaperPreview"></div>
+        </div>
+
+        <div id="asOriginalPane" style="display:none;">
+          <div class="card" style="max-width:760px; margin:0 auto;">
+            <h2>
+              <span>Original Unmodified AIM Content</span>
+              <button type="button" class="btn btn-sm btn-primary" id="asBtnRestoreOrig">Restore Original</button>
+            </h2>
+            <pre id="asOriginalBox" style="white-space:pre-wrap; font-family:inherit; margin:0;"></pre>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -401,8 +591,7 @@
       <textarea id="extractPreviewText" rows="10" spellcheck="true"></textarea>
       <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:12px; flex-wrap:wrap;">
         <button type="button" class="btn" id="btnExtractCancel">Cancel</button>
-        <button type="button" class="btn" id="btnExtractInsertText">Insert as Plain Text</button>
-        <button type="button" class="btn btn-primary" id="btnExtractInsertBlocks">Insert as Structured Blocks</button>
+        <button type="button" class="btn btn-primary" id="btnExtractInsertText">Insert into AIM</button>
       </div>
     </div>
   </div>
@@ -424,7 +613,7 @@
       </div>
       <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:12px;">
         <button type="button" class="btn" id="btnAiKeepOriginal">Keep Original Text</button>
-        <button type="button" class="btn btn-primary" id="btnAiApprove">Approve &amp; Apply Structure</button>
+        <button type="button" class="btn btn-primary" id="btnAiApprove">Approve &amp; Apply</button>
       </div>
     </div>
   </div>
@@ -433,20 +622,25 @@
     const DEFAULT_RESULT = document.getElementById("resultInput").value;
     let experiments = [];
     let editIndex = null;
+    let currentStep = 1;
     let codeBlocks = [{ filename: "", code: "" }];
     let cmInstances = [];
     let outputs = [];
     let pdfState = { page: 1, total: 0, zoom: 100, cacheBust: Date.now() };
     let regenDebounce = null;
+    const STEP_TITLES = [
+      "1. Create Document", "2. Configure Document", "3. Cycles", "4. Programs",
+      "5. AIM & Content", "6. Source Code", "7. Output Images", "8. Page Design",
+      "9. Page Numbering", "10. Live PDF Preview", "11. Generate PDF"
+    ];
 
-    /* ---------------- TOASTS & SAVE STATUS ---------------- */
     function showStatus(msg, type = "info") {
       const stack = document.getElementById("toastStack");
       const t = document.createElement("div");
       t.className = "toast " + type;
       t.textContent = msg;
       stack.appendChild(t);
-      setTimeout(() => { t.remove(); }, 4500);
+      setTimeout(() => t.remove(), 4500);
     }
 
     function setSaveStatus(state) {
@@ -455,7 +649,7 @@
       pill.textContent = state === "saving" ? "Saving..." : (state === "unsaved" ? "Unsaved changes" : "All changes saved");
     }
 
-    /* ---------------- THEME & MODE ---------------- */
+    /* ---------------- THEME & BEGINNER/ADVANCED MODE ---------------- */
     const themeSel = document.getElementById("themeSelect");
     const savedTheme = localStorage.getItem("record_theme") || "system";
     themeSel.value = savedTheme;
@@ -475,117 +669,70 @@
     document.getElementById("btnModeBeginner").onclick = () => setAppMode("beginner");
     document.getElementById("btnModeAdvanced").onclick = () => setAppMode("advanced");
 
-    /* ---------------- NAVIGATION & WORKFLOW ---------------- */
-    function switchView(viewName, focusId = null) {
+    /* ---------------- VERTICAL WORKFLOW NAVIGATION ---------------- */
+    function goToStep(stepNum) {
+      currentStep = Math.max(1, Math.min(11, stepNum));
       document.querySelectorAll(".view-pane").forEach((v) => v.classList.remove("active"));
-      document.getElementById("view-" + viewName).classList.add("active");
-      document.querySelectorAll(".sb-item").forEach((b) => b.classList.toggle("active", b.dataset.view === viewName));
-      const titles = { dashboard: "Dashboard", editor: "Program Editor", studio: "Customization Studio", preview: "Live PDF Preview" };
-      document.getElementById("topbarTitle").textContent = titles[viewName] || "Record Studio";
+      document.getElementById("step-" + currentStep).classList.add("active");
+      document.querySelectorAll("#verticalWorkflowNav .sb-item").forEach((b) => {
+        const s = +b.dataset.step;
+        b.classList.toggle("active", s === currentStep);
+        b.classList.toggle("done", s < currentStep);
+      });
+      document.getElementById("topbarTitle").textContent = STEP_TITLES[currentStep - 1];
+      const pct = Math.round((currentStep / 11) * 100);
+      document.getElementById("sbProgressPct").textContent = pct + "%";
+      document.getElementById("sbProgressFill").style.width = pct + "%";
+      document.getElementById("btnStepPrev").disabled = currentStep === 1;
+      document.getElementById("btnStepNext").disabled = currentStep === 11;
       document.getElementById("appSidebar").classList.remove("mobile-open");
 
-      if (viewName === "studio" && window.RecordSettings) {
+      if (currentStep === 6) setTimeout(() => cmInstances.forEach((cm) => cm.refresh()), 50);
+      if (currentStep === 8 && window.RecordSettings) {
+        window.RecordSettings.renderAll();
+      }
+      if (currentStep === 9 && window.RecordSettings) {
+        window.RecordSettings.renderPageNumberingTab();
         window.RecordSettings.refreshNumberingPlanPreview();
-        window.RecordSettings.renderLivePreview();
       }
-      if (viewName === "preview") {
-        refreshPdfPreview();
-      }
-      if (focusId) {
-        setTimeout(() => {
-          const el = document.getElementById(focusId);
-          if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.focus(); }
-        }, 80);
+      if (currentStep === 10) refreshPdfPreview();
+      if (currentStep === 11) {
+        const cycCount = new Set(experiments.map((e) => e.cycle)).size;
+        document.getElementById("genSummaryText").textContent =
+          `Ready to compile ${experiments.length} program(s) across ${cycCount} cycle(s) using your current Page Design and Page Numbering settings.`;
       }
     }
 
-    document.querySelectorAll(".sb-item").forEach((btn) => {
-      btn.onclick = () => switchView(btn.dataset.view);
+    document.querySelectorAll("#verticalWorkflowNav .sb-item").forEach((btn) => {
+      btn.onclick = () => goToStep(+btn.dataset.step);
     });
-    document.getElementById("btnToggleSidebar").onclick = () => {
-      document.getElementById("appSidebar").classList.toggle("collapsed");
-    };
-    document.getElementById("btnMobileMenu").onclick = () => {
-      document.getElementById("appSidebar").classList.toggle("mobile-open");
-    };
-    document.querySelectorAll(".wf-step").forEach((btn) => {
-      btn.onclick = () => {
-        document.querySelectorAll(".wf-step").forEach((s) => s.classList.remove("active"));
-        btn.classList.add("active");
-        if (btn.dataset.action === "generate") {
-          document.getElementById("btnGenerate").click();
-        } else if (btn.dataset.goto) {
-          switchView(btn.dataset.goto, btn.dataset.focus || null);
-        }
-      };
+    document.getElementById("btnStepPrev").onclick = () => goToStep(currentStep - 1);
+    document.getElementById("btnStepNext").onclick = () => goToStep(currentStep + 1);
+    document.getElementById("btnToggleSidebar").onclick = () => document.getElementById("appSidebar").classList.toggle("collapsed");
+    document.getElementById("btnMobileMenu").onclick = () => document.getElementById("appSidebar").classList.toggle("mobile-open");
+    document.getElementById("btnToggleLeftPanel").onclick = () => document.getElementById("editorThreePanel").classList.toggle("left-collapsed");
+    document.getElementById("btnToggleRightPanel").onclick = () => document.getElementById("editorThreePanel").classList.toggle("right-collapsed");
+
+    /* ---------------- AIM META & WORD COUNT ---------------- */
+    function updateAimMetaBadge() {
+      const txt = document.getElementById("aimInput").value || "";
+      const words = txt.trim() ? txt.trim().split(/\s+/).length : 0;
+      document.getElementById("aimWordCount").textContent = `${words} word${words === 1 ? "" : "s"}`;
+      const badge = document.getElementById("aimMetaBadge");
+      const hasCustom = window.currentAimStyle && (window.currentAimStyle.list_number_style || window.currentAimStyle.structure !== "preserve");
+      badge.textContent = hasCustom ? "Custom AIM formatting active" : "Original formatting preserved";
+    }
+    window.updateAimMetaBadge = updateAimMetaBadge;
+    document.getElementById("aimInput").addEventListener("input", () => {
+      updateAimMetaBadge();
+      setSaveStatus("unsaved");
     });
 
-    /* ---------------- CONTEXTUAL EDITOR BAR ---------------- */
-    document.querySelectorAll("[data-context]").forEach((box) => {
-      box.addEventListener("focusin", () => {
-        document.querySelectorAll("[data-context]").forEach((b) => b.classList.remove("focused"));
-        box.classList.add("focused");
-        const ctx = box.dataset.context;
-        const hint = document.getElementById("contextualHint");
-        if (ctx === "aim") hint.textContent = "AIM & Questions: Use the toolbar for Rich Text, Question Formatting, Upload (.docx/.pdf/img), or AI Structure.";
-        else if (ctx === "code") hint.textContent = "Source Code: Separate code editor with syntax highlighting, line numbers, and single-blank-line normalization.";
-        else if (ctx === "outputs") hint.textContent = "Outputs: Paste (Ctrl+V), upload files, or drag screenshot cards to reorder.";
-        else hint.textContent = "Result: Optional closing statement (falls back to default result if left blank).";
-      });
-    });
-
-    /* ---------------- CODE & AIM HELPERS ---------------- */
+    /* ---------------- CODE EDITOR (NEVER MODIFIES CODE) ---------------- */
     function normalizeSourceCode(code) {
       if (!code) return "";
       return code.replace(/\r\n/g, "\n").replace(/\r/g, "\n").replace(/\u00a0/g, " ").replace(/\n(?:[ \t]*\n){2,}/g, "\n\n").replace(/^\n+|\n+$/g, "");
     }
-    function capitalizeFirst(text) { return text ? text.charAt(0).toUpperCase() + text.slice(1) : text; }
-    function autoFormatAim(raw, forceBulletSingle = false) {
-      if (!raw || !raw.trim()) return "";
-      let text = raw.replace(/\r\n/g, "\n").replace(/\r/g, "\n").replace(/\u00a0/g, " ").trim().replace(/\n(?:[ \t]*\n){2,}/g, "\n\n");
-      const numRe = /^(\s*)(\d+|[a-zA-Z])[.)]\s+(.*)$/;
-      const bulletRe = /^(\s*)(?:[-*•●◦▪▫‣➢➣➤–—→+]|o\s)\s*(.*)$/;
-      const rawLines = text.split("\n");
-      let hasStructure = false, inNumberedList = false, nextNum = 1;
-      const normalizedLines = rawLines.map((line) => {
-        const trimmed = line.trim();
-        if (!trimmed) return "";
-        const nm = line.match(numRe);
-        if (nm) {
-          hasStructure = true;
-          const indent = nm[1].replace(/\t/g, "  ");
-          let marker = nm[2];
-          if (indent.length === 0) {
-            inNumberedList = true;
-            if (/^\d+$/.test(marker)) {
-              const parsed = parseInt(marker, 10);
-              if (parsed === 1 && nextNum > 1) marker = String(nextNum); else nextNum = parsed;
-              nextNum += 1;
-            }
-          }
-          return `${indent}${marker}. ${capitalizeFirst(nm[3].trim())}`;
-        }
-        const bm = line.match(bulletRe);
-        if (bm) {
-          hasStructure = true;
-          let indent = bm[1].replace(/\t/g, "  ");
-          if (!indent && inNumberedList) indent = "  ";
-          return `${indent}- ${capitalizeFirst(bm[2].trim())}`;
-        }
-        inNumberedList = false; nextNum = 1;
-        return trimmed;
-      });
-      if (hasStructure) return normalizedLines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
-      const nonEmpty = normalizedLines.filter((l) => l.length > 0);
-      if (nonEmpty.length > 1) {
-        const firstEndsColon = nonEmpty[0].endsWith(":");
-        return nonEmpty.map((l, i) => (i === 0 && firstEndsColon) ? capitalizeFirst(l) : `- ${capitalizeFirst(l)}`).join("\n");
-      }
-      const single = nonEmpty[0] || "";
-      if (forceBulletSingle && single) return `- ${capitalizeFirst(single)}`;
-      return capitalizeFirst(single);
-    }
-
     function guessCmMode(filename) {
       const fn = (filename || "").toLowerCase();
       if (fn.endsWith(".py")) return "python";
@@ -602,24 +749,21 @@
       codeBlocks.forEach((blk, idx) => {
         const card = document.createElement("div");
         card.className = "code-block-card";
-
         const hdr = document.createElement("div");
         hdr.className = "code-block-header";
         const fnInput = document.createElement("input");
-        fnInput.type = "text";
-        fnInput.style.maxWidth = "230px";
+        fnInput.type = "text"; fnInput.style.maxWidth = "230px";
         fnInput.placeholder = codeBlocks.length > 1 ? "Filename (e.g., main.php)" : "Optional filename";
         fnInput.value = blk.filename || "";
         fnInput.oninput = (e) => { codeBlocks[idx].filename = e.target.value; setSaveStatus("unsaved"); };
         hdr.appendChild(fnInput);
 
         const loadBtn = document.createElement("input");
-        loadBtn.type = "file";
-        loadBtn.style.maxWidth = "200px";
+        loadBtn.type = "file"; loadBtn.style.maxWidth = "200px";
         loadBtn.onchange = async (e) => {
           const f = e.target.files[0];
           if (!f) return;
-          codeBlocks[idx].code = normalizeSourceCode(await f.text());
+          codeBlocks[idx].code = await f.text();
           if (!codeBlocks[idx].filename && codeBlocks.length > 1) codeBlocks[idx].filename = f.name;
           renderCodeBlocks();
         };
@@ -627,111 +771,70 @@
 
         if (codeBlocks.length > 1) {
           const rmBtn = document.createElement("button");
-          rmBtn.type = "button";
-          rmBtn.className = "btn btn-sm btn-danger";
-          rmBtn.textContent = "Remove";
+          rmBtn.type = "button"; rmBtn.className = "btn btn-sm btn-danger"; rmBtn.textContent = "Remove";
           rmBtn.onclick = () => { codeBlocks.splice(idx, 1); renderCodeBlocks(); };
           hdr.appendChild(rmBtn);
         }
 
         const ta = document.createElement("textarea");
-        ta.className = "code-area";
-        ta.rows = 10;
-        ta.spellcheck = false;
+        ta.className = "code-area"; ta.rows = 12; ta.spellcheck = false;
         ta.placeholder = "Paste complete source code here...";
         ta.value = blk.code || "";
-        card.appendChild(hdr);
-        card.appendChild(ta);
-        container.appendChild(card);
+        card.appendChild(hdr); card.appendChild(ta); container.appendChild(card);
 
         if (window.CodeMirror) {
           const cm = CodeMirror.fromTextArea(ta, {
-            lineNumbers: true,
-            mode: guessCmMode(blk.filename),
-            indentUnit: 4,
-            tabSize: 4,
-            smartIndent: true,
-            lineWrapping: true,
+            lineNumbers: true, mode: guessCmMode(blk.filename), indentUnit: 4, tabSize: 4, smartIndent: true, lineWrapping: true
           });
-          cm.setSize("100%", "230px");
-          cm.on("change", () => {
-            codeBlocks[idx].code = cm.getValue();
-            setSaveStatus("unsaved");
-          });
-          cm.on("blur", () => {
-            const cleaned = normalizeSourceCode(cm.getValue());
-            if (cleaned !== cm.getValue()) {
-              cm.setValue(cleaned);
-              codeBlocks[idx].code = cleaned;
-            }
-          });
+          cm.setSize("100%", "280px");
+          cm.on("change", () => { codeBlocks[idx].code = cm.getValue(); setSaveStatus("unsaved"); });
           cmInstances.push(cm);
         } else {
           ta.oninput = (e) => { codeBlocks[idx].code = e.target.value; setSaveStatus("unsaved"); };
-          ta.onblur = () => {
-            const cleaned = normalizeSourceCode(ta.value);
-            if (cleaned !== ta.value) { ta.value = cleaned; codeBlocks[idx].code = cleaned; }
-          };
         }
       });
     }
 
-    /* ---------------- OUTPUTS WITH DRAG-AND-DROP ORDERING ---------------- */
+    document.getElementById("btnCopyAllCode").onclick = () => {
+      const txt = codeBlocks.map((b) => (b.filename ? `// ${b.filename}\n` : "") + (b.code || "")).join("\n\n");
+      navigator.clipboard?.writeText(txt);
+      showStatus("Source code copied to clipboard!", "success");
+    };
+
+    /* ---------------- OUTPUTS GALLERY ---------------- */
     let dragOutIdx = null;
     function renderOutputs() {
       const container = document.getElementById("outputsContainer");
       container.innerHTML = "";
       outputs.forEach((out, idx) => {
         const card = document.createElement("div");
-        card.className = "output-card";
-        card.draggable = true;
+        card.className = "output-card"; card.draggable = true;
         card.ondragstart = () => { dragOutIdx = idx; };
         card.ondragover = (e) => e.preventDefault();
         card.ondrop = () => {
           if (dragOutIdx !== null && dragOutIdx !== idx) {
             const [moved] = outputs.splice(dragOutIdx, 1);
-            outputs.splice(idx, 0, moved);
-            dragOutIdx = null;
-            renderOutputs();
+            outputs.splice(idx, 0, moved); dragOutIdx = null; renderOutputs();
           }
         };
-
         const img = document.createElement("img");
         img.src = "/api/image?path=" + encodeURIComponent(out.path);
         card.appendChild(img);
 
         const cap = document.createElement("input");
-        cap.type = "text";
-        cap.placeholder = "Optional caption";
-        cap.value = out.caption || "";
-        cap.style.marginBottom = "6px";
-        cap.oninput = (e) => { outputs[idx].caption = e.target.value; };
+        cap.type = "text"; cap.placeholder = "Optional caption"; cap.value = out.caption || "";
+        cap.style.marginBottom = "6px"; cap.oninput = (e) => { outputs[idx].caption = e.target.value; };
         card.appendChild(cap);
 
         const pos = document.createElement("select");
         pos.style.marginBottom = "6px";
-        pos.innerHTML = `<option value="above">Caption above image</option><option value="below">Caption below image</option>`;
+        pos.innerHTML = `<option value="above">Caption above</option><option value="below">Caption below</option>`;
         pos.value = out.caption_position || "above";
         pos.onchange = (e) => { outputs[idx].caption_position = e.target.value; };
         card.appendChild(pos);
 
         const actions = document.createElement("div");
         actions.style.cssText = "display:flex; gap:6px; justify-content:space-between;";
-        const leftBtns = document.createElement("div");
-        leftBtns.style.cssText = "display:flex; gap:4px;";
-        if (idx > 0) {
-          const up = document.createElement("button");
-          up.type = "button"; up.className = "btn btn-sm"; up.textContent = "←";
-          up.onclick = () => { [outputs[idx - 1], outputs[idx]] = [outputs[idx], outputs[idx - 1]]; renderOutputs(); };
-          leftBtns.appendChild(up);
-        }
-        if (idx < outputs.length - 1) {
-          const dn = document.createElement("button");
-          dn.type = "button"; dn.className = "btn btn-sm"; dn.textContent = "→";
-          dn.onclick = () => { [outputs[idx + 1], outputs[idx]] = [outputs[idx], outputs[idx + 1]]; renderOutputs(); };
-          leftBtns.appendChild(dn);
-        }
-        actions.appendChild(leftBtns);
         const rm = document.createElement("button");
         rm.type = "button"; rm.className = "btn btn-sm btn-danger"; rm.textContent = "Remove";
         rm.onclick = () => { outputs.splice(idx, 1); renderOutputs(); };
@@ -741,45 +844,47 @@
       });
     }
 
-    /* ---------------- DASHBOARD & SEARCHABLE PROGRAM LIST ---------------- */
-    function renderDashboard() {
-      const cycles = new Set(experiments.map((e) => e.cycle));
-      const imgs = experiments.reduce((acc, e) => acc + (e.outputs ? e.outputs.length : 0), 0);
-      document.getElementById("kpiPrograms").textContent = experiments.length;
-      document.getElementById("kpiCycles").textContent = cycles.size;
-      document.getElementById("kpiImages").textContent = imgs;
-
-      const list = document.getElementById("dashRecentList");
-      if (!experiments.length) {
-        list.innerHTML = `<div class="hint">No programs yet. Click <strong>+ Add Program</strong> or <strong>Load Sample</strong> in the sidebar.</div>`;
-        return;
-      }
-      list.innerHTML = experiments.slice(0, 8).map((exp, idx) => `
-        <div class="exp-item" data-dash-idx="${idx}">
-          <div class="exp-item-title">Cycle ${exp.cycle} • Exp ${exp.experiment}: ${exp.title}</div>
-          <div class="exp-item-meta"><span>${exp.date || "No date"}</span><span>${(exp.outputs || []).length} image(s)</span></div>
-        </div>
-      `).join("");
-      list.querySelectorAll("[data-dash-idx]").forEach((el) => {
-        el.onclick = () => { loadIntoForm(+el.dataset.dashIdx); switchView("editor"); };
+    /* ---------------- DASHBOARD, CYCLES & PROGRAM LIST ---------------- */
+    function renderDashboardAndLists() {
+      // Program selectors on Steps 5, 6, 7
+      document.querySelectorAll(".active-prog-select").forEach((sel) => {
+        sel.innerHTML = experiments.map((e, i) => `<option value="${i}">Cycle ${e.cycle} • Exp ${e.experiment}: ${e.title}</option>`).join("");
+        if (editIndex !== null && editIndex < experiments.length) sel.value = String(editIndex);
+        sel.onchange = (e) => loadIntoForm(+e.target.value);
       });
-    }
+      document.querySelectorAll(".active-prog-label strong").forEach((lbl) => {
+        const cur = editIndex !== null && experiments[editIndex] ? experiments[editIndex] : null;
+        lbl.textContent = cur ? `Cycle ${cur.cycle} • Exp ${cur.experiment}: ${cur.title}` : (document.getElementById("titleInput").value || "New Program");
+      });
 
-    function renderExperimentList() {
+      // Dashboard recent
+      const dashList = document.getElementById("dashRecentList");
+      dashList.innerHTML = experiments.length
+        ? experiments.slice(0, 6).map((exp, idx) => `
+            <div class="exp-item" data-dash-idx="${idx}">
+              <div class="exp-item-title">Cycle ${exp.cycle} • Exp ${exp.experiment}: ${exp.title}</div>
+              <div class="exp-item-meta"><span>${exp.date || "No date"}</span><span>${(exp.outputs || []).length} img(s)</span></div>
+            </div>`).join("")
+        : `<div class="hint">No programs yet. Click <strong>+ Create New Program</strong> or <strong>Load Sample</strong>.</div>`;
+      dashList.querySelectorAll("[data-dash-idx]").forEach((el) => {
+        el.onclick = () => { loadIntoForm(+el.dataset.dashIdx); goToStep(4); };
+      });
+
+      // Cycles overview (Step 3)
+      const cycList = document.getElementById("cyclesOverviewList");
+      const cycMap = new Map();
+      experiments.forEach((e) => { cycMap.set(e.cycle, (cycMap.get(e.cycle) || 0) + 1); });
+      cycList.innerHTML = cycMap.size
+        ? Array.from(cycMap.entries()).map(([c, cnt]) => `<div class="exp-item"><strong>Cycle ${c}</strong> <span class="badge">${cnt} program(s)</span></div>`).join("")
+        : `<div class="hint">No cycles yet. Add a program to create Cycle 1.</div>`;
+
+      // Program list (Step 4)
       const listEl = document.getElementById("experimentList");
-      const query = (document.getElementById("programSearchInput").value || "").toLowerCase().trim();
+      const q = (document.getElementById("programSearchInput").value || "").toLowerCase().trim();
       const filtered = experiments.map((exp, idx) => ({ exp, idx })).filter(({ exp }) =>
-        !query ||
-        (exp.title || "").toLowerCase().includes(query) ||
-        (`cycle ${exp.cycle}`).includes(query) ||
-        (`exp ${exp.experiment}`).includes(query)
+        !q || (exp.title || "").toLowerCase().includes(q) || (`cycle ${exp.cycle}`).includes(q)
       );
-
-      if (!filtered.length) {
-        listEl.innerHTML = `<p class="hint">${experiments.length ? "No matching programs." : "No programs added yet."}</p>`;
-        return;
-      }
-      listEl.innerHTML = "";
+      listEl.innerHTML = filtered.length ? "" : `<p class="hint">No matching programs.</p>`;
       const grouped = new Map();
       filtered.forEach(({ exp, idx }) => {
         if (!grouped.has(exp.cycle)) grouped.set(exp.cycle, []);
@@ -792,20 +897,17 @@
         entries.forEach(({ exp, idx }) => {
           const item = document.createElement("div");
           item.className = "exp-item" + (editIndex === idx ? " active" : "");
-          const outCount = (exp.outputs || []).length;
-          item.innerHTML = `
-            <div class="exp-item-title">Exp ${exp.experiment}: ${exp.title}</div>
-            <div class="exp-item-meta"><span>${exp.date || "No date"}</span><span>${outCount} img(s)</span></div>
-          `;
+          item.innerHTML = `<div class="exp-item-title">Exp ${exp.experiment}: ${exp.title}</div>
+            <div class="exp-item-meta"><span>${exp.date || "No date"}</span><span>${(exp.outputs || []).length} img(s)</span></div>`;
           item.onclick = () => loadIntoForm(idx);
           grp.appendChild(item);
         });
         listEl.appendChild(grp);
       }
     }
-    document.getElementById("programSearchInput").oninput = renderExperimentList;
+    document.getElementById("programSearchInput").oninput = renderDashboardAndLists;
 
-    /* ---------------- FORM LOAD / RESET / COLLECT ---------------- */
+    /* ---------------- FORM LOAD / RESET / SAVE ---------------- */
     function resetForm() {
       editIndex = null;
       document.getElementById("formHeading").textContent = "Add New Program";
@@ -818,17 +920,16 @@
       document.getElementById("titleInput").value = "";
       document.getElementById("dateInput").value = "";
       document.getElementById("aimInput").value = "";
-      document.getElementById("resultInput").value = DEFAULT_RESULT;
-      document.getElementById("aimFormatSelect").value = "preserve_original";
-      document.getElementById("aimCustomBlocksWrap").style.display = "none";
-      if (window.ContentEditor) window.ContentEditor.aimBlocks = [];
+      window._aimOriginalSnapshot = "";
+      window.currentAimStyle = {};
+      window.currentCustomSections = {};
       codeBlocks = [{ filename: "", code: "" }];
       outputs = [];
-      window.currentCustomSections = {};
       if (window.RecordSettings) window.RecordSettings.syncExperimentFormExtras();
       renderCodeBlocks();
       renderOutputs();
-      renderExperimentList();
+      updateAimMetaBadge();
+      renderDashboardAndLists();
       setSaveStatus("saved");
     }
 
@@ -838,21 +939,17 @@
       document.getElementById("titleInput").value = exp.title || "";
       document.getElementById("dateInput").value = exp.date || "";
       document.getElementById("aimInput").value = exp.aim || "";
+      window._aimOriginalSnapshot = exp.aim || "";
+      window.currentAimStyle = Object.assign({}, exp.aim_style || {});
       document.getElementById("resultInput").value = exp.result || DEFAULT_RESULT;
       codeBlocks = Array.isArray(exp.program) ? exp.program.map((b) => ({ filename: b.filename || "", code: b.code || "" })) : [{ filename: "", code: exp.program || "" }];
       if (!codeBlocks.length) codeBlocks = [{ filename: "", code: "" }];
       outputs = (exp.outputs || []).map((o) => ({ path: o.path, caption: o.caption || "", caption_position: o.caption_position || "above" }));
       window.currentCustomSections = Object.assign({}, exp.custom_sections || {});
-      const aimFmt = (exp.section_formats && exp.section_formats.aim) || ((exp.content_blocks && exp.content_blocks.aim && exp.content_blocks.aim.length) ? "custom" : "preserve_original");
-      document.getElementById("aimFormatSelect").value = aimFmt;
-      if (window.ContentEditor) {
-        window.ContentEditor.aimBlocks = (exp.content_blocks && exp.content_blocks.aim) ? JSON.parse(JSON.stringify(exp.content_blocks.aim)) : [];
-        document.getElementById("aimCustomBlocksWrap").style.display = aimFmt === "custom" ? "block" : "none";
-        if (aimFmt === "custom") window.ContentEditor.renderBlocksList("aim", "aimBlocksContainer", window.ContentEditor.aimBlocks);
-      }
       if (window.RecordSettings) window.RecordSettings.syncExperimentFormExtras();
       renderCodeBlocks();
       renderOutputs();
+      updateAimMetaBadge();
     }
 
     function loadIntoForm(idx) {
@@ -862,28 +959,23 @@
       document.getElementById("btnDeleteCurrent").style.display = "inline-flex";
       document.getElementById("btnDuplicateCurrent").style.display = "inline-flex";
       populateFormFromObject(exp);
-      renderExperimentList();
+      renderDashboardAndLists();
       setSaveStatus("saved");
     }
 
     function collectCurrentExperimentPayload() {
-      const blocksObj = {};
-      if (window.ContentEditor && window.ContentEditor.aimBlocks && window.ContentEditor.aimBlocks.length && document.getElementById("aimFormatSelect").value === "custom") {
-        blocksObj.aim = window.ContentEditor.aimBlocks;
-      }
       const cleanCodeBlocks = codeBlocks.map((b) => ({ filename: b.filename || "", code: normalizeSourceCode(b.code || "") }));
       return {
         cycle: parseInt(document.getElementById("cycleInput").value, 10) || 1,
         experiment: parseInt(document.getElementById("expNumInput").value, 10) || 1,
-        title: document.getElementById("titleInput").value,
+        title: document.getElementById("titleInput").value || "Untitled Program",
         date: document.getElementById("dateInput").value,
         aim: document.getElementById("aimInput").value,
         program: cleanCodeBlocks,
         outputs: outputs,
         result: document.getElementById("resultInput").value,
         custom_sections: window.currentCustomSections || {},
-        content_blocks: blocksObj,
-        section_formats: { aim: document.getElementById("aimFormatSelect").value },
+        aim_style: window.currentAimStyle || {},
         manual_layout: {
           page_break_before_aim: document.getElementById("mlBreakAim").checked,
           page_break_before_program: document.getElementById("mlBreakProg").checked,
@@ -896,13 +988,29 @@
       };
     }
 
+    async function saveCurrentProgramNow() {
+      setSaveStatus("saving");
+      const res = await fetch("/api/experiments", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ edit_index: editIndex, experiment: collectCurrentExperimentPayload() }),
+      });
+      const data = await res.json();
+      if (!res.ok) { setSaveStatus("unsaved"); return showStatus(data.error || "Failed to save", "error"); }
+      experiments = data.experiments;
+      if (editIndex === null) editIndex = experiments.length - 1;
+      setSaveStatus("saved");
+      showStatus("Program saved!", "success");
+      renderDashboardAndLists();
+    }
+    window.saveCurrentProgramNow = saveCurrentProgramNow;
+
     /* ---------------- UPLOAD & CLIPBOARD ---------------- */
     async function uploadOutputFiles(fileList) {
       const files = Array.from(fileList || []).filter((f) => !f.type || f.type.startsWith("image/"));
-      if (!files.length) return showStatus("No image files found to upload.", "error");
+      if (!files.length) return showStatus("No image files found.", "error");
       const msg = document.getElementById("uploadProgressMsg");
-      msg.style.display = "block";
-      msg.textContent = `Uploading ${files.length} screenshot(s)...`;
+      msg.style.display = "block"; msg.textContent = `Uploading ${files.length} screenshot(s)...`;
       const fd = new FormData();
       files.forEach((f, i) => {
         const ext = (f.type && f.type.split("/")[1]) ? f.type.split("/")[1].replace("jpeg", "jpg") : "png";
@@ -917,34 +1025,22 @@
       showStatus(`Uploaded ${data.uploaded.length} screenshot(s).`, "success");
     }
 
-    function extractClipboardImages(clipboardData) {
-      if (!clipboardData) return [];
-      const imgs = [];
-      for (const item of Array.from(clipboardData.items || [])) {
-        if (item.kind === "file" && item.type.startsWith("image/")) {
-          const f = item.getAsFile();
-          if (f) imgs.push(f);
-        }
-      }
-      return imgs;
-    }
-
     document.getElementById("outputFilesInput").onchange = async (e) => {
       if (e.target.files.length) { await uploadOutputFiles(e.target.files); e.target.value = ""; }
     };
     const pasteZone = document.getElementById("outputPasteZone");
     pasteZone.addEventListener("paste", async (e) => {
-      const imgs = extractClipboardImages(e.clipboardData);
+      const imgs = Array.from(e.clipboardData?.items || []).filter((it) => it.kind === "file" && it.type.startsWith("image/")).map((it) => it.getAsFile()).filter(Boolean);
       if (imgs.length) { e.preventDefault(); await uploadOutputFiles(imgs); }
     });
     pasteZone.addEventListener("dragover", (e) => { e.preventDefault(); pasteZone.classList.add("dragover"); });
     pasteZone.addEventListener("dragleave", () => pasteZone.classList.remove("dragover"));
     pasteZone.addEventListener("drop", async (e) => {
       e.preventDefault(); pasteZone.classList.remove("dragover");
-      if (e.dataTransfer && e.dataTransfer.files.length) await uploadOutputFiles(e.dataTransfer.files);
+      if (e.dataTransfer?.files.length) await uploadOutputFiles(e.dataTransfer.files);
     });
     document.getElementById("btnPasteImage").onclick = async () => {
-      if (!navigator.clipboard || !navigator.clipboard.read) { pasteZone.focus(); return showStatus("Press Ctrl+V inside the paste box.", "info"); }
+      if (!navigator.clipboard?.read) { pasteZone.focus(); return showStatus("Press Ctrl+V inside the paste box.", "info"); }
       try {
         const items = await navigator.clipboard.read();
         const files = [];
@@ -961,31 +1057,24 @@
     async function refreshPdfPreview() {
       const res = await fetch("/api/pdf-info");
       const info = await res.json();
-      const kpi = document.getElementById("kpiPdfPages");
       const dashMeta = document.getElementById("dashPdfMeta");
       if (!info.exists) {
-        kpi.textContent = "Not generated";
         document.getElementById("pdfEmptyMsg").style.display = "block";
         document.getElementById("pdfPageImg").style.display = "none";
         document.getElementById("pdfThumbsList").innerHTML = `<div class="hint">No PDF generated yet.</div>`;
         return;
       }
-      kpi.textContent = `${info.page_count} pages`;
       dashMeta.innerHTML = `<strong>Latest PDF Ready</strong><div class="hint">${info.page_count} pages • ${info.size_kb} KB • ${info.modified_at}</div>`;
       document.getElementById("btnOpenPdf").style.display = "inline-flex";
+      document.getElementById("btnFinalDownload").style.display = "inline-flex";
 
       const warnBar = document.getElementById("pdfWarningsBar");
-      if (info.warnings && info.warnings.length) {
-        warnBar.style.display = "block";
-        warnBar.textContent = "Layout warnings: " + info.warnings.join(" | ");
-      } else {
-        warnBar.style.display = "none";
-      }
+      if (info.warnings?.length) { warnBar.style.display = "block"; warnBar.textContent = "Layout warnings: " + info.warnings.join(" | "); }
+      else warnBar.style.display = "none";
 
       pdfState.total = info.page_count;
       if (pdfState.page > pdfState.total) pdfState.page = 1;
       pdfState.cacheBust = Date.now();
-
       const thumbs = document.getElementById("pdfThumbsList");
       thumbs.innerHTML = "";
       for (let p = 1; p <= pdfState.total; p++) {
@@ -1014,33 +1103,38 @@
     document.getElementById("btnPdfNext").onclick = () => { if (pdfState.page < pdfState.total) { pdfState.page++; showPdfPage(); } };
     document.getElementById("btnZoomIn").onclick = () => { pdfState.zoom = Math.min(180, pdfState.zoom + 15); showPdfPage(); };
     document.getElementById("btnZoomOut").onclick = () => { pdfState.zoom = Math.max(50, pdfState.zoom - 15); showPdfPage(); };
+    document.getElementById("btnFitWidth").onclick = () => {
+      const w = Math.max(320, document.getElementById("pdfCanvasWrap").clientWidth - 48);
+      pdfState.zoom = Math.round((w / 640) * 100); showPdfPage();
+    };
+    document.getElementById("btnFitPage").onclick = () => { pdfState.zoom = 85; showPdfPage(); };
     document.getElementById("btnPdfFullscreen").onclick = () => {
       const shell = document.getElementById("pdfPreviewShell");
       if (!document.fullscreenElement) shell.requestFullscreen?.(); else document.exitFullscreen?.();
     };
 
-    /* ---------------- API ACTIONS & SHORTCUTS ---------------- */
+    /* ---------------- API ACTIONS ---------------- */
     async function refreshExperiments() {
       const res = await fetch("/api/experiments");
       const data = await res.json();
       experiments = data.experiments || [];
-      document.getElementById("btnOpenPdf").style.display = data.pdf_exists ? "inline-flex" : "none";
-      renderDashboard();
-      renderExperimentList();
+      if (experiments.length && editIndex === null) editIndex = 0;
+      if (editIndex !== null && experiments[editIndex]) populateFormFromObject(experiments[editIndex]);
+      renderDashboardAndLists();
       refreshPdfPreview();
     }
 
     async function generatePdfNow() {
       const btn = document.getElementById("btnGenerate");
-      btn.disabled = true;
-      btn.textContent = "Compiling PDF...";
-      showStatus("Compiling LaTeX PDF (two-pass XeLaTeX)...", "info");
+      btn.disabled = true; btn.textContent = "Compiling...";
+      showStatus("Compiling LaTeX PDF...", "info");
       try {
         const res = await fetch("/api/generate", { method: "POST" });
         const data = await res.json();
         if (!res.ok) showStatus(data.error || "PDF generation failed", "error");
         else {
           showStatus(`Generated ${data.page_count}-page PDF!`, "success");
+          document.getElementById("genFinalStatus").textContent = `Success! Compiled ${data.page_count} pages to ${data.pdf_path}`;
           await refreshPdfPreview();
         }
       } catch (err) {
@@ -1053,57 +1147,50 @@
     }
 
     document.getElementById("btnGenerate").onclick = generatePdfNow;
-    document.getElementById("btnRegeneratePdf").onclick = () => {
-      clearTimeout(regenDebounce);
-      regenDebounce = setTimeout(generatePdfNow, 150);
-    };
-    document.getElementById("btnQuickPreviewPdf").onclick = () => switchView("preview");
-    document.getElementById("btnDashNewProgram").onclick = () => { resetForm(); switchView("editor", "titleInput"); };
-    document.getElementById("btnDashOpenEditor").onclick = () => switchView("editor");
-    document.getElementById("btnDashOpenStudio").onclick = () => switchView("studio");
-    document.getElementById("btnDashOpenPreview").onclick = () => switchView("preview");
+    document.getElementById("btnFinalGenerate").onclick = generatePdfNow;
+    document.getElementById("btnRegeneratePdf").onclick = () => { clearTimeout(regenDebounce); regenDebounce = setTimeout(generatePdfNow, 150); };
+    document.getElementById("btnSaveActiveProgram").onclick = saveCurrentProgramNow;
+    document.getElementById("btnSaveProgramInline").onclick = saveCurrentProgramNow;
+    document.getElementById("btnDashNewProgram").onclick = () => { resetForm(); goToStep(4); };
+    document.getElementById("btnDashOpenStudio").onclick = () => goToStep(8);
+    document.getElementById("btnDashOpenPreview").onclick = () => goToStep(10);
     document.getElementById("btnNewExp").onclick = resetForm;
     document.getElementById("btnResetForm").onclick = resetForm;
     document.getElementById("btnAddCodeBlock").onclick = () => { codeBlocks.push({ filename: "", code: "" }); renderCodeBlocks(); };
-
-    const aimInputEl = document.getElementById("aimInput");
-    document.getElementById("btnFormatAim").onclick = () => { aimInputEl.value = autoFormatAim(aimInputEl.value, true); };
-
-    document.getElementById("expForm").onsubmit = async (e) => {
-      e.preventDefault();
-      setSaveStatus("saving");
-      const res = await fetch("/api/experiments", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ edit_index: editIndex, experiment: collectCurrentExperimentPayload() }),
-      });
-      const data = await res.json();
-      if (!res.ok) { setSaveStatus("unsaved"); return showStatus(data.error || "Failed to save", "error"); }
-      experiments = data.experiments;
-      setSaveStatus("saved");
-      showStatus("Program saved!", "success");
-      renderDashboard();
+    document.getElementById("btnAddCycleProgram").onclick = () => {
       resetForm();
+      const maxC = experiments.length ? Math.max(...experiments.map((e) => e.cycle)) + 1 : 1;
+      document.getElementById("cycleInput").value = maxC;
+      goToStep(4);
     };
-
+    document.getElementById("btnOpenAimStudio").onclick = () => { if (window.AimStudio) window.AimStudio.open(); };
+    document.getElementById("btnSaveQuickConfig").onclick = () => {
+      if (!window.RecordSettings?.config) return;
+      const c = window.RecordSettings.config;
+      c.paper = document.getElementById("cfgQuickPaper").value;
+      c.orientation = document.getElementById("cfgQuickOrient").value;
+      c.defaults.result_text = document.getElementById("resultInput").value;
+      window.RecordSettings.saveSettings(false);
+    };
+    document.getElementById("btnSavePnSettings").onclick = () => {
+      if (window.RecordSettings) window.RecordSettings.saveSettings(false);
+    };
     document.getElementById("btnDeleteCurrent").onclick = async () => {
       if (editIndex === null || !confirm("Delete this program?")) return;
       const res = await fetch(`/api/experiments/${editIndex}`, { method: "DELETE" });
       const data = await res.json();
-      if (res.ok) { experiments = data.experiments; showStatus("Program deleted.", "info"); renderDashboard(); resetForm(); }
+      if (res.ok) { experiments = data.experiments; showStatus("Program deleted.", "info"); resetForm(); }
     };
-
     document.getElementById("btnDuplicateCurrent").onclick = async () => {
       if (editIndex === null) return;
       const res = await fetch(`/api/experiments/${editIndex}/duplicate`, { method: "POST" });
       const data = await res.json();
-      if (res.ok) { experiments = data.experiments; showStatus("Program duplicated!", "success"); renderDashboard(); renderExperimentList(); }
+      if (res.ok) { experiments = data.experiments; showStatus("Program duplicated!", "success"); renderDashboardAndLists(); }
     };
-
     document.getElementById("btnLoadSample").onclick = async () => {
       const res = await fetch("/api/load-sample", { method: "POST" });
       const data = await res.json();
-      if (res.ok) { experiments = data.experiments; renderDashboard(); resetForm(); showStatus("Sample record loaded.", "success"); }
+      if (res.ok) { experiments = data.experiments; resetForm(); showStatus("Sample record loaded.", "success"); }
     };
 
     document.querySelectorAll(".cat-tab").forEach((btn) => {
@@ -1114,35 +1201,85 @@
         document.getElementById("tab-" + btn.dataset.cat).classList.add("active");
       };
     });
-
     document.getElementById("btnSaveSettings").onclick = () => {
       if (window.RecordSettings) window.RecordSettings.saveSettings(false).catch((err) => showStatus(err.message, "error"));
     };
 
-    // Keyboard shortcuts: Ctrl+S save, Ctrl+Enter generate PDF
+    document.getElementById("btnUploadExtract").onclick = () => document.getElementById("extractFileInput").click();
+    document.getElementById("extractFileInput").onchange = (e) => {
+      if (e.target.files[0] && window.ContentEditor) window.ContentEditor.uploadForExtraction(e.target.files[0]);
+      e.target.value = "";
+    };
+    document.getElementById("btnExtractInsertText").onclick = () => {
+      document.getElementById("aimInput").value = document.getElementById("extractPreviewText").value;
+      document.getElementById("extractModal").style.display = "none";
+      updateAimMetaBadge();
+    };
+    document.getElementById("btnExtractCancel").onclick = () => { document.getElementById("extractModal").style.display = "none"; };
+    document.getElementById("btnAiApprove").onclick = () => {
+      if (window.ContentEditor?.pendingSuggestion) {
+        const blocks = window.ContentEditor.pendingSuggestion.suggested_blocks || [];
+        const lines = [];
+        blocks.forEach((b) => {
+          if (b.type === "paragraph" || b.type === "heading" || b.type === "note") lines.push(b.text);
+          else if (b.type === "numbered_list") (b.items || []).forEach((it, i) => lines.push(`${i + 1}. ${it}`));
+          else if (b.type === "bullet_list") (b.items || []).forEach((it) => lines.push(`- ${it}`));
+          else if (b.type === "question") {
+            lines.push(`1. ${b.text}`);
+            (b.subquestions || []).forEach((s) => lines.push(`  - ${s}`));
+          }
+        });
+        document.getElementById("aimInput").value = lines.join("\n");
+        updateAimMetaBadge();
+      }
+      document.getElementById("aiModal").style.display = "none";
+    };
+    document.getElementById("btnAiKeepOriginal").onclick = () => { document.getElementById("aiModal").style.display = "none"; };
+
+    document.getElementById("btnSaveDraft").onclick = async () => {
+      if (window.ContentEditor) { await window.ContentEditor.saveDraftSnapshot("Draft " + new Date().toLocaleTimeString()); showStatus("Draft saved!", "success"); }
+    };
+    document.getElementById("btnStepSaveDraft").onclick = () => document.getElementById("btnSaveDraft").click();
+    document.getElementById("btnRestoreDraftDash").onclick = async () => {
+      const local = localStorage.getItem("record_autosave_draft");
+      if (local && confirm("Restore latest auto-saved draft?")) {
+        populateFormFromObject(JSON.parse(local));
+        goToStep(4);
+        showStatus("Draft restored!", "success");
+      } else {
+        showStatus("No auto-saved draft found.", "info");
+      }
+    };
+
     document.addEventListener("keydown", (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
         e.preventDefault();
-        if (document.getElementById("view-studio").classList.contains("active")) {
-          document.getElementById("btnSaveSettings").click();
-        } else if (document.getElementById("view-editor").classList.contains("active")) {
-          document.getElementById("expForm").requestSubmit();
-        }
+        if (currentStep === 8 || currentStep === 9) document.getElementById("btnSaveSettings").click();
+        else saveCurrentProgramNow();
       } else if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
-        e.preventDefault();
-        generatePdfNow();
+        e.preventDefault(); generatePdfNow();
       }
     });
 
-    refreshExperiments().then(resetForm);
+    refreshExperiments();
     window.addEventListener("DOMContentLoaded", () => {
       if (window.lucide) lucide.createIcons();
-      if (window.RecordSettings) window.RecordSettings.loadSettings();
-      if (window.ContentEditor) window.ContentEditor.init();
+      if (window.RecordSettings) window.RecordSettings.loadSettings().then(() => {
+        const c = window.RecordSettings.config;
+        if (c) {
+          document.getElementById("cfgQuickPaper").value = c.paper || "a4paper";
+          document.getElementById("cfgQuickOrient").value = c.orientation || "portrait";
+          document.getElementById("cycIncludeDividers").checked = !!c.cycle_layout.include_cycle_pages;
+          document.getElementById("cycShowOnEveryPage").checked = c.cycle_layout.show_cycle_on_every_page !== false;
+          document.getElementById("cycIncludeDividers").onchange = (e) => { c.cycle_layout.include_cycle_pages = e.target.checked; c.layout.include_cycle_pages = e.target.checked; window.RecordSettings.saveSettings(true); };
+          document.getElementById("cycShowOnEveryPage").onchange = (e) => { c.cycle_layout.show_cycle_on_every_page = e.target.checked; c.numbering.show_cycle_on_meta = e.target.checked; window.RecordSettings.saveSettings(true); };
+        }
+      });
     });
   </script>
   <script src="/settings.js"></script>
   <script src="/editor.js"></script>
+  <script src="/aim_studio.js"></script>
 </body>
 
 </html>

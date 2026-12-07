@@ -89,6 +89,11 @@ def serve_styles_css():
     return send_file(ROOT_DIR / "ui" / "styles.css", mimetype="text/css")
 
 
+@app.route("/aim_studio.js")
+def serve_aim_studio_js():
+    return send_file(ROOT_DIR / "ui" / "aim_studio.js", mimetype="application/javascript")
+
+
 @app.route("/api/experiments", methods=["GET"])
 def api_list_experiments():
     items = _read_store()
@@ -121,6 +126,7 @@ def api_save_experiment():
         "custom_sections": exp_data.get("custom_sections", {}),
         "content_blocks": exp_data.get("content_blocks", {}),
         "section_formats": exp_data.get("section_formats", {}),
+        "aim_style": exp_data.get("aim_style", {}),
         "manual_layout": exp_data.get("manual_layout", {}),
     }
 
