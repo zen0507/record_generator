@@ -27,9 +27,9 @@
 
 \newcommand{\SetupPageStyle}[3]{%
   % #1 = show_number (1/0), #2 = step_counter (1/0), #3 = draw_border (1/0)
-  \ifnum#2=1\stepcounter{recordpage}\fi
-  \ifnum#3=1\drawbordertrue\else\drawborderfalse\fi
-  \ifnum#1=1\thispagestyle{fancy}\else\thispagestyle{empty}\fi
+  \ifnum#2=1 \stepcounter{recordpage}\fi
+  \ifnum#3=1 \drawbordertrue\else\drawborderfalse\fi
+  \ifnum#1=1 \thispagestyle{fancy}\else\thispagestyle{empty}\fi
 }
 
 \newcommand{\CycleCoverPage}[4]{%

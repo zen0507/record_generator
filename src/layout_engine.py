@@ -665,7 +665,7 @@ def _build_cycle_cover_tex(cycle_num: int, config: dict[str, Any]) -> str:
         return (
             r"\begin{tikzpicture}[remember picture, overlay]"
             rf"\node[anchor=center, draw, line width=1pt, inner sep=18pt, align=center, font=\headingfont\fontsize{{{title_pt}}}{{{lead_pt}}}\selectfont\bfseries] at (current page.center) {{{text}{sub_tex}}};"
-            r"\end{tikzpicture}%"
+            r"\end{tikzpicture}"
         )
     if style == "minimal_top":
         return (
@@ -675,7 +675,7 @@ def _build_cycle_cover_tex(cycle_num: int, config: dict[str, Any]) -> str:
     return (
         r"\begin{tikzpicture}[remember picture, overlay]"
         rf"\node[anchor=center, align=center, font=\headingfont\fontsize{{{title_pt}}}{{{lead_pt}}}\selectfont\bfseries] at (current page.center) {{{text}{sub_tex}}};"
-        r"\end{tikzpicture}%"
+        r"\end{tikzpicture}"
     )
 
 

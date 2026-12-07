@@ -1,15 +1,21 @@
-"""XeLaTeX locator and compilation runner for Windows."""
+"""XeLaTeX locator and non-interactive compilation runner with structured error diagnostics."""
 
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
+from typing import Any
 
 
 class LatexCompileError(RuntimeError):
     """Raised when XeLaTeX fails to compile a .tex file."""
+
+    def __init__(self, message: str, details: dict[str, Any] | None = None) -> None:
+        super().__init__(message)
+        self.details = details or {}
 
 
 def find_latex_engine(engine: str = "xelatex") -> str:
@@ -39,6 +45,50 @@ def find_latex_engine(engine: str = "xelatex") -> str:
     )
 
 
+def _parse_latex_error(stdout: str, log_text: str, tex_name: str, exit_code: int, cmd_str: str) -> dict[str, Any]:
+    """Extract a readable reason, location, and suggestion from LaTeX output."""
+    combined = f"{stdout}\n{log_text}"
+    reason = f"LaTeX compilation failed for {tex_name} (exit code {exit_code})."
+    location = ""
+    suggestion = "Check the technical log below for details, or verify that all fonts and inputs are valid."
+
+    # 1. Missing .sty file
+    m_sty = re.search(r"File [`']([^'`]+\.sty)['`] not found", combined)
+    if m_sty:
+        sty = m_sty.group(1)
+        reason = f"Missing LaTeX package: {sty}"
+        suggestion = f"Install the '{sty.replace('.sty', '')}' package in MiKTeX Console / TeX Live, or remove the dependency."
+
+    # 2. File-line-error location
+    m_loc = re.search(r"([^\s:]+\.tex):(\d+):\s*(.+)", combined)
+    if m_loc:
+        location = f"{Path(m_loc.group(1)).name}, line {m_loc.group(2)}"
+        if not m_sty:
+            reason = m_loc.group(3).strip()
+
+    # 3. Fontspec error
+    m_font = re.search(r"fontspec error:[^\n]*\n[^\n]*\"([^\"]+)\"", combined, re.IGNORECASE)
+    if m_font:
+        reason = f"Font not found on system: {m_font.group(1)}"
+        suggestion = "Select an installed system font (e.g. Times New Roman, Calibri, Arial) in Page Design."
+
+    # 4. Undefined control sequence
+    if "Undefined control sequence" in combined and not m_sty:
+        reason = "Undefined LaTeX command in generated document."
+        suggestion = "Check custom math formulas or headings for invalid LaTeX commands."
+
+    log_lines = log_text.splitlines()
+    tail = "\n".join(log_lines[-60:]) if log_lines else stdout[-2000:]
+    return {
+        "reason": reason,
+        "location": location,
+        "suggestion": suggestion,
+        "command": cmd_str,
+        "exit_code": exit_code,
+        "technical_log": tail,
+    }
+
+
 def compile_tex(
     tex_path: Path,
     output_dir: Path,
@@ -46,12 +96,17 @@ def compile_tex(
     extra_args: list[str] | None = None,
     passes: int = 1,
 ) -> Path:
-    """Compile a .tex file with the configured LaTeX engine."""
+    """Compile a .tex file non-interactively with the configured LaTeX engine."""
     exe = find_latex_engine(engine)
     args = [exe]
-    if extra_args:
-        args.extend(extra_args)
+    req_flags = ["-interaction=nonstopmode", "-halt-on-error", "-file-line-error"]
+    merged_extra = list(extra_args or [])
+    for flag in req_flags:
+        if flag not in merged_extra:
+            merged_extra.append(flag)
+    args.extend(merged_extra)
     args.extend([f"-output-directory={output_dir}", str(tex_path)])
+    cmd_str = " ".join(args)
 
     for pass_num in range(1, passes + 1):
         proc = subprocess.run(
@@ -64,16 +119,25 @@ def compile_tex(
         )
         if proc.returncode != 0:
             log_path = output_dir / f"{tex_path.stem}.log"
-            log_tail = ""
-            if log_path.exists():
-                lines = log_path.read_text(encoding="utf-8", errors="replace").splitlines()
-                log_tail = "\n".join(lines[-40:])
+            log_text = log_path.read_text(encoding="utf-8", errors="replace") if log_path.exists() else ""
+            details = _parse_latex_error(proc.stdout, log_text, tex_path.name, proc.returncode, cmd_str)
+            details["pass"] = pass_num
             raise LatexCompileError(
-                f"LaTeX compilation failed on pass {pass_num} for {tex_path.name} (exit {proc.returncode}).\n"
-                f"Stdout tail:\n{proc.stdout[-1500:]}\n\nLog tail:\n{log_tail}"
+                f"{details['reason']}" + (f" ({details['location']})" if details["location"] else ""),
+                details=details,
             )
 
     pdf_path = output_dir / f"{tex_path.stem}.pdf"
-    if not pdf_path.exists():
-        raise LatexCompileError(f"Expected PDF was not generated: {pdf_path}")
+    if not pdf_path.exists() or pdf_path.stat().st_size == 0:
+        raise LatexCompileError(
+            f"Expected PDF was not generated or is empty: {pdf_path}",
+            details={
+                "reason": "PDF output file was not produced.",
+                "location": tex_path.name,
+                "suggestion": "Verify XeLaTeX completed without errors.",
+                "command": cmd_str,
+                "exit_code": 0,
+                "technical_log": "",
+            },
+        )
     return pdf_path

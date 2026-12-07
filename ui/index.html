@@ -447,6 +447,19 @@
             <a class="btn btn-primary" id="btnFinalDownload" href="/api/download-pdf" target="_blank" style="display:none;">Open / Download PDF</a>
           </div>
           <div id="genFinalStatus" class="hint" style="margin-top:16px;"></div>
+          <div id="pdfErrorPanel" style="display:none; text-align:left; margin-top:16px; padding:14px; border-radius:8px; border:1px solid var(--danger); background:var(--danger-soft);">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+              <strong style="color:var(--danger);">PDF Generation Failed</strong>
+              <button type="button" class="btn btn-sm btn-primary" id="btnRetryGenerate">Retry</button>
+            </div>
+            <div id="pdfErrReason" style="font-size:0.86rem; font-weight:600; margin-bottom:4px;"></div>
+            <div id="pdfErrLoc" class="hint" style="margin-bottom:4px;"></div>
+            <div id="pdfErrSuggestion" style="font-size:0.83rem; margin-bottom:8px;"></div>
+            <details>
+              <summary style="cursor:pointer; font-size:0.8rem; font-weight:600;">Technical Details (Compilation Log)</summary>
+              <pre id="pdfErrTechLog" style="margin:8px 0 0; padding:10px; background:var(--bg-surface); border:1px solid var(--border); border-radius:6px; font-size:0.75rem; max-height:240px; overflow:auto; white-space:pre-wrap;"></pre>
+            </details>
+          </div>
         </div>
       </section>
 
@@ -1126,13 +1139,25 @@
 
     async function generatePdfNow() {
       const btn = document.getElementById("btnGenerate");
+      const errPanel = document.getElementById("pdfErrorPanel");
+      errPanel.style.display = "none";
       btn.disabled = true; btn.textContent = "Compiling...";
       showStatus("Compiling LaTeX PDF...", "info");
       try {
         const res = await fetch("/api/generate", { method: "POST" });
         const data = await res.json();
-        if (!res.ok) showStatus(data.error || "PDF generation failed", "error");
-        else {
+        if (!res.ok) {
+          const d = data.details || {};
+          document.getElementById("genFinalStatus").textContent = "";
+          document.getElementById("pdfErrReason").textContent = d.reason || data.error || "Unknown LaTeX error";
+          document.getElementById("pdfErrLoc").textContent = d.location ? `Location: ${d.location}` : "";
+          document.getElementById("pdfErrSuggestion").textContent = d.suggestion ? `Suggestion: ${d.suggestion}` : "";
+          document.getElementById("pdfErrTechLog").textContent =
+            (d.command ? `Command: ${d.command}\nExit code: ${d.exit_code}\n\n` : "") + (d.technical_log || data.error || "");
+          errPanel.style.display = "block";
+          goToStep(11);
+          showStatus(d.reason || data.error || "PDF generation failed", "error");
+        } else {
           showStatus(`Generated ${data.page_count}-page PDF!`, "success");
           document.getElementById("genFinalStatus").textContent = `Success! Compiled ${data.page_count} pages to ${data.pdf_path}`;
           await refreshPdfPreview();
@@ -1145,6 +1170,7 @@
         if (window.lucide) lucide.createIcons();
       }
     }
+    document.getElementById("btnRetryGenerate").onclick = generatePdfNow;
 
     document.getElementById("btnGenerate").onclick = generatePdfNow;
     document.getElementById("btnFinalGenerate").onclick = generatePdfNow;

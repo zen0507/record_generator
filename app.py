@@ -13,6 +13,7 @@ import fitz
 from flask import Flask, jsonify, render_template, request, send_file
 from werkzeug.utils import secure_filename
 
+from src.compiler import LatexCompileError
 from src.config import DEFAULT_CONFIG, load_config, save_config
 from src.content_extractor import (
     analyze_and_suggest_structure,
@@ -220,6 +221,8 @@ def api_generate_pdf():
             config=cfg,
             templates_dir=ROOT_DIR / "templates",
         )
+        if not pdf_path.exists() or pdf_path.stat().st_size == 0:
+            return jsonify({"error": "PDF generation produced an empty file."}), 500
         with fitz.open(pdf_path) as d:
             page_count = len(d)
         return jsonify(
@@ -229,8 +232,10 @@ def api_generate_pdf():
                 "page_count": page_count,
             }
         )
+    except LatexCompileError as exc:
+        return jsonify({"error": str(exc), "details": exc.details}), 500
     except Exception as exc:
-        return jsonify({"error": str(exc)}), 500
+        return jsonify({"error": str(exc), "details": {"reason": str(exc), "technical_log": str(exc)}}), 500
 
 
 @app.route("/api/download-pdf")

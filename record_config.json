@@ -3,16 +3,16 @@
   "orientation": "portrait",
   "margins": {
     "top_mm": 10.5,
-    "bottom_mm": 20.0,
-    "left_mm": 20.0,
-    "right_mm": 20.0,
-    "footskip_pt": 21.0
+    "bottom_mm": 20,
+    "left_mm": 20,
+    "right_mm": 20,
+    "footskip_pt": 21
   },
   "border": {
-    "enabled": false,
+    "enabled": true,
     "style": "solid",
     "position": "all",
-    "inset_pt": 24.0,
+    "inset_pt": 24,
     "thickness_pt": 0.5,
     "color": "black"
   },
@@ -34,19 +34,19 @@
     "code_leading_pt": 16,
     "result_pt": 12,
     "result_leading_pt": 16,
-    "page_num_pt": 8
+    "page_num_pt": 9
   },
   "layout": {
     "aim_indent_in": 0.5,
     "result_indent_in": 0.5,
     "tab_size": 4,
     "uppercase_title": true,
-    "include_cycle_pages": false,
-    "output_top_space_mm": 20.0,
-    "output_cont_top_space_mm": 8.0,
-    "output_max_single_height_mm": 225.0,
-    "output_max_page_height_mm": 240.0,
-    "output_image_gap_mm": 8.0
+    "include_cycle_pages": true,
+    "output_top_space_mm": 20,
+    "output_cont_top_space_mm": 8,
+    "output_max_single_height_mm": 225,
+    "output_max_page_height_mm": 240,
+    "output_image_gap_mm": 8
   },
   "page_design": {
     "paragraph_spacing_pt": 0,
@@ -62,93 +62,99 @@
     "footer_text": ""
   },
   "headings": {
-    "cycle_label": "CYCLE",
-    "cycle_meta_label": "Lab Cycle",
+    "cycle_label": "PART",
+    "cycle_meta_label": "Cycle",
     "date_label": "Date",
     "output_heading": "OUTPUT:",
     "output_heading_capitalization": "upper",
     "output_heading_alignment": "left",
     "sections": [
       {
+        "alignment": "left",
+        "capitalization": "upper",
+        "enabled": true,
+        "font": "",
         "id": "aim",
+        "indent_in": 0.5,
+        "is_custom": false,
         "label": "AIM:",
-        "enabled": true,
-        "capitalization": "upper",
-        "font": "",
+        "pin_bottom": false,
         "size_pt": 14,
-        "weight": "bold",
-        "alignment": "left",
+        "space_after_pt": 2,
         "space_before_pt": 0,
-        "space_after_pt": 2,
-        "pin_bottom": false,
-        "indent_in": 0.5,
-        "is_custom": false
+        "weight": "bold"
       },
       {
+        "alignment": "left",
+        "capitalization": "upper",
+        "enabled": true,
+        "font": "",
         "id": "program",
-        "label": "SOURCE CODE:",
-        "enabled": true,
-        "capitalization": "upper",
-        "font": "",
-        "size_pt": 14,
-        "weight": "bold",
-        "alignment": "left",
-        "space_before_pt": 8,
-        "space_after_pt": 2,
+        "indent_in": 0,
+        "is_custom": false,
+        "label": "PROGRAM:",
         "pin_bottom": false,
-        "indent_in": 0.0,
-        "is_custom": false
+        "size_pt": 14,
+        "space_after_pt": 2,
+        "space_before_pt": 8,
+        "weight": "bold"
       },
       {
-        "id": "result",
-        "label": "RESULT:",
-        "enabled": true,
-        "capitalization": "upper",
-        "font": "",
-        "size_pt": 14,
-        "weight": "bold",
         "alignment": "left",
-        "space_before_pt": 10,
-        "space_after_pt": 2,
-        "pin_bottom": true,
+        "capitalization": "upper",
+        "enabled": true,
+        "font": "",
+        "id": "result",
         "indent_in": 0.5,
-        "is_custom": false
+        "is_custom": false,
+        "label": "RESULT:",
+        "pin_bottom": true,
+        "size_pt": 14,
+        "space_after_pt": 2,
+        "space_before_pt": 10,
+        "weight": "bold"
       }
     ]
   },
   "numbering": {
-    "label": "Experiment",
-    "mode": "manual",
+    "label": "Experiment No.",
+    "mode": "auto",
     "scope": "continuous",
     "include_cycle_in_number": false,
     "cycle_separator": ".",
     "prefix": "",
-    "zero_pad": 0,
+    "zero_pad": 2,
     "show_meta_line": true,
     "show_cycle_on_meta": true,
     "title_with_number": false
   },
   "page_numbering": {
-    "mode": "all",
+    "mode": "program_and_output",
     "custom_pages": {
       "program": true,
       "output": false,
       "cycle": false,
       "blank": false
     },
+    "custom_skip_pages": "",
+    "start_from_physical_page": 1,
     "include_cycle_in_count": false,
+    "hide_on_cycle": true,
     "scope": "continuous",
     "style": "arabic",
     "prefix": "",
     "suffix": "",
     "position_v": "bottom",
-    "position_h": "center",
+    "position_h": "right",
     "font": "Calibri",
-    "size_pt": 8,
+    "size_pt": 9,
+    "weight": "normal",
+    "color": "#000000",
+    "edge_distance_pt": 21,
     "start_number": 1
   },
   "cycle_layout": {
-    "include_cycle_pages": false,
+    "include_cycle_pages": true,
     "separate_page_per_cycle": true,
     "show_cycle_on_every_page": true,
     "restart_program_numbering": false,
@@ -157,10 +163,10 @@
     "divider_subtitle": ""
   },
   "arrangement": {
-    "layout_mode": "automatic",
-    "page_arrangement": "separate_pages",
+    "layout_mode": "manual",
+    "page_arrangement": "output_then_program",
     "output_placement": "auto_pack",
-    "avoid_blank_pages": true
+    "avoid_blank_pages": false
   },
   "defaults": {
     "result_text": "The program has been executed successfully and output is verified."
