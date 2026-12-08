@@ -158,7 +158,6 @@ def format_aim_latex(
             out.append(rf"{format_rich_inline_latex(stripped)}\par")
 
     close_lists(0)
-    close_list_stack(0)
     out.append(r"\end{list}")
     return "\n".join(out)
 
