@@ -12,7 +12,7 @@ from PIL import Image
 
 from .compiler import compile_tex
 from .config import load_config
-from .latex_utils import escape_latex_text, format_aim_latex, format_blocks_latex, prepare_code_file
+from .latex_utils import escape_latex_text, format_aim_latex, format_blocks_latex, format_html_to_latex, prepare_code_file
 from .models import Experiment, OutputItem
 
 _PAPER_DIMS_MM: dict[str, tuple[float, float]] = {
@@ -329,7 +329,7 @@ def _build_outputs_tex(
     )
 
 
-def _render_section_heading_tex(sec: dict[str, Any], config: dict[str, Any]) -> str:
+def _render_section_heading_tex(sec: dict[str, Any], config: dict[str, Any], emit_needspace: bool = True) -> str:
     sizes = config["sizes"]
     pd = config.get("page_design", {})
     label = escape_latex_text(_apply_cap(sec.get("label", ""), sec.get("capitalization", "upper")))
@@ -344,8 +344,8 @@ def _render_section_heading_tex(sec: dict[str, Any], config: dict[str, Any]) -> 
     parts: list[str] = []
     if sec.get("page_break_before"):
         parts.append(r"\newpage")
-    else:
-        parts.append(r"\needspace{4\baselineskip}")
+    elif emit_needspace:
+        parts.append(r"\needspace{3.5\baselineskip}")
     if sb > 0:
         parts.append(rf"\vspace{{{sb}pt}}")
     parts.append(
@@ -429,12 +429,15 @@ def _build_writeup_tex(
         if sec_id == "aim":
             if is_manual and manual.get("page_break_before_aim"):
                 body_parts.append(r"\newpage")
+            aim_html = (exp.aim_html or "").strip()
             aim_blocks = (exp.content_blocks or {}).get("aim")
-            if not aim_blocks and not exp.aim.strip():
+            if not aim_html and not aim_blocks and not exp.aim.strip():
                 continue
             merged_aim_sec = {**sec, **(exp.aim_style or {})}
             body_parts.append(_render_section_heading_tex(merged_aim_sec, config))
-            if aim_blocks:
+            if aim_html:
+                body_parts.append(format_html_to_latex(aim_html, merged_aim_sec, config))
+            elif aim_blocks:
                 body_parts.append(format_blocks_latex(aim_blocks, merged_aim_sec, config, exp_work_dir=exp_work_dir))
             else:
                 indent_in = float(merged_aim_sec.get("indent_in", layout["aim_indent_in"]))
@@ -475,21 +478,55 @@ def _build_writeup_tex(
             if not result_text:
                 continue
             indent_in = float(sec.get("indent_in", layout["result_indent_in"]))
-            heading_tex = _render_section_heading_tex(sec, config)
-            res_body = (
-                rf"\noindent\hspace*{{{indent_in}in}}\parbox[t]{{\dimexpr\textwidth-{indent_in}in\relax}}{{%"
-                f"\n  \\raggedright\\fontsize{{{sizes['result_pt']}}}{{{sizes['result_leading_pt']}}}\\selectfont {escape_latex_text(result_text)}\n}}"
+            res_pt = float(sec.get("body_pt") or sizes["result_pt"])
+            res_lead = float(sec.get("line_spacing_pt") or sizes["result_leading_pt"])
+
+            # Check if any enabled section with content follows RESULT
+            later_secs = [s for s in sections[sections.index(sec) + 1 :] if s.get("enabled", True)]
+            has_following = any(
+                (s.get("id") == "aim" and (exp.aim.strip() or exp.aim_html.strip()))
+                or (s.get("id") == "program" and exp.program)
+                or ((exp.custom_sections or {}).get(s.get("id", ""), "").strip())
+                or ((exp.content_blocks or {}).get(s.get("id", "")))
+                for s in later_secs
             )
-            if sec.get("pin_bottom", True):
+            is_multi_para = "\n" in result_text.strip()
+
+            # Use compact space_before so RESULT fits naturally on the current page when space permits
+            res_sec = dict(sec)
+            res_sec["space_before_pt"] = min(float(sec.get("space_before_pt", 6)), 6.0)
+            heading_tex = _render_section_heading_tex(res_sec, config, emit_needspace=False)
+
+            first_para = result_text.strip().split("\n")[0]
+            est_lines = max(1, (len(first_para) // 72) + 1)
+            need_pt = 22.0 + (est_lines * res_lead) + 4.0
+
+            if is_multi_para or has_following:
+                # Multi-paragraph or followed by another section: keep heading with first paragraph, let rest flow
+                body_parts.append(rf"\needspace{{{need_pt:.1f}pt}}")
+                body_parts.append(heading_tex)
                 body_parts.append(
-                    r"\par\vspace{10pt plus 1fill}"
-                    "\n\\noindent\\begin{minipage}{\\textwidth}\n"
+                    format_aim_latex(
+                        result_text,
+                        indent_in=indent_in,
+                        font_pt=res_pt,
+                        leading_pt=res_lead,
+                        style_opts=res_sec,
+                    )
+                )
+            else:
+                res_body = (
+                    rf"\noindent\hspace*{{{indent_in}in}}\parbox[t]{{\dimexpr\textwidth-{indent_in}in\relax}}{{%"
+                    f"\n  \\raggedright\\fontsize{{{res_pt}}}{{{res_lead}}}\\selectfont {escape_latex_text(result_text)}\n}}"
+                )
+                body_parts.append(rf"\needspace{{{need_pt:.1f}pt}}")
+                if sec.get("pin_bottom", True) and not inline_outputs:
+                    body_parts.append(r"\par\vspace{4pt plus 1fill}")
+                body_parts.append(
+                    "\\noindent\\begin{minipage}{\\textwidth}\n"
                     f"{heading_tex}\n{res_body}\n"
                     r"\end{minipage}"
                 )
-            else:
-                body_parts.append(heading_tex)
-                body_parts.append(res_body + r"\par")
         else:
             # Custom user-defined section (e.g., objective, algorithm, procedure, conclusion, notes)
             sec_blocks = (exp.content_blocks or {}).get(sec_id)

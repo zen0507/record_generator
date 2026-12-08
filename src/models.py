@@ -42,6 +42,7 @@ class Experiment:
     content_blocks: dict[str, list[dict[str, Any]]] = field(default_factory=dict)
     section_formats: dict[str, str] = field(default_factory=dict)
     aim_style: dict[str, Any] = field(default_factory=dict)
+    aim_html: str = ""
     manual_layout: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -80,6 +81,8 @@ class Experiment:
             data["section_formats"] = self.section_formats
         if self.aim_style:
             data["aim_style"] = self.aim_style
+        if self.aim_html:
+            data["aim_html"] = self.aim_html
         if self.manual_layout:
             data["manual_layout"] = self.manual_layout
         return data
@@ -196,6 +199,7 @@ def normalize_experiments(
             content_blocks=clean_blocks,
             section_formats=clean_fmts,
             aim_style=clean_aim_style,
+            aim_html=str(item.get("aim_html", "")),
             manual_layout=clean_manual,
         )
         experiments.append(exp)

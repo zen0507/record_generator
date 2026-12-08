@@ -474,116 +474,127 @@
     </div>
   </div>
 
-  <!-- DEDICATED FULL-SCREEN AIM CUSTOMIZATION WORKSPACE -->
+  <!-- MICROSOFT WORD-STYLE AIM CUSTOMIZATION EDITOR -->
   <div id="aimStudioOverlay" class="aim-studio-overlay">
     <div class="aim-studio-topbar">
       <div style="display:flex; align-items:center; gap:12px;">
-        <strong>AIM Customization Studio</strong>
+        <strong>AIM Document Editor</strong>
         <div class="segmented">
-          <button type="button" data-as-tab="edit" class="active">Edit</button>
-          <button type="button" data-as-tab="preview">Live Preview</button>
+          <button type="button" data-as-tab="editor" class="active">Editor</button>
+          <button type="button" data-as-tab="preview">Preview</button>
           <button type="button" data-as-tab="original">Original Content</button>
         </div>
       </div>
-      <div style="display:flex; gap:8px; align-items:center;">
-        <button type="button" class="btn btn-sm" id="asBtnAnalyze">Analyze &amp; Suggest Formatting</button>
+      <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <button type="button" class="btn btn-sm" id="wdBtnCleanup" title="Clean up messy pasted formatting">Clean Up Paste</button>
+        <button type="button" class="btn btn-sm" id="wdBtnDefaults">Document Defaults ▾</button>
         <button type="button" class="btn btn-sm" id="asBtnCancel">Cancel</button>
         <button type="button" class="btn btn-sm btn-primary" id="asBtnSave">Save AIM</button>
       </div>
     </div>
 
-    <div class="aim-studio-body">
-      <div class="aim-studio-controls">
-        <div class="sub-card">
-          <h3>A. Content Structure</h3>
-          <label>Structure Mode</label>
-          <select id="asStructure">
-            <option value="preserve">Preserve original formatting</option>
-            <option value="plain">Plain paragraphs</option>
-            <option value="numbered">Numbered list</option>
-            <option value="bulleted">Bullet list</option>
-            <option value="nested">Nested numbered &amp; bullet lists</option>
-            <option value="qa">Main question with subquestions</option>
+    <!-- Compact Document Defaults Popover -->
+    <div id="wdDefaultsPopover" class="word-defaults-popover">
+      <strong style="display:block; margin-bottom:8px; font-size:0.86rem;">Document Defaults</strong>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <div><label>Default Font</label><input type="text" id="wdDefFont" value="Times New Roman" /></div>
+        <div><label>Default Size (pt)</label><input type="number" id="wdDefSize" value="12" /></div>
+        <div><label>Line Spacing (pt)</label><input type="number" id="wdDefLead" value="16" /></div>
+        <div><label>Paragraph Spacing (pt)</label><input type="number" id="wdDefPar" value="4" /></div>
+        <div>
+          <label>Default Alignment</label>
+          <select id="wdDefAlign">
+            <option value="left">Left</option>
+            <option value="center">Center</option>
+            <option value="right">Right</option>
+            <option value="justify">Justify</option>
           </select>
-        </div>
-
-        <div class="sub-card">
-          <h3>B. Numbering Styles</h3>
-          <label>Main List Numbering</label>
-          <select id="asNumStyle" style="margin-bottom:8px;">
-            <option value="">Preserve as typed</option>
-            <option value="1">1, 2, 3</option>
-            <option value="01">01, 02, 03</option>
-            <option value="(1)">(1), (2), (3)</option>
-            <option value="A">A, B, C</option>
-            <option value="a">a, b, c</option>
-            <option value="I">I, II, III</option>
-            <option value="i">i, ii, iii</option>
-            <option value="none">No numbering</option>
-          </select>
-          <label>Nested Bullet Style</label>
-          <select id="asSubStyle">
-            <option value="bullet">Filled Bullet (•)</option>
-            <option value="circle">Hollow Circle (◦)</option>
-            <option value="square">Square (▪)</option>
-            <option value="dash">Dash (–)</option>
-          </select>
-        </div>
-
-        <div class="sub-card">
-          <h3>C. Formatting &amp; Spacing</h3>
-          <div class="grid-2">
-            <div><label>Font</label><input type="text" id="asFont" value="Times New Roman" /></div>
-            <div><label>Size (pt)</label><input type="number" id="asFontSize" value="12" /></div>
-            <div>
-              <label>Alignment</label>
-              <select id="asAlign">
-                <option value="left">Left</option>
-                <option value="center">Center</option>
-                <option value="right">Right</option>
-              </select>
-            </div>
-            <div><label>Line Spacing (pt)</label><input type="number" id="asLineSpacing" value="16" /></div>
-            <div><label>Paragraph Gap (pt)</label><input type="number" id="asParSpacing" value="4" /></div>
-            <div><label>Item Spacing (pt)</label><input type="number" id="asItemSpacing" value="3" /></div>
-            <div><label>Indent (in)</label><input type="number" step="0.1" id="asIndent" value="0.5" /></div>
-            <div><label>Heading Before (pt)</label><input type="number" id="asSpaceBefore" value="0" /></div>
-            <div><label>Heading After (pt)</label><input type="number" id="asSpaceAfter" value="2" /></div>
-          </div>
         </div>
       </div>
+    </div>
 
-      <div class="aim-studio-canvas">
-        <div id="asEditPane">
-          <div class="editor-toolbar">
-            <button type="button" class="btn btn-sm" id="asBtnUndo">↩ Undo</button>
-            <button type="button" class="btn btn-sm" id="asBtnRedo">↪ Redo</button>
-            <button type="button" class="btn btn-sm" id="asBtnBold"><strong>B</strong></button>
-            <button type="button" class="btn btn-sm" id="asBtnItalic"><em>I</em></button>
-            <button type="button" class="btn btn-sm" id="asBtnUnder"><u>U</u></button>
-            <button type="button" class="btn btn-sm" id="asBtnAddItem">+ Add Item</button>
-            <button type="button" class="btn btn-sm" id="asBtnSplitPara">Split Paragraphs</button>
-            <button type="button" class="btn btn-sm" id="asBtnMergePara">Merge Paragraphs</button>
-          </div>
-          <textarea id="asEditorTextarea" rows="10" spellcheck="true" style="margin-bottom:12px;"></textarea>
-          <div class="sub-card">
-            <h3>Drag-and-Drop Line &amp; List Organizer</h3>
-            <div id="asLineOrganizer"></div>
-          </div>
-        </div>
+    <!-- Word-Style Formatting Toolbar -->
+    <div class="word-toolbar" id="wdToolbar">
+      <button type="button" class="btn btn-sm" id="wdUndo" title="Undo (Ctrl+Z)">↩</button>
+      <button type="button" class="btn btn-sm" id="wdRedo" title="Redo (Ctrl+Y)">↪</button>
+      <span class="word-tb-sep"></span>
 
-        <div id="asPreviewPane" style="display:none;">
-          <div class="aim-paper-preview" id="asPaperPreview"></div>
-        </div>
+      <select id="wdFontFamily" style="width:auto;" title="Font family">
+        <option value="Times New Roman">Times New Roman</option>
+        <option value="Calibri">Calibri</option>
+        <option value="Georgia">Georgia</option>
+        <option value="Arial">Arial</option>
+        <option value="Consolas">Consolas</option>
+      </select>
+      <select id="wdFontSize" style="width:auto;" title="Font size">
+        <option value="10pt">10 pt</option>
+        <option value="11pt">11 pt</option>
+        <option value="12pt" selected>12 pt</option>
+        <option value="14pt">14 pt</option>
+        <option value="16pt">16 pt</option>
+        <option value="18pt">18 pt</option>
+      </select>
+      <button type="button" class="btn btn-sm" id="wdBold" title="Bold (Ctrl+B)"><strong>B</strong></button>
+      <button type="button" class="btn btn-sm" id="wdItalic" title="Italic (Ctrl+I)"><em>I</em></button>
+      <button type="button" class="btn btn-sm" id="wdUnder" title="Underline (Ctrl+U)"><u>U</u></button>
+      <input type="color" id="wdForeColor" value="#000000" title="Text colour" style="width:30px; height:28px; padding:1px; border:1px solid var(--border-strong); border-radius:4px; cursor:pointer;" />
+      <input type="color" id="wdHighlightColor" value="#fef08a" title="Highlight colour" style="width:30px; height:28px; padding:1px; border:1px solid var(--border-strong); border-radius:4px; cursor:pointer;" />
+      <span class="word-tb-sep"></span>
 
-        <div id="asOriginalPane" style="display:none;">
-          <div class="card" style="max-width:760px; margin:0 auto;">
-            <h2>
-              <span>Original Unmodified AIM Content</span>
-              <button type="button" class="btn btn-sm btn-primary" id="asBtnRestoreOrig">Restore Original</button>
-            </h2>
-            <pre id="asOriginalBox" style="white-space:pre-wrap; font-family:inherit; margin:0;"></pre>
-          </div>
+      <button type="button" class="btn btn-sm" id="wdAlignLeft" title="Align Left">⯇</button>
+      <button type="button" class="btn btn-sm" id="wdAlignCenter" title="Center">≡</button>
+      <button type="button" class="btn btn-sm" id="wdAlignRight" title="Align Right">⯈</button>
+      <button type="button" class="btn btn-sm" id="wdAlignJustify" title="Justify">☰</button>
+      <select id="wdLineHeight" style="width:auto;" title="Line spacing">
+        <option value="1.15">1.15</option>
+        <option value="1.35" selected>1.35</option>
+        <option value="1.5">1.5</option>
+        <option value="2.0">2.0</option>
+      </select>
+      <span class="word-tb-sep"></span>
+
+      <select id="wdNumType" style="width:auto;" title="Numbered list style">
+        <option value="1">1, 2, 3</option>
+        <option value="A">A, B, C</option>
+        <option value="I">I, II, III</option>
+      </select>
+      <button type="button" class="btn btn-sm" id="wdNumList" title="Numbered List">1. List</button>
+      <select id="wdBulType" style="width:auto;" title="Bullet style">
+        <option value="disc">• Filled</option>
+        <option value="circle">◦ Hollow</option>
+      </select>
+      <button type="button" class="btn btn-sm" id="wdBulList" title="Bulleted List">• List</button>
+      <button type="button" class="btn btn-sm" id="wdIndent" title="Increase Indent (Tab)">⇥</button>
+      <button type="button" class="btn btn-sm" id="wdOutdent" title="Decrease Indent (Shift+Tab)">⇤</button>
+      <span class="word-tb-sep"></span>
+
+      <button type="button" class="btn btn-sm" id="wdToggleFind" title="Find and Replace">Find &amp; Replace</button>
+    </div>
+
+    <!-- Find & Replace Bar -->
+    <div id="wdFindBar" class="find-replace-bar" style="margin:0; border-radius:0; padding:8px 16px;">
+      <input type="text" id="wdFindInput" placeholder="Find..." style="max-width:200px;" />
+      <input type="text" id="wdReplaceInput" placeholder="Replace with..." style="max-width:200px;" />
+      <button type="button" class="btn btn-sm btn-primary" id="wdDoReplace">Replace All</button>
+    </div>
+
+    <!-- Main Document Area -->
+    <div class="word-page-wrap">
+      <div id="asEditorPane">
+        <div id="wordEditor" class="word-doc-page" contenteditable="true" spellcheck="true"></div>
+      </div>
+
+      <div id="asPreviewPane" style="display:none;">
+        <div class="aim-paper-preview" id="asPaperPreview"></div>
+      </div>
+
+      <div id="asOriginalPane" style="display:none;">
+        <div class="card" style="max-width:780px; margin:0 auto;">
+          <h2>
+            <span>Original Content</span>
+            <button type="button" class="btn btn-sm btn-primary" id="asBtnRestoreOrig">Restore Original</button>
+          </h2>
+          <pre id="asOriginalBox" style="white-space:pre-wrap; font-family:inherit; margin:0;"></pre>
         </div>
       </div>
     </div>
@@ -935,6 +946,8 @@
       document.getElementById("aimInput").value = "";
       window._aimOriginalSnapshot = "";
       window.currentAimStyle = {};
+      window.currentAimHtml = "";
+      window.currentAimBlocks = null;
       window.currentCustomSections = {};
       codeBlocks = [{ filename: "", code: "" }];
       outputs = [];
@@ -954,6 +967,10 @@
       document.getElementById("aimInput").value = exp.aim || "";
       window._aimOriginalSnapshot = exp.aim || "";
       window.currentAimStyle = Object.assign({}, exp.aim_style || {});
+      window.currentAimHtml = exp.aim_html || "";
+      window.currentAimBlocks = (exp.content_blocks && Array.isArray(exp.content_blocks.aim))
+        ? JSON.parse(JSON.stringify(exp.content_blocks.aim))
+        : null;
       document.getElementById("resultInput").value = exp.result || DEFAULT_RESULT;
       codeBlocks = Array.isArray(exp.program) ? exp.program.map((b) => ({ filename: b.filename || "", code: b.code || "" })) : [{ filename: "", code: exp.program || "" }];
       if (!codeBlocks.length) codeBlocks = [{ filename: "", code: "" }];
@@ -988,7 +1005,9 @@
         outputs: outputs,
         result: document.getElementById("resultInput").value,
         custom_sections: window.currentCustomSections || {},
+        content_blocks: (window.currentAimBlocks && window.currentAimBlocks.length) ? { aim: window.currentAimBlocks } : {},
         aim_style: window.currentAimStyle || {},
+        aim_html: window.currentAimHtml || "",
         manual_layout: {
           page_break_before_aim: document.getElementById("mlBreakAim").checked,
           page_break_before_program: document.getElementById("mlBreakProg").checked,

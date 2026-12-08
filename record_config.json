@@ -34,7 +34,7 @@
     "code_leading_pt": 16,
     "result_pt": 12,
     "result_leading_pt": 16,
-    "page_num_pt": 9
+    "page_num_pt": 8
   },
   "layout": {
     "aim_indent_in": 0.5,
@@ -62,8 +62,8 @@
     "footer_text": ""
   },
   "headings": {
-    "cycle_label": "PART",
-    "cycle_meta_label": "Cycle",
+    "cycle_label": "CYCLE",
+    "cycle_meta_label": "Lab Cycle",
     "date_label": "Date",
     "output_heading": "OUTPUT:",
     "output_heading_capitalization": "upper",
@@ -92,7 +92,7 @@
         "id": "program",
         "indent_in": 0,
         "is_custom": false,
-        "label": "PROGRAM:",
+        "label": "SOURCE CODE:",
         "pin_bottom": false,
         "size_pt": 14,
         "space_after_pt": 2,
@@ -117,19 +117,19 @@
     ]
   },
   "numbering": {
-    "label": "Experiment No.",
-    "mode": "auto",
+    "label": "Experiment",
+    "mode": "manual",
     "scope": "continuous",
     "include_cycle_in_number": false,
     "cycle_separator": ".",
     "prefix": "",
-    "zero_pad": 2,
+    "zero_pad": 0,
     "show_meta_line": true,
-    "show_cycle_on_meta": true,
+    "show_cycle_on_meta": false,
     "title_with_number": false
   },
   "page_numbering": {
-    "mode": "program_and_output",
+    "mode": "writeup_only",
     "custom_pages": {
       "program": true,
       "output": false,
@@ -145,9 +145,9 @@
     "prefix": "",
     "suffix": "",
     "position_v": "bottom",
-    "position_h": "right",
+    "position_h": "center",
     "font": "Calibri",
-    "size_pt": 9,
+    "size_pt": 8,
     "weight": "normal",
     "color": "#000000",
     "edge_distance_pt": 21,
@@ -156,15 +156,15 @@
   "cycle_layout": {
     "include_cycle_pages": true,
     "separate_page_per_cycle": true,
-    "show_cycle_on_every_page": true,
+    "show_cycle_on_every_page": false,
     "restart_program_numbering": false,
     "divider_style": "centered_bold",
     "divider_uppercase": true,
     "divider_subtitle": ""
   },
   "arrangement": {
-    "layout_mode": "manual",
-    "page_arrangement": "output_then_program",
+    "layout_mode": "automatic",
+    "page_arrangement": "two_sided_spread",
     "output_placement": "auto_pack",
     "avoid_blank_pages": false
   },

@@ -128,6 +128,7 @@ def api_save_experiment():
         "content_blocks": exp_data.get("content_blocks", {}),
         "section_formats": exp_data.get("section_formats", {}),
         "aim_style": exp_data.get("aim_style", {}),
+        "aim_html": str(exp_data.get("aim_html", "")),
         "manual_layout": exp_data.get("manual_layout", {}),
     }
 

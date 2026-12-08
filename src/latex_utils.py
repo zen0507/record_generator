@@ -158,8 +158,215 @@ def format_aim_latex(
             out.append(rf"{format_rich_inline_latex(stripped)}\par")
 
     close_lists(0)
+    close_list_stack(0)
     out.append(r"\end{list}")
     return "\n".join(out)
+
+
+def _parse_css_style(style_str: str) -> dict[str, str]:
+    res: dict[str, str] = {}
+    for part in (style_str or "").split(";"):
+        if ":" in part:
+            k, v = part.split(":", 1)
+            res[k.strip().lower()] = v.strip()
+    return res
+
+
+def _css_color_to_hex(val: str) -> str:
+    val = (val or "").strip()
+    if val.startswith("#") and len(val) == 7:
+        return val[1:].upper()
+    m = re.match(r"rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)", val, re.IGNORECASE)
+    if m:
+        r, g, b = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        return f"{r:02X}{g:02X}{b:02X}"
+    return ""
+
+
+def format_html_to_latex(
+    html_str: str,
+    section_cfg: dict[str, Any],
+    global_cfg: dict[str, Any],
+) -> str:
+    """Convert Word-style rich-text HTML (paragraphs, headings, nested lists, inline styles, tables) to XeLaTeX."""
+    from html.parser import HTMLParser
+
+    if not html_str or not html_str.strip():
+        return ""
+
+    sizes = global_cfg.get("sizes", {})
+    indent_in = float(section_cfg.get("indent_in", 0.5))
+    font_pt = float(section_cfg.get("body_pt") or sizes.get("aim_pt", 12))
+    leading_pt = float(section_cfg.get("line_spacing_pt") or sizes.get("aim_leading_pt", 16))
+    par_space_pt = float(section_cfg.get("paragraph_spacing_pt", 4))
+    align = section_cfg.get("body_alignment", "left")
+    align_cmd = r"\centering" if align == "center" else (r"\raggedleft" if align == "right" else r"\justifying" if align == "justify" else r"\raggedright")
+
+    class _AimHtmlParser(HTMLParser):
+        def __init__(self) -> None:
+            super().__init__(convert_charrefs=True)
+            self.out: list[str] = [
+                rf"\begin{{list}}{{}}{{\setlength{{\leftmargin}}{{{indent_in}in}}\setlength{{\itemindent}}{{0pt}}\setlength{{\parsep}}{{{par_space_pt}pt}}\setlength{{\topsep}}{{0pt}}\setlength{{\partopsep}}{{0pt}}}}",
+                rf"\item[] \fontsize{{{font_pt}}}{{{leading_pt}}}\selectfont{align_cmd}",
+            ]
+            self.inline_stack: list[tuple[str, str]] = []
+            self.list_stack: list[str] = []
+            self.in_li = False
+            self.li_has_text = False
+            self.in_table = False
+            self.table_rows: list[list[str]] = []
+            self.cur_row: list[str] = []
+            self.in_cell = False
+            self.cell_buf: list[str] = []
+            self.block_stack: list[str] = []
+
+        def _wrap_inline(self, text_tex: str) -> str:
+            res = text_tex
+            for open_cmd, close_cmd in reversed(self.inline_stack):
+                res = f"{open_cmd}{res}{close_cmd}"
+            return res
+
+        def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+            t = tag.lower()
+            attr_map = {k.lower(): (v or "") for k, v in attrs}
+            css = _parse_css_style(attr_map.get("style", ""))
+
+            if t in ("b", "strong"):
+                self.inline_stack.append((r"\textbf{", "}"))
+            elif t in ("i", "em"):
+                self.inline_stack.append((r"\textit{", "}"))
+            elif t == "u":
+                self.inline_stack.append((r"\underline{", "}"))
+            elif t in ("span", "font"):
+                opens, closes = [], []
+                fw = css.get("font-weight", "")
+                if fw in ("bold", "700", "600"):
+                    opens.append(r"\textbf{"); closes.insert(0, "}")
+                if css.get("font-style") == "italic":
+                    opens.append(r"\textit{"); closes.insert(0, "}")
+                if "underline" in css.get("text-decoration", ""):
+                    opens.append(r"\underline{"); closes.insert(0, "}")
+                col = _css_color_to_hex(css.get("color") or attr_map.get("color", ""))
+                if col:
+                    opens.append(rf"{{\color[HTML]{{{col}}}"); closes.insert(0, "}")
+                bg = _css_color_to_hex(css.get("background-color", ""))
+                if bg:
+                    opens.append(rf"\colorbox[HTML]{{{bg}}}{{"); closes.insert(0, "}")
+                fs = css.get("font-size", "")
+                m_fs = re.match(r"([\d.]+)\s*(pt|px)", fs)
+                if m_fs:
+                    val = float(m_fs.group(1))
+                    pt = val * 0.75 if m_fs.group(2) == "px" else val
+                    opens.append(rf"{{\fontsize{{{pt:.1f}}}{{{pt + 4:.1f}}}\selectfont "); closes.insert(0, "}")
+                ff = (css.get("font-family") or attr_map.get("face", "")).split(",")[0].strip(" '\"")
+                if ff:
+                    opens.append(rf"{{\fontspec{{{ff}}}"); closes.insert(0, "}")
+                self.inline_stack.append(("".join(opens), "".join(closes)))
+            elif t in ("p", "div", "h1", "h2", "h3", "h4"):
+                if self.in_li:
+                    return
+                ta = css.get("text-align", "")
+                acmd = r"\centering " if ta == "center" else (r"\raggedleft " if ta == "right" else (r"\justifying " if ta == "justify" else ""))
+                bold_open = r"\textbf{" if t.startswith("h") else ""
+                bold_close = "}" if t.startswith("h") else ""
+                self.out.append(f"{{{acmd}{bold_open}")
+                self.block_stack.append(f"{bold_close}\\par}}\\vspace{{{par_space_pt}pt}}")
+            elif t == "ol":
+                ltype = attr_map.get("type", "") or css.get("list-style-type", "")
+                lbl = r"\Alph*." if ltype in ("A", "upper-alpha") else (r"\alph*." if ltype in ("a", "lower-alpha") else (r"\Roman*." if ltype in ("I", "upper-roman") else (r"\roman*." if ltype in ("i", "lower-roman") else r"\arabic*.")))
+                lm = "0.28in" if self.list_stack else "0.25in"
+                self.out.append(rf"\begin{{enumerate}}[label={lbl}, leftmargin={lm}, itemsep=3pt, parsep=0pt, topsep=3pt]")
+                self.list_stack.append("ol")
+            elif t == "ul":
+                ltype = attr_map.get("type", "") or css.get("list-style-type", "")
+                lbl = r"$\circ$" if ltype == "circle" else (r"$\blacksquare$" if ltype == "square" else r"\textbullet")
+                lm = "0.28in" if self.list_stack else "0.25in"
+                self.out.append(rf"\begin{{itemize}}[label={lbl}, leftmargin={lm}, itemsep=3pt, parsep=0pt, topsep=3pt]")
+                self.list_stack.append("ul")
+            elif t == "li":
+                self.in_li = True
+                self.li_has_text = False
+                self.out.append(r"\item ")
+            elif t == "br":
+                if not self.in_cell:
+                    self.out.append(r"\\ ")
+            elif t == "table":
+                self.in_table = True
+                self.table_rows = []
+            elif t == "tr" and self.in_table:
+                self.cur_row = []
+            elif t in ("td", "th") and self.in_table:
+                self.in_cell = True
+                self.cell_buf = []
+
+        def handle_endtag(self, tag: str) -> None:
+            t = tag.lower()
+            if t in ("b", "strong", "i", "em", "u", "span", "font"):
+                if self.inline_stack:
+                    self.inline_stack.pop()
+            elif t in ("p", "div", "h1", "h2", "h3", "h4"):
+                if self.in_li:
+                    return
+                if self.block_stack:
+                    self.out.append(self.block_stack.pop())
+            elif t == "ol":
+                if self.list_stack and self.list_stack[-1] == "ol":
+                    self.list_stack.pop()
+                    self.out.append(r"\end{enumerate}")
+            elif t == "ul":
+                if self.list_stack and self.list_stack[-1] == "ul":
+                    self.list_stack.pop()
+                    self.out.append(r"\end{itemize}")
+            elif t == "li":
+                self.in_li = False
+                self.out.append("\n")
+            elif t in ("td", "th") and self.in_table:
+                self.in_cell = False
+                self.cur_row.append("".join(self.cell_buf).strip())
+            elif t == "tr" and self.in_table:
+                if self.cur_row:
+                    self.table_rows.append(self.cur_row)
+            elif t == "table" and self.in_table:
+                self.in_table = False
+                if self.table_rows:
+                    cols = max(len(r) for r in self.table_rows)
+                    col_spec = "|" + "l|" * cols
+                    self.out.append(r"\vspace{4pt}\begin{longtable}{" + col_spec + r"}\hline")
+                    for ri, row in enumerate(self.table_rows):
+                        padded = list(row) + [""] * (cols - len(row))
+                        cells = [rf"\textbf{{{c}}}" if ri == 0 else c for c in padded]
+                        self.out.append(" & ".join(cells) + r" \\ \hline")
+                        if ri == 0:
+                            self.out.append(r"\endhead")
+                    self.out.append(r"\end{longtable}\vspace{4pt}")
+
+        def handle_data(self, data: str) -> None:
+            if not data:
+                return
+            clean = data.replace("\r\n", "\n").replace("\u00a0", " ")
+            if not clean.strip() and not self.in_cell:
+                if "\n" not in clean:
+                    self.out.append(" ")
+                return
+            tex = self._wrap_inline(escape_latex_text(clean))
+            if self.in_cell:
+                self.cell_buf.append(tex)
+            else:
+                self.out.append(tex)
+
+        def finish(self) -> str:
+            while self.block_stack:
+                self.out.append(self.block_stack.pop())
+            while self.list_stack:
+                k = self.list_stack.pop()
+                self.out.append(r"\end{enumerate}" if k == "ol" else r"\end{itemize}")
+            self.out.append(r"\end{list}")
+            return "".join(self.out)
+
+    parser = _AimHtmlParser()
+    parser.feed(html_str)
+    parser.close()
+    return parser.finish()
 
 
 def prepare_code_file(code: str, target_path: Path) -> tuple[Path, str, str]:
@@ -254,13 +461,49 @@ def _enum_label_for_style(style: str, custom_sym: str = "") -> str:
     return mapping.get(style, r"\arabic*.")
 
 
+def _bullet_label_for_style(style: str, custom_sym: str = "") -> str:
+    if style == "circle":
+        return r"$\circ$"
+    if style == "square":
+        return r"$\blacksquare$"
+    if style == "dash":
+        return "--"
+    if style == "custom" and custom_sym:
+        return escape_latex_text(custom_sym)
+    return r"\textbullet"
+
+
+def _wrap_block_text_style(text_tex: str, blk_style: dict[str, Any], default_font_pt: float, default_leading_pt: float) -> str:
+    """Apply per-block font, size, bold, italic, underline, and color to LaTeX text."""
+    if not blk_style:
+        return text_tex
+    res = text_tex
+    if blk_style.get("bold"):
+        res = rf"\textbf{{{res}}}"
+    if blk_style.get("italic"):
+        res = rf"\textit{{{res}}}"
+    if blk_style.get("underline"):
+        res = rf"\underline{{{res}}}"
+    color = str(blk_style.get("color") or "").strip().lstrip("#")
+    if len(color) == 6 and all(c in "0123456789abcdefABCDEF" for c in color):
+        res = rf"{{\color[HTML]{{{color.upper()}}}{res}}}"
+    sz = blk_style.get("size_pt")
+    lead = blk_style.get("line_spacing_pt") or (float(sz) + 4 if sz else default_leading_pt)
+    font = str(blk_style.get("font") or "").strip()
+    if font or sz:
+        f_cmd = rf"\fontspec{{{font}}}" if font else ""
+        s_cmd = rf"\fontsize{{{sz or default_font_pt}}}{{{lead}}}\selectfont "
+        res = rf"{{{f_cmd}{s_cmd}{res}}}"
+    return res
+
+
 def format_blocks_latex(
     blocks: list[dict[str, Any]],
     section_cfg: dict[str, Any],
     global_cfg: dict[str, Any],
     exp_work_dir: Path | None = None,
 ) -> str:
-    """Render structured content blocks (paragraphs, lists, nested Q&A, tables, math, notes, dividers, images, code) to LaTeX."""
+    """Render structured content blocks (individual blocks + legacy list blocks) to XeLaTeX."""
     if not blocks:
         return ""
 
@@ -283,16 +526,102 @@ def format_blocks_latex(
         rf"\item[] \fontsize{{{font_pt}}}{{{leading_pt}}}\selectfont{align_cmd}",
     ]
 
+    # Hierarchical stack for individual list item blocks: [("enum"|"item", style_key)]
+    list_stack: list[tuple[str, str]] = []
+    last_top_enum_count = 0
+
+    def close_list_stack(target_depth: int = 0) -> None:
+        while len(list_stack) > target_depth:
+            kind, _ = list_stack.pop()
+            out.append(r"\end{enumerate}" if kind == "enum" else r"\end{itemize}")
+
     for idx, blk in enumerate(blocks, start=1):
         btype = blk.get("type", "paragraph")
-        if btype in ("paragraph", "rich_text"):
+        bst = blk.get("style") or {}
+        sb = bst.get("space_before_pt")
+        sa = bst.get("space_after_pt")
+
+        if btype in ("numbered_item", "bullet_item", "nested_numbered_item", "nested_bullet_item"):
+            txt = str(blk.get("text", "")).strip()
+            if not txt:
+                continue
+            body_tex = _wrap_block_text_style(format_rich_inline_latex(txt), bst, font_pt, leading_pt)
+            is_nested = btype in ("nested_numbered_item", "nested_bullet_item")
+            is_enum = btype in ("numbered_item", "nested_numbered_item")
+            kind = "enum" if is_enum else "item"
+            lstyle = blk.get("list_style", num_style) if is_enum else blk.get("bullet_style", "bullet")
+            csym = blk.get("custom_symbol", "")
+            restart = bool(blk.get("restart_numbering", False))
+            cont_prev = bool(blk.get("continue_numbering", False))
+
+            if not is_nested:
+                close_list_stack(1)
+                if restart or not list_stack or list_stack[0][0] != kind or (kind == "enum" and list_stack[0][1] != lstyle):
+                    close_list_stack(0)
+                    if is_enum:
+                        lbl = _enum_label_for_style(lstyle, csym)
+                        out.append(rf"\begin{{enumerate}}[label={lbl}, leftmargin=0.25in, itemsep={list_item_sep}pt, parsep=0pt, topsep=4pt]")
+                        if cont_prev and not restart and last_top_enum_count > 0:
+                            out.append(rf"\setcounter{{enumi}}{{{last_top_enum_count}}}")
+                            last_top_enum_count = last_top_enum_count
+                        else:
+                            last_top_enum_count = 0
+                    else:
+                        lbl = _bullet_label_for_style(lstyle, csym)
+                        out.append(rf"\begin{{itemize}}[label={lbl}, leftmargin=0.25in, itemsep={list_item_sep}pt, parsep=0pt, topsep=4pt]")
+                    list_stack.append((kind, lstyle))
+                if is_enum:
+                    last_top_enum_count += 1
+                out.append(rf"\item {body_tex}")
+            else:
+                if not list_stack:
+                    out.append(rf"\begin{{itemize}}[label=\textbullet, leftmargin=0.25in, itemsep={list_item_sep}pt, parsep=0pt, topsep=4pt]")
+                    list_stack.append(("item", "bullet"))
+                if len(list_stack) < 2 or list_stack[1][0] != kind or list_stack[1][1] != lstyle:
+                    close_list_stack(1)
+                    if is_enum:
+                        lbl = _enum_label_for_style(lstyle or "a", csym)
+                        out.append(rf"\begin{{enumerate}}[label={lbl}, leftmargin=0.28in, itemsep=2pt, parsep=0pt, topsep=2pt]")
+                    else:
+                        lbl = _bullet_label_for_style(lstyle or "bullet", csym)
+                        out.append(rf"\begin{{itemize}}[label={lbl}, leftmargin=0.28in, itemsep=2pt, parsep=0pt, topsep=2pt]")
+                    list_stack.append((kind, lstyle))
+                out.append(rf"\item {body_tex}")
+            continue
+
+        close_list_stack(0)
+        if sb is not None and float(sb) > 0:
+            out.append(rf"\vspace{{{float(sb)}pt}}")
+
+        if btype in ("paragraph", "rich_text", "custom"):
             txt = blk.get("text", "").strip()
             if txt:
-                out.append(rf"{format_rich_inline_latex(txt)}\par\vspace{{{par_space_pt}pt}}")
-        elif btype == "heading":
+                b_align = bst.get("alignment")
+                b_acmd = r"\centering " if b_align == "center" else (r"\raggedleft " if b_align == "right" else "")
+                b_ind = bst.get("indent_in")
+                ind_cmd = rf"\hspace*{{{float(b_ind)}in}}" if b_ind is not None and float(b_ind) > 0 else ""
+                inner = _wrap_block_text_style(format_rich_inline_latex(txt), bst, font_pt, leading_pt)
+                gap = float(sa) if sa is not None else par_space_pt
+                out.append(rf"{{{b_acmd}{ind_cmd}{inner}\par}}\vspace{{{gap}pt}}")
+        elif btype in ("heading", "subheading"):
             txt = blk.get("text", "").strip()
             if txt:
-                out.append(rf"\needspace{{3\baselineskip}}\noindent\textbf{{{format_rich_inline_latex(txt)}}}\par\nopagebreak[4]\vspace{{2pt}}")
+                h_style = dict(bst)
+                h_style.setdefault("bold", True)
+                if btype == "subheading":
+                    h_style.setdefault("size_pt", font_pt)
+                inner = _wrap_block_text_style(format_rich_inline_latex(txt), h_style, font_pt, leading_pt)
+                gap = float(sa) if sa is not None else 2.0
+                out.append(rf"\needspace{{3\baselineskip}}\noindent {inner}\par\nopagebreak[4]\vspace{{{gap}pt}}")
+        elif btype == "blockquote":
+            txt = blk.get("text", "").strip()
+            if txt:
+                inner = _wrap_block_text_style(format_rich_inline_latex(txt), bst, font_pt, leading_pt)
+                out.append(
+                    r"\vspace{4pt}\begin{list}{}{\setlength{\leftmargin}{0.25in}\setlength{\rightmargin}{0.2in}}"
+                    rf"\item[] \textit{{{inner}}}"
+                    r"\end{list}\vspace{4pt}"
+                )
         elif btype == "numbered_list":
             items = [str(x).strip() for x in (blk.get("items") or []) if str(x).strip()]
             if items:
@@ -398,5 +727,212 @@ def format_blocks_latex(
                 w_pct = float(blk.get("width_pct", 80)) / 100.0
                 out.append(rf"{{\centering\includegraphics[width={w_pct:.2f}\linewidth,keepaspectratio]{{{p}}}\par}}")
 
+    close_list_stack(0)
     out.append(r"\end{list}")
     return "\n".join(out)
+
+
+def _parse_css_style(style_str: str) -> dict[str, str]:
+    res: dict[str, str] = {}
+    for part in (style_str or "").split(";"):
+        if ":" in part:
+            k, v = part.split(":", 1)
+            res[k.strip().lower()] = v.strip()
+    return res
+
+
+def _css_color_to_hex(val: str) -> str:
+    val = (val or "").strip()
+    if val.startswith("#") and len(val) == 7:
+        return val[1:].upper()
+    m = re.match(r"rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)", val, re.IGNORECASE)
+    if m:
+        r, g, b = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        return f"{r:02X}{g:02X}{b:02X}"
+    return ""
+
+
+def format_html_to_latex(
+    html_str: str,
+    section_cfg: dict[str, Any],
+    global_cfg: dict[str, Any],
+) -> str:
+    """Convert Word-style rich-text HTML (paragraphs, headings, nested lists, inline styles, tables) to XeLaTeX."""
+    from html.parser import HTMLParser
+
+    if not html_str or not html_str.strip():
+        return ""
+
+    sizes = global_cfg.get("sizes", {})
+    indent_in = float(section_cfg.get("indent_in", 0.5))
+    font_pt = float(section_cfg.get("body_pt") or sizes.get("aim_pt", 12))
+    leading_pt = float(section_cfg.get("line_spacing_pt") or sizes.get("aim_leading_pt", 16))
+    par_space_pt = float(section_cfg.get("paragraph_spacing_pt", 4))
+    align = section_cfg.get("body_alignment", "left")
+    align_cmd = r"\centering" if align == "center" else (r"\raggedleft" if align == "right" else r"\justifying" if align == "justify" else r"\raggedright")
+
+    class _AimHtmlParser(HTMLParser):
+        def __init__(self) -> None:
+            super().__init__(convert_charrefs=True)
+            self.out: list[str] = [
+                rf"\begin{{list}}{{}}{{\setlength{{\leftmargin}}{{{indent_in}in}}\setlength{{\itemindent}}{{0pt}}\setlength{{\parsep}}{{{par_space_pt}pt}}\setlength{{\topsep}}{{0pt}}\setlength{{\partopsep}}{{0pt}}}}",
+                rf"\item[] \fontsize{{{font_pt}}}{{{leading_pt}}}\selectfont{align_cmd}",
+            ]
+            self.inline_stack: list[tuple[str, str]] = []
+            self.list_stack: list[str] = []
+            self.in_li = False
+            self.li_has_text = False
+            self.in_table = False
+            self.table_rows: list[list[str]] = []
+            self.cur_row: list[str] = []
+            self.in_cell = False
+            self.cell_buf: list[str] = []
+            self.block_stack: list[str] = []
+
+        def _wrap_inline(self, text_tex: str) -> str:
+            res = text_tex
+            for open_cmd, close_cmd in reversed(self.inline_stack):
+                res = f"{open_cmd}{res}{close_cmd}"
+            return res
+
+        def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+            t = tag.lower()
+            attr_map = {k.lower(): (v or "") for k, v in attrs}
+            css = _parse_css_style(attr_map.get("style", ""))
+
+            if t in ("b", "strong"):
+                self.inline_stack.append((r"\textbf{", "}"))
+            elif t in ("i", "em"):
+                self.inline_stack.append((r"\textit{", "}"))
+            elif t == "u":
+                self.inline_stack.append((r"\underline{", "}"))
+            elif t in ("span", "font"):
+                opens, closes = [], []
+                fw = css.get("font-weight", "")
+                if fw in ("bold", "700", "600"):
+                    opens.append(r"\textbf{"); closes.insert(0, "}")
+                if css.get("font-style") == "italic":
+                    opens.append(r"\textit{"); closes.insert(0, "}")
+                if "underline" in css.get("text-decoration", ""):
+                    opens.append(r"\underline{"); closes.insert(0, "}")
+                col = _css_color_to_hex(css.get("color") or attr_map.get("color", ""))
+                if col:
+                    opens.append(rf"{{\color[HTML]{{{col}}}"); closes.insert(0, "}")
+                bg = _css_color_to_hex(css.get("background-color", ""))
+                if bg:
+                    opens.append(rf"\colorbox[HTML]{{{bg}}}{{"); closes.insert(0, "}")
+                fs = css.get("font-size", "")
+                m_fs = re.match(r"([\d.]+)\s*(pt|px)", fs)
+                if m_fs:
+                    val = float(m_fs.group(1))
+                    pt = val * 0.75 if m_fs.group(2) == "px" else val
+                    opens.append(rf"{{\fontsize{{{pt:.1f}}}{{{pt + 4:.1f}}}\selectfont "); closes.insert(0, "}")
+                ff = (css.get("font-family") or attr_map.get("face", "")).split(",")[0].strip(" '\"")
+                if ff:
+                    opens.append(rf"{{\fontspec{{{ff}}}"); closes.insert(0, "}")
+                self.inline_stack.append(("".join(opens), "".join(closes)))
+            elif t in ("p", "div", "h1", "h2", "h3", "h4"):
+                if self.in_li:
+                    return
+                ta = css.get("text-align", "")
+                acmd = r"\centering " if ta == "center" else (r"\raggedleft " if ta == "right" else (r"\justifying " if ta == "justify" else ""))
+                bold_open = r"\textbf{" if t.startswith("h") else ""
+                bold_close = "}" if t.startswith("h") else ""
+                self.out.append(f"{{{acmd}{bold_open}")
+                self.block_stack.append(f"{bold_close}\\par}}\\vspace{{{par_space_pt}pt}}")
+            elif t == "ol":
+                ltype = attr_map.get("type", "") or css.get("list-style-type", "")
+                lbl = r"\Alph*." if ltype in ("A", "upper-alpha") else (r"\alph*." if ltype in ("a", "lower-alpha") else (r"\Roman*." if ltype in ("I", "upper-roman") else (r"\roman*." if ltype in ("i", "lower-roman") else r"\arabic*.")))
+                lm = "0.28in" if self.list_stack else "0.25in"
+                self.out.append(rf"\begin{{enumerate}}[label={lbl}, leftmargin={lm}, itemsep=3pt, parsep=0pt, topsep=3pt]")
+                self.list_stack.append("ol")
+            elif t == "ul":
+                ltype = attr_map.get("type", "") or css.get("list-style-type", "")
+                lbl = r"$\circ$" if ltype == "circle" else (r"$\blacksquare$" if ltype == "square" else r"\textbullet")
+                lm = "0.28in" if self.list_stack else "0.25in"
+                self.out.append(rf"\begin{{itemize}}[label={lbl}, leftmargin={lm}, itemsep=3pt, parsep=0pt, topsep=3pt]")
+                self.list_stack.append("ul")
+            elif t == "li":
+                self.in_li = True
+                self.li_has_text = False
+                self.out.append(r"\item ")
+            elif t == "br":
+                if not self.in_cell:
+                    self.out.append(r"\\ ")
+            elif t == "table":
+                self.in_table = True
+                self.table_rows = []
+            elif t == "tr" and self.in_table:
+                self.cur_row = []
+            elif t in ("td", "th") and self.in_table:
+                self.in_cell = True
+                self.cell_buf = []
+
+        def handle_endtag(self, tag: str) -> None:
+            t = tag.lower()
+            if t in ("b", "strong", "i", "em", "u", "span", "font"):
+                if self.inline_stack:
+                    self.inline_stack.pop()
+            elif t in ("p", "div", "h1", "h2", "h3", "h4"):
+                if self.in_li:
+                    return
+                if self.block_stack:
+                    self.out.append(self.block_stack.pop())
+            elif t == "ol":
+                if self.list_stack and self.list_stack[-1] == "ol":
+                    self.list_stack.pop()
+                    self.out.append(r"\end{enumerate}")
+            elif t == "ul":
+                if self.list_stack and self.list_stack[-1] == "ul":
+                    self.list_stack.pop()
+                    self.out.append(r"\end{itemize}")
+            elif t == "li":
+                self.in_li = False
+                self.out.append("\n")
+            elif t in ("td", "th") and self.in_table:
+                self.in_cell = False
+                self.cur_row.append("".join(self.cell_buf).strip())
+            elif t == "tr" and self.in_table:
+                if self.cur_row:
+                    self.table_rows.append(self.cur_row)
+            elif t == "table" and self.in_table:
+                self.in_table = False
+                if self.table_rows:
+                    cols = max(len(r) for r in self.table_rows)
+                    col_spec = "|" + "l|" * cols
+                    self.out.append(r"\vspace{4pt}\begin{longtable}{" + col_spec + r"}\hline")
+                    for ri, row in enumerate(self.table_rows):
+                        padded = list(row) + [""] * (cols - len(row))
+                        cells = [rf"\textbf{{{c}}}" if ri == 0 else c for c in padded]
+                        self.out.append(" & ".join(cells) + r" \\ \hline")
+                        if ri == 0:
+                            self.out.append(r"\endhead")
+                    self.out.append(r"\end{longtable}\vspace{4pt}")
+
+        def handle_data(self, data: str) -> None:
+            if not data:
+                return
+            clean = data.replace("\r\n", "\n").replace("\u00a0", " ")
+            if not clean.strip() and not self.in_cell:
+                if "\n" not in clean:
+                    self.out.append(" ")
+                return
+            tex = self._wrap_inline(escape_latex_text(clean))
+            if self.in_cell:
+                self.cell_buf.append(tex)
+            else:
+                self.out.append(tex)
+
+        def finish(self) -> str:
+            while self.block_stack:
+                self.out.append(self.block_stack.pop())
+            while self.list_stack:
+                k = self.list_stack.pop()
+                self.out.append(r"\end{enumerate}" if k == "ol" else r"\end{itemize}")
+            self.out.append(r"\end{list}")
+            return "".join(self.out)
+
+    parser = _AimHtmlParser()
+    parser.feed(html_str)
+    parser.close()
+    return parser.finish()
