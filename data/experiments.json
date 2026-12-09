@@ -16,11 +16,11 @@
       ],
       "result": "The program has been executed successfully and output is verified.",
       "aim_style": {
+        "body_alignment": "left",
         "body_font": "Times New Roman",
         "body_pt": 12,
         "line_spacing_pt": 16,
-        "paragraph_spacing_pt": 4,
-        "body_alignment": "left"
+        "paragraph_spacing_pt": 4
       },
       "aim_html": "<blockquote style=\"margin: 0 0 0 40px; border: none; padding: 0px;\"><p>To develop a static webpage for the college that displays essential information about the institution.</p></blockquote><blockquote style=\"margin: 0 0 0 40px; border: none; padding: 0px;\"><p>The webpage should include:</p></blockquote><ol type=\"1\"><li><span style=\"font-size: 12pt;\">College Name</span><ul style=\"font-size: 12pt;\"><li>Display the name of the college using a main heading placed at the center of the page.</li></ul></li><li><div style=\"text-align: left;\"><span style=\"font-size: 12pt;\">Vision and Mission</span></div><ul><li><span style=\"font-size: 12pt;\">Present the vision and mission statements of the college using scrolling text.</span></li></ul></li><li><span style=\"font-size: 12pt;\">About Us Section</span><ul style=\"font-size: 12pt;\"><li>Provide an “About Us” heading.</li><li>Insert an image of the college and place it at the center of the page.</li><li>Add a paragraph describing the college in detail.</li></ul></li><li><span style=\"font-size: 12pt;\">Courses Offered Section</span><ul style=\"font-size: 12pt;\"><li>Include headings for the courses offered.</li><li>Add a paragraph explaining the admission process and seat distribution.</li><li>Provide a table listing the courses, their specializations, and the number of seats available.</li></ul></li><li><span style=\"font-size: 12pt;\">Contact Us Section</span><ul style=\"font-size: 12pt;\"><li>Add a heading for the contact information.</li><li>Provide the complete address for communication.</li><li>Include a link to the official website of the college</li></ul></li></ol>",
       "manual_layout": {
@@ -29,7 +29,7 @@
         "page_break_before_output": false,
         "page_break_before_result": false,
         "insert_blank_page_before": false,
-        "insert_blank_page_after": false,
+        "insert_blank_page_after": true,
         "arrangement_override": ""
       }
     },

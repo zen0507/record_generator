@@ -203,7 +203,14 @@
     document.getElementById("wdBold").onclick = () => cmd("bold");
     document.getElementById("wdItalic").onclick = () => cmd("italic");
     document.getElementById("wdUnder").onclick = () => cmd("underline");
-    document.getElementById("wdFontFamily").onchange = (e) => cmd("fontName", e.target.value);
+    document.getElementById("wdFontFamily").onchange = (e) => {
+      let font = e.target.value;
+      if (font === "__custom__") {
+        font = prompt("Enter font family name (e.g. Palatino, Book Antiqua):", "Times New Roman");
+        if (!font) return;
+      }
+      cmd("fontName", font);
+    };
     document.getElementById("wdFontSize").onchange = (e) => { ed.focus(); applyFontSizeToSelection(e.target.value); };
     document.getElementById("wdForeColor").oninput = (e) => cmd("foreColor", e.target.value);
     document.getElementById("wdHighlightColor").oninput = (e) => cmd("hiliteColor", e.target.value);
@@ -212,6 +219,16 @@
     document.getElementById("wdAlignRight").onclick = () => cmd("justifyRight");
     document.getElementById("wdAlignJustify").onclick = () => cmd("justifyFull");
     document.getElementById("wdLineHeight").onchange = (e) => { ed.focus(); applyLineHeightToSelection(e.target.value); };
+    const wdPara = document.getElementById("wdParaSpacing");
+    if (wdPara) {
+      wdPara.onchange = (e) => {
+        if (!e.target.value) return;
+        ed.focus();
+        if (window.WordEditor?.applyStyleToCurrentBlock) {
+          window.WordEditor.applyStyleToCurrentBlock(ed, "marginBottom", e.target.value);
+        }
+      };
+    }
 
     document.getElementById("wdNumList").onclick = () => {
       cmd("insertOrderedList");

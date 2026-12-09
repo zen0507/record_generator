@@ -129,7 +129,7 @@
     "title_with_number": false
   },
   "page_numbering": {
-    "mode": "writeup_only",
+    "mode": "program_and_cycle",
     "custom_pages": {
       "program": true,
       "output": false,
@@ -139,6 +139,7 @@
     "custom_skip_pages": "",
     "start_from_physical_page": 1,
     "include_cycle_in_count": false,
+    "count_hidden_pages": false,
     "hide_on_cycle": true,
     "scope": "continuous",
     "style": "arabic",
@@ -163,7 +164,7 @@
     "divider_subtitle": ""
   },
   "arrangement": {
-    "layout_mode": "automatic",
+    "layout_mode": "manual",
     "page_arrangement": "two_sided_spread",
     "output_placement": "auto_pack",
     "avoid_blank_pages": false

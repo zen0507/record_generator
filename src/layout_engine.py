@@ -160,6 +160,18 @@ def format_experiment_number(
     return f"{prefix}{num_str}"
 
 
+def _ensure_raster_image(path_str: str) -> Path:
+    """Convert SVG/SVGXML images to PNG on the fly so Pillow and XeLaTeX can embed them."""
+    p = Path(path_str)
+    if p.suffix.lower() in (".svg", ".svgxml") and p.exists():
+        png_path = p.with_suffix(".png")
+        if not png_path.exists():
+            with fitz.open(stream=p.read_bytes(), filetype="svg") as svg_doc:
+                svg_doc[0].get_pixmap(dpi=200).save(str(png_path))
+        return png_path
+    return p
+
+
 def _measure_output_block_mm(
     item: OutputItem,
     content_width_mm: float,
@@ -167,7 +179,8 @@ def _measure_output_block_mm(
     scale_factor: float = 1.0,
 ) -> tuple[float, float, float]:
     """Return (render_width_mm, render_height_mm, caption_extra_mm)."""
-    with Image.open(item.path) as img:
+    raster_path = _ensure_raster_image(item.path)
+    with Image.open(raster_path) as img:
         px_w, px_h = img.size
     if px_w <= 0 or px_h <= 0:
         px_w, px_h = 800, 600
@@ -306,7 +319,7 @@ def _build_outputs_inner_chunks(
             if item_idx > 0:
                 chunks.append(rf"\vspace{{{layout['output_image_gap_mm']}mm}}")
             cap = escape_latex_text(item.caption.strip())
-            img_path = _tex_path_str(Path(item.path))
+            img_path = _tex_path_str(_ensure_raster_image(item.path))
             if cap and item.caption_position == "above":
                 chunks.append(
                     rf"\noindent{{\fontsize{{{sizes['sub_heading_pt']}}}{{16}}\selectfont\bfseries\underline{{{cap}}}}}\par\vspace{{4pt}}"

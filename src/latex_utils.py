@@ -270,8 +270,13 @@ def format_html_to_latex(
                 acmd = r"\centering " if ta == "center" else (r"\raggedleft " if ta == "right" else (r"\justifying " if ta == "justify" else ""))
                 bold_open = r"\textbf{" if t.startswith("h") else ""
                 bold_close = "}" if t.startswith("h") else ""
+                mb_val = par_space_pt
+                m_mb = re.match(r"([\d.]+)\s*(pt|px)", css.get("margin-bottom", ""))
+                if m_mb:
+                    v = float(m_mb.group(1))
+                    mb_val = v * 0.75 if m_mb.group(2) == "px" else v
                 self.out.append(f"{{{acmd}{bold_open}")
-                self.block_stack.append(f"{bold_close}\\par}}\\vspace{{{par_space_pt}pt}}")
+                self.block_stack.append(f"{bold_close}\\par}}\\vspace{{{mb_val:.1f}pt}}")
             elif t == "ol":
                 ltype = attr_map.get("type", "") or css.get("list-style-type", "")
                 lbl = r"\Alph*." if ltype in ("A", "upper-alpha") else (r"\alph*." if ltype in ("a", "lower-alpha") else (r"\Roman*." if ltype in ("I", "upper-roman") else (r"\roman*." if ltype in ("i", "lower-roman") else r"\arabic*.")))
@@ -865,8 +870,13 @@ def format_html_to_latex(
                 acmd = r"\centering " if ta == "center" else (r"\raggedleft " if ta == "right" else (r"\justifying " if ta == "justify" else ""))
                 bold_open = r"\textbf{" if t.startswith("h") else ""
                 bold_close = "}" if t.startswith("h") else ""
+                mb_val = par_space_pt
+                m_mb = re.match(r"([\d.]+)\s*(pt|px)", css.get("margin-bottom", ""))
+                if m_mb:
+                    v = float(m_mb.group(1))
+                    mb_val = v * 0.75 if m_mb.group(2) == "px" else v
                 self.out.append(f"{{{acmd}{bold_open}")
-                self.block_stack.append(f"{bold_close}\\par}}\\vspace{{{par_space_pt}pt}}")
+                self.block_stack.append(f"{bold_close}\\par}}\\vspace{{{mb_val:.1f}pt}}")
             elif t == "ol":
                 ltype = attr_map.get("type", "") or css.get("list-style-type", "")
                 lbl = r"\Alph*." if ltype in ("A", "upper-alpha") else (r"\alph*." if ltype in ("a", "lower-alpha") else (r"\Roman*." if ltype in ("I", "upper-roman") else (r"\roman*." if ltype in ("i", "lower-roman") else r"\arabic*.")))

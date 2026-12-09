@@ -142,11 +142,55 @@
     }
   }
 
+  function applyStyleToCurrentBlock(rootEl, prop, val) {
+    const sel = window.getSelection();
+    if (!sel || !sel.rangeCount) return;
+    let node = sel.anchorNode;
+    while (node && node !== rootEl) {
+      if (node.nodeType === 1 && /^(P|DIV|LI|H1|H2|H3|H4)$/.test(node.tagName)) {
+        node.style[prop] = val;
+        return;
+      }
+      node = node.parentNode;
+    }
+    // Fallback: apply to root if no block element found
+    rootEl.style[prop] = val;
+  }
+
+  function applyFontSizeToSelection(rootEl, ptStr) {
+    const sel = window.getSelection();
+    if (!sel || !sel.rangeCount || sel.isCollapsed) return;
+    document.execCommand("fontSize", false, "7");
+    rootEl.querySelectorAll('font[size="7"]').forEach((f) => {
+      const span = document.createElement("span");
+      span.style.fontSize = ptStr;
+      span.innerHTML = f.innerHTML;
+      f.replaceWith(span);
+    });
+  }
+
+  const FONT_OPTIONS = [
+    "Times New Roman", "Calibri", "Georgia", "Arial", "Verdana",
+    "Cambria", "Garamond", "Trebuchet MS", "Courier New", "Consolas"
+  ];
+
   function mountMiniToolbar(toolbarEl, edEl, onChange) {
     toolbarEl.innerHTML = `
       <button type="button" class="btn btn-sm" data-we="undo" title="Undo">↩</button>
       <button type="button" class="btn btn-sm" data-we="redo" title="Redo">↪</button>
       <span class="word-tb-sep"></span>
+      <select data-we-font style="width:auto;" title="Font family">
+        ${FONT_OPTIONS.map((f) => `<option value="${f}">${f}</option>`).join("")}
+        <option value="__custom__">Custom font...</option>
+      </select>
+      <select data-we-size style="width:auto;" title="Font size">
+        <option value="10pt">10 pt</option>
+        <option value="11pt">11 pt</option>
+        <option value="12pt" selected>12 pt</option>
+        <option value="14pt">14 pt</option>
+        <option value="16pt">16 pt</option>
+        <option value="18pt">18 pt</option>
+      </select>
       <button type="button" class="btn btn-sm" data-we="bold" title="Bold"><strong>B</strong></button>
       <button type="button" class="btn btn-sm" data-we="italic" title="Italic"><em>I</em></button>
       <button type="button" class="btn btn-sm" data-we="underline" title="Underline"><u>U</u></button>
@@ -155,6 +199,15 @@
       <button type="button" class="btn btn-sm" data-we="justifyCenter" title="Center">≡</button>
       <button type="button" class="btn btn-sm" data-we="justifyRight" title="Align Right">⯈</button>
       <button type="button" class="btn btn-sm" data-we="justifyFull" title="Justify">☰</button>
+      <select data-we-para style="width:auto;" title="Paragraph Spacing">
+        <option value="">Para Gap</option>
+        <option value="0pt">0 pt</option>
+        <option value="2pt">2 pt</option>
+        <option value="4pt">4 pt</option>
+        <option value="6pt">6 pt</option>
+        <option value="8pt">8 pt</option>
+        <option value="12pt">12 pt</option>
+      </select>
       <span class="word-tb-sep"></span>
       <button type="button" class="btn btn-sm" data-we="insertOrderedList" title="Numbered List">1. List</button>
       <button type="button" class="btn btn-sm" data-we="insertUnorderedList" title="Bulleted List">• List</button>
@@ -171,6 +224,27 @@
         if (onChange) onChange();
       };
     });
+    toolbarEl.querySelector("[data-we-font]").onchange = (e) => {
+      let font = e.target.value;
+      if (font === "__custom__") {
+        font = prompt("Enter font family name (e.g. Palatino, Book Antiqua):", "Times New Roman");
+        if (!font) return;
+      }
+      edEl.focus();
+      document.execCommand("fontName", false, font);
+      if (onChange) onChange();
+    };
+    toolbarEl.querySelector("[data-we-size]").onchange = (e) => {
+      edEl.focus();
+      applyFontSizeToSelection(edEl, e.target.value);
+      if (onChange) onChange();
+    };
+    toolbarEl.querySelector("[data-we-para]").onchange = (e) => {
+      if (!e.target.value) return;
+      edEl.focus();
+      applyStyleToCurrentBlock(edEl, "marginBottom", e.target.value);
+      if (onChange) onChange();
+    };
   }
 
   window.WordEditor = {
@@ -179,5 +253,6 @@
     outdentListItem,
     attachWordBehavior,
     mountMiniToolbar,
+    applyStyleToCurrentBlock,
   };
 })();

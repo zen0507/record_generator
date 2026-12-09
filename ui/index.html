@@ -545,7 +545,13 @@
         <option value="Calibri">Calibri</option>
         <option value="Georgia">Georgia</option>
         <option value="Arial">Arial</option>
+        <option value="Verdana">Verdana</option>
+        <option value="Cambria">Cambria</option>
+        <option value="Garamond">Garamond</option>
+        <option value="Trebuchet MS">Trebuchet MS</option>
+        <option value="Courier New">Courier New</option>
         <option value="Consolas">Consolas</option>
+        <option value="__custom__">Custom font...</option>
       </select>
       <select id="wdFontSize" style="width:auto;" title="Font size">
         <option value="10pt">10 pt</option>
@@ -567,10 +573,19 @@
       <button type="button" class="btn btn-sm" id="wdAlignRight" title="Align Right">⯈</button>
       <button type="button" class="btn btn-sm" id="wdAlignJustify" title="Justify">☰</button>
       <select id="wdLineHeight" style="width:auto;" title="Line spacing">
-        <option value="1.15">1.15</option>
-        <option value="1.35" selected>1.35</option>
-        <option value="1.5">1.5</option>
-        <option value="2.0">2.0</option>
+        <option value="1.15">Line 1.15</option>
+        <option value="1.35" selected>Line 1.35</option>
+        <option value="1.5">Line 1.5</option>
+        <option value="2.0">Line 2.0</option>
+      </select>
+      <select id="wdParaSpacing" style="width:auto;" title="Paragraph Spacing">
+        <option value="">Para Spacing</option>
+        <option value="0pt">0 pt</option>
+        <option value="2pt">2 pt</option>
+        <option value="4pt">4 pt</option>
+        <option value="6pt">6 pt</option>
+        <option value="8pt">8 pt</option>
+        <option value="12pt">12 pt</option>
       </select>
       <span class="word-tb-sep"></span>
 
@@ -1104,8 +1119,8 @@
         const items = await navigator.clipboard.read();
         const files = [];
         for (const it of items) {
-          const t = it.types.find((x) => x.startsWith("image/"));
-          if (t) files.push(new File([await it.getType(t)], `clipboard_${Date.now()}.${t.split("/")[1].replace("jpeg", "jpg")}`, { type: t }));
+          const t = it.types.find((x) => /^image\/(png|jpeg|jpg|webp|bmp|gif)$/i.test(x)) || it.types.find((x) => x.startsWith("image/"));
+          if (t) files.push(new File([await it.getType(t)], `clipboard_${Date.now()}.${t.split("/")[1].replace("jpeg", "jpg").replace("+xml", "")}`, { type: t }));
         }
         if (files.length) await uploadOutputFiles(files);
         else showStatus("No image in clipboard.", "error");

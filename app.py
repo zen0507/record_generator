@@ -174,15 +174,22 @@ def api_upload_image():
     uploaded = []
     for f in files:
         raw_name = (f.filename or "").strip()
+        mime = (f.mimetype or "").lower()
         if not raw_name:
-            ext = mime_ext.get((f.mimetype or "").lower(), ".png")
+            ext = mime_ext.get(mime, ".png")
             raw_name = f"pasted_image{ext}"
         safe = secure_filename(raw_name) or "pasted_image.png"
         unique_name = f"{uuid.uuid4().hex[:8]}_{safe}"
         dest = UPLOADS_DIR / unique_name
-        f.save(str(dest))
+        if mime == "image/svg+xml" or dest.suffix.lower() in (".svg", ".svgxml"):
+            svg_bytes = f.read()
+            dest = dest.with_suffix(".png")
+            with fitz.open(stream=svg_bytes, filetype="svg") as svg_doc:
+                svg_doc[0].get_pixmap(dpi=200).save(str(dest))
+        else:
+            f.save(str(dest))
         rel_path = dest.relative_to(ROOT_DIR).as_posix()
-        uploaded.append({"path": rel_path, "original_name": raw_name})
+        uploaded.append({"path": rel_path, "original_name": dest.name})
     if not uploaded:
         return jsonify({"error": "No valid image files uploaded"}), 400
     return jsonify({"uploaded": uploaded})
