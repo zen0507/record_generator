@@ -192,23 +192,10 @@
       b.onclick = () => switchTab(b.dataset.asTab);
     });
 
-    // Natural Word Tab / Shift+Tab inside lists
-    ed.addEventListener("keydown", (e) => {
-      if (e.key === "Tab") {
-        e.preventDefault();
-        document.execCommand(e.shiftKey ? "outdent" : "indent", false, null);
-      }
-    });
-
-    // Clean plain-text paste if user pastes raw numbered/bulleted text without HTML
-    ed.addEventListener("paste", (e) => {
-      const html = e.clipboardData?.getData("text/html");
-      const plain = e.clipboardData?.getData("text/plain") || "";
-      if (!html && plain && (/^\s*\d+\.\s+/m.test(plain) || /^\s*(?:[-*•]|o\s)\s+/m.test(plain))) {
-        e.preventDefault();
-        document.execCommand("insertHTML", false, plainTextToWordHtml(plain));
-      }
-    });
+    // Use shared WordEditor for reliable Tab / Shift+Tab nested list behavior
+    if (window.WordEditor) {
+      window.WordEditor.attachWordBehavior(ed);
+    }
 
     const cmd = (c, val = null) => { ed.focus(); document.execCommand(c, false, val); };
     document.getElementById("wdUndo").onclick = () => cmd("undo");
@@ -242,8 +229,14 @@
       ed.focus();
       styleClosestList("UL", e.target.value);
     };
-    document.getElementById("wdIndent").onclick = () => cmd("indent");
-    document.getElementById("wdOutdent").onclick = () => cmd("outdent");
+    document.getElementById("wdIndent").onclick = () => {
+      ed.focus();
+      if (!window.WordEditor || !window.WordEditor.indentListItem(ed)) document.execCommand("indent");
+    };
+    document.getElementById("wdOutdent").onclick = () => {
+      ed.focus();
+      if (!window.WordEditor || !window.WordEditor.outdentListItem(ed)) document.execCommand("outdent");
+    };
 
     document.getElementById("wdToggleFind").onclick = () => {
       const bar = document.getElementById("wdFindBar");

@@ -186,9 +186,11 @@ def format_html_to_latex(
     html_str: str,
     section_cfg: dict[str, Any],
     global_cfg: dict[str, Any],
+    base_dir: Path | None = None,
 ) -> str:
-    """Convert Word-style rich-text HTML (paragraphs, headings, nested lists, inline styles, tables) to XeLaTeX."""
+    """Convert Word-style rich-text HTML (paragraphs, headings, nested lists, inline styles, images, tables) to XeLaTeX."""
     from html.parser import HTMLParser
+    from urllib.parse import parse_qs, unquote, urlparse
 
     if not html_str or not html_str.strip():
         return ""
@@ -197,7 +199,7 @@ def format_html_to_latex(
     indent_in = float(section_cfg.get("indent_in", 0.5))
     font_pt = float(section_cfg.get("body_pt") or sizes.get("aim_pt", 12))
     leading_pt = float(section_cfg.get("line_spacing_pt") or sizes.get("aim_leading_pt", 16))
-    par_space_pt = float(section_cfg.get("paragraph_spacing_pt", 4))
+    par_space_pt = float(section_cfg.get("paragraph_spacing_pt", 2))
     align = section_cfg.get("body_alignment", "left")
     align_cmd = r"\centering" if align == "center" else (r"\raggedleft" if align == "right" else r"\justifying" if align == "justify" else r"\raggedright")
 
@@ -205,7 +207,7 @@ def format_html_to_latex(
         def __init__(self) -> None:
             super().__init__(convert_charrefs=True)
             self.out: list[str] = [
-                rf"\begin{{list}}{{}}{{\setlength{{\leftmargin}}{{{indent_in}in}}\setlength{{\itemindent}}{{0pt}}\setlength{{\parsep}}{{{par_space_pt}pt}}\setlength{{\topsep}}{{0pt}}\setlength{{\partopsep}}{{0pt}}}}",
+                rf"\begin{{list}}{{}}{{\setlength{{\leftmargin}}{{{indent_in}in}}\setlength{{\itemindent}}{{0pt}}\setlength{{\parsep}}{{0pt}}\setlength{{\topsep}}{{0pt}}\setlength{{\partopsep}}{{0pt}}}}",
                 rf"\item[] \fontsize{{{font_pt}}}{{{leading_pt}}}\selectfont{align_cmd}",
             ]
             self.inline_stack: list[tuple[str, str]] = []
@@ -273,15 +275,39 @@ def format_html_to_latex(
             elif t == "ol":
                 ltype = attr_map.get("type", "") or css.get("list-style-type", "")
                 lbl = r"\Alph*." if ltype in ("A", "upper-alpha") else (r"\alph*." if ltype in ("a", "lower-alpha") else (r"\Roman*." if ltype in ("I", "upper-roman") else (r"\roman*." if ltype in ("i", "lower-roman") else r"\arabic*.")))
-                lm = "0.28in" if self.list_stack else "0.25in"
-                self.out.append(rf"\begin{{enumerate}}[label={lbl}, leftmargin={lm}, itemsep=3pt, parsep=0pt, topsep=3pt]")
+                is_nested = len(self.list_stack) > 0
+                lm = "0.26in" if is_nested else "0.24in"
+                sep = "1pt" if is_nested else "1.5pt"
+                self.out.append(rf"\begin{{enumerate}}[label={lbl}, leftmargin={lm}, itemsep={sep}, parsep=0pt, topsep={sep}, partopsep=0pt]")
                 self.list_stack.append("ol")
             elif t == "ul":
                 ltype = attr_map.get("type", "") or css.get("list-style-type", "")
                 lbl = r"$\circ$" if ltype == "circle" else (r"$\blacksquare$" if ltype == "square" else r"\textbullet")
-                lm = "0.28in" if self.list_stack else "0.25in"
-                self.out.append(rf"\begin{{itemize}}[label={lbl}, leftmargin={lm}, itemsep=3pt, parsep=0pt, topsep=3pt]")
+                is_nested = len(self.list_stack) > 0
+                lm = "0.26in" if is_nested else "0.24in"
+                sep = "1pt" if is_nested else "1.5pt"
+                self.out.append(rf"\begin{{itemize}}[label={lbl}, leftmargin={lm}, itemsep={sep}, parsep=0pt, topsep={sep}, partopsep=0pt]")
                 self.list_stack.append("ul")
+            elif t == "img":
+                raw_path = attr_map.get("data-path", "").strip()
+                if not raw_path:
+                    src = attr_map.get("src", "")
+                    if "path=" in src:
+                        qs = parse_qs(urlparse(src).query)
+                        raw_path = unquote(qs.get("path", [""])[0])
+                if raw_path:
+                    p = Path(raw_path)
+                    if not p.is_absolute() and base_dir is not None:
+                        p = (base_dir / p).resolve()
+                    if p.exists():
+                        w_pct = 0.85
+                        mw = css.get("max-width", "") or css.get("width", "")
+                        m_w = re.match(r"(\d+)\s*%", mw)
+                        if m_w:
+                            w_pct = max(0.2, min(1.0, int(m_w.group(1)) / 100.0))
+                        self.out.append(
+                            rf"\par\vspace{{4pt}}{{\centering\includegraphics[width={w_pct:.2f}\linewidth,keepaspectratio]{{{p.as_posix()}}}\par}}\vspace{{4pt}}"
+                        )
             elif t == "li":
                 self.in_li = True
                 self.li_has_text = False
@@ -755,9 +781,11 @@ def format_html_to_latex(
     html_str: str,
     section_cfg: dict[str, Any],
     global_cfg: dict[str, Any],
+    base_dir: Path | None = None,
 ) -> str:
-    """Convert Word-style rich-text HTML (paragraphs, headings, nested lists, inline styles, tables) to XeLaTeX."""
+    """Convert Word-style rich-text HTML (paragraphs, headings, nested lists, inline styles, images, tables) to XeLaTeX."""
     from html.parser import HTMLParser
+    from urllib.parse import parse_qs, unquote, urlparse
 
     if not html_str or not html_str.strip():
         return ""
@@ -766,7 +794,7 @@ def format_html_to_latex(
     indent_in = float(section_cfg.get("indent_in", 0.5))
     font_pt = float(section_cfg.get("body_pt") or sizes.get("aim_pt", 12))
     leading_pt = float(section_cfg.get("line_spacing_pt") or sizes.get("aim_leading_pt", 16))
-    par_space_pt = float(section_cfg.get("paragraph_spacing_pt", 4))
+    par_space_pt = float(section_cfg.get("paragraph_spacing_pt", 2))
     align = section_cfg.get("body_alignment", "left")
     align_cmd = r"\centering" if align == "center" else (r"\raggedleft" if align == "right" else r"\justifying" if align == "justify" else r"\raggedright")
 
@@ -774,7 +802,7 @@ def format_html_to_latex(
         def __init__(self) -> None:
             super().__init__(convert_charrefs=True)
             self.out: list[str] = [
-                rf"\begin{{list}}{{}}{{\setlength{{\leftmargin}}{{{indent_in}in}}\setlength{{\itemindent}}{{0pt}}\setlength{{\parsep}}{{{par_space_pt}pt}}\setlength{{\topsep}}{{0pt}}\setlength{{\partopsep}}{{0pt}}}}",
+                rf"\begin{{list}}{{}}{{\setlength{{\leftmargin}}{{{indent_in}in}}\setlength{{\itemindent}}{{0pt}}\setlength{{\parsep}}{{0pt}}\setlength{{\topsep}}{{0pt}}\setlength{{\partopsep}}{{0pt}}}}",
                 rf"\item[] \fontsize{{{font_pt}}}{{{leading_pt}}}\selectfont{align_cmd}",
             ]
             self.inline_stack: list[tuple[str, str]] = []
@@ -842,15 +870,39 @@ def format_html_to_latex(
             elif t == "ol":
                 ltype = attr_map.get("type", "") or css.get("list-style-type", "")
                 lbl = r"\Alph*." if ltype in ("A", "upper-alpha") else (r"\alph*." if ltype in ("a", "lower-alpha") else (r"\Roman*." if ltype in ("I", "upper-roman") else (r"\roman*." if ltype in ("i", "lower-roman") else r"\arabic*.")))
-                lm = "0.28in" if self.list_stack else "0.25in"
-                self.out.append(rf"\begin{{enumerate}}[label={lbl}, leftmargin={lm}, itemsep=3pt, parsep=0pt, topsep=3pt]")
+                is_nested = len(self.list_stack) > 0
+                lm = "0.26in" if is_nested else "0.24in"
+                sep = "1pt" if is_nested else "1.5pt"
+                self.out.append(rf"\begin{{enumerate}}[label={lbl}, leftmargin={lm}, itemsep={sep}, parsep=0pt, topsep={sep}, partopsep=0pt]")
                 self.list_stack.append("ol")
             elif t == "ul":
                 ltype = attr_map.get("type", "") or css.get("list-style-type", "")
                 lbl = r"$\circ$" if ltype == "circle" else (r"$\blacksquare$" if ltype == "square" else r"\textbullet")
-                lm = "0.28in" if self.list_stack else "0.25in"
-                self.out.append(rf"\begin{{itemize}}[label={lbl}, leftmargin={lm}, itemsep=3pt, parsep=0pt, topsep=3pt]")
+                is_nested = len(self.list_stack) > 0
+                lm = "0.26in" if is_nested else "0.24in"
+                sep = "1pt" if is_nested else "1.5pt"
+                self.out.append(rf"\begin{{itemize}}[label={lbl}, leftmargin={lm}, itemsep={sep}, parsep=0pt, topsep={sep}, partopsep=0pt]")
                 self.list_stack.append("ul")
+            elif t == "img":
+                raw_path = attr_map.get("data-path", "").strip()
+                if not raw_path:
+                    src = attr_map.get("src", "")
+                    if "path=" in src:
+                        qs = parse_qs(urlparse(src).query)
+                        raw_path = unquote(qs.get("path", [""])[0])
+                if raw_path:
+                    p = Path(raw_path)
+                    if not p.is_absolute() and base_dir is not None:
+                        p = (base_dir / p).resolve()
+                    if p.exists():
+                        w_pct = 0.85
+                        mw = css.get("max-width", "") or css.get("width", "")
+                        m_w = re.match(r"(\d+)\s*%", mw)
+                        if m_w:
+                            w_pct = max(0.2, min(1.0, int(m_w.group(1)) / 100.0))
+                        self.out.append(
+                            rf"\par\vspace{{4pt}}{{\centering\includegraphics[width={w_pct:.2f}\linewidth,keepaspectratio]{{{p.as_posix()}}}\par}}\vspace{{4pt}}"
+                        )
             elif t == "li":
                 self.in_li = True
                 self.li_has_text = False

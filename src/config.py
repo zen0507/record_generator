@@ -154,6 +154,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
         "custom_skip_pages": "",  # e.g. "1-2" or "1, 2, 5"
         "start_from_physical_page": 1,
         "include_cycle_in_count": False,
+        "count_hidden_pages": False,
         "hide_on_cycle": True,
         "scope": "continuous",  # continuous | per_cycle
         "style": "arabic",  # arabic | arabic_pad | roman | roman_lower

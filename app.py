@@ -95,6 +95,11 @@ def serve_aim_studio_js():
     return send_file(ROOT_DIR / "ui" / "aim_studio.js", mimetype="application/javascript")
 
 
+@app.route("/word_editor.js")
+def serve_word_editor_js():
+    return send_file(ROOT_DIR / "ui" / "word_editor.js", mimetype="application/javascript")
+
+
 @app.route("/api/experiments", methods=["GET"])
 def api_list_experiments():
     items = _read_store()
@@ -129,6 +134,8 @@ def api_save_experiment():
         "section_formats": exp_data.get("section_formats", {}),
         "aim_style": exp_data.get("aim_style", {}),
         "aim_html": str(exp_data.get("aim_html", "")),
+        "program_notes_html": str(exp_data.get("program_notes_html", "")),
+        "output_html": str(exp_data.get("output_html", "")),
         "manual_layout": exp_data.get("manual_layout", {}),
     }
 

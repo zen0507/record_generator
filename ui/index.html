@@ -333,17 +333,37 @@
           </h2>
           <p class="hint" style="margin:0 0 12px;">Your indentation and code are never modified. Multiple consecutive blank lines are collapsed to at most 1 blank line in PDF output.</p>
           <div id="codeBlocksContainer"></div>
+          <details style="margin-top:14px;">
+            <summary style="cursor:pointer; font-weight:600; font-size:0.86rem;">Optional: Explanatory Program Text (Word-Style Editor)</summary>
+            <div style="margin-top:8px;">
+              <div class="word-toolbar" id="progNotesToolbar" style="border:1px solid var(--border); border-radius:6px 6px 0 0;"></div>
+              <div id="progNotesEditor" class="word-doc-page" contenteditable="true" spellcheck="true" style="min-height:140px; padding:16px 20px; border-radius:0 0 6px 6px; max-width:none;"></div>
+            </div>
+          </details>
           <div style="display:flex; justify-content:flex-end; margin-top:10px;">
             <button type="button" class="btn btn-primary btn-sm" onclick="saveCurrentProgramNow()">Save Source Code</button>
           </div>
         </div>
       </section>
 
-      <!-- STEP 7: OUTPUT IMAGES (Dedicated Visual Gallery Screen) -->
+      <!-- STEP 7: OUTPUT EDITOR (Mixed Text, Files & Screenshots) -->
       <section id="step-7" class="view-pane">
         <div class="active-prog-bar">
           <span class="active-prog-label">Editing Program: <strong>—</strong></span>
           <select class="active-prog-select" style="max-width:280px;"></select>
+        </div>
+
+        <div class="card" style="margin-bottom:16px;">
+          <h2>
+            <span>Output Document Editor (Text, Lists &amp; Inline Images)</span>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <input type="file" id="outDocFileInput" accept=".txt,.md,.docx,.pdf" style="display:none;" />
+              <button class="btn btn-sm" id="btnUploadOutDoc" type="button">Upload Text / Doc File</button>
+            </div>
+          </h2>
+          <p class="hint" style="margin:0 0 8px;">Type or paste text outputs, headings, and lists—or leave blank if using only screenshots below.</p>
+          <div class="word-toolbar" id="outDocToolbar" style="border:1px solid var(--border); border-radius:6px 6px 0 0;"></div>
+          <div id="outDocEditor" class="word-doc-page" contenteditable="true" spellcheck="true" style="min-height:160px; padding:18px 22px; border-radius:0 0 6px 6px; max-width:none;"></div>
         </div>
 
         <div class="card">
@@ -360,7 +380,7 @@
           <div id="uploadProgressMsg" class="hint" style="display:none; color:var(--accent); font-weight:600; margin-top:6px;"></div>
           <div id="outputsContainer" class="output-grid"></div>
           <div style="display:flex; justify-content:flex-end; margin-top:14px;">
-            <button type="button" class="btn btn-primary btn-sm" onclick="saveCurrentProgramNow()">Save Output Images</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="saveCurrentProgramNow()">Save Output</button>
           </div>
         </div>
       </section>
@@ -486,6 +506,7 @@
         </div>
       </div>
       <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <button type="button" class="btn btn-sm" id="wdBtnSuggest" title="Optional AI-assisted formatting suggestion">Suggest Formatting</button>
         <button type="button" class="btn btn-sm" id="wdBtnCleanup" title="Clean up messy pasted formatting">Clean Up Paste</button>
         <button type="button" class="btn btn-sm" id="wdBtnDefaults">Document Defaults ▾</button>
         <button type="button" class="btn btn-sm" id="asBtnCancel">Cancel</button>
@@ -949,6 +970,8 @@
       window.currentAimHtml = "";
       window.currentAimBlocks = null;
       window.currentCustomSections = {};
+      const pnEd = document.getElementById("progNotesEditor"); if (pnEd) pnEd.innerHTML = "";
+      const outEd = document.getElementById("outDocEditor"); if (outEd) outEd.innerHTML = "";
       codeBlocks = [{ filename: "", code: "" }];
       outputs = [];
       if (window.RecordSettings) window.RecordSettings.syncExperimentFormExtras();
@@ -976,6 +999,8 @@
       if (!codeBlocks.length) codeBlocks = [{ filename: "", code: "" }];
       outputs = (exp.outputs || []).map((o) => ({ path: o.path, caption: o.caption || "", caption_position: o.caption_position || "above" }));
       window.currentCustomSections = Object.assign({}, exp.custom_sections || {});
+      const pnEd = document.getElementById("progNotesEditor"); if (pnEd) pnEd.innerHTML = exp.program_notes_html || "";
+      const outEd = document.getElementById("outDocEditor"); if (outEd) outEd.innerHTML = exp.output_html || "";
       if (window.RecordSettings) window.RecordSettings.syncExperimentFormExtras();
       renderCodeBlocks();
       renderOutputs();
@@ -1008,6 +1033,8 @@
         content_blocks: (window.currentAimBlocks && window.currentAimBlocks.length) ? { aim: window.currentAimBlocks } : {},
         aim_style: window.currentAimStyle || {},
         aim_html: window.currentAimHtml || "",
+        program_notes_html: (document.getElementById("progNotesEditor")?.innerHTML || "").replace(/^(<p><br><\/p>|<br>)+$/i, ""),
+        output_html: (document.getElementById("outDocEditor")?.innerHTML || "").replace(/^(<p><br><\/p>|<br>)+$/i, ""),
         manual_layout: {
           page_break_before_aim: document.getElementById("mlBreakAim").checked,
           page_break_before_program: document.getElementById("mlBreakProg").checked,
@@ -1309,6 +1336,45 @@
     refreshExperiments();
     window.addEventListener("DOMContentLoaded", () => {
       if (window.lucide) lucide.createIcons();
+      if (window.WordEditor) {
+        const pnEd = document.getElementById("progNotesEditor");
+        const pnTb = document.getElementById("progNotesToolbar");
+        if (pnEd && pnTb) {
+          window.WordEditor.mountMiniToolbar(pnTb, pnEd, () => setSaveStatus("unsaved"));
+          window.WordEditor.attachWordBehavior(pnEd, () => setSaveStatus("unsaved"));
+        }
+        const outEd = document.getElementById("outDocEditor");
+        const outTb = document.getElementById("outDocToolbar");
+        if (outEd && outTb) {
+          window.WordEditor.mountMiniToolbar(outTb, outEd, () => setSaveStatus("unsaved"));
+          window.WordEditor.attachWordBehavior(outEd, () => setSaveStatus("unsaved"));
+        }
+      }
+      document.getElementById("btnUploadOutDoc").onclick = () => document.getElementById("outDocFileInput").click();
+      document.getElementById("outDocFileInput").onchange = async (e) => {
+        const f = e.target.files[0];
+        if (!f) return;
+        const fd = new FormData();
+        fd.append("file", f);
+        const res = await fetch("/api/extract-content", { method: "POST", body: fd });
+        const data = await res.json();
+        if (res.ok && data.text) {
+          const outEd = document.getElementById("outDocEditor");
+          outEd.innerHTML += window.WordEditor.plainTextToWordHtml(data.text);
+          setSaveStatus("unsaved");
+          showStatus(`Inserted content from ${f.name} into Output.`, "success");
+        } else {
+          showStatus(data.error || "Could not extract file", "error");
+        }
+        e.target.value = "";
+      };
+      const sugBtn = document.getElementById("wdBtnSuggest");
+      if (sugBtn) {
+        sugBtn.onclick = () => {
+          document.getElementById("aimInput").value = (document.getElementById("wordEditor").innerText || "").trim();
+          if (window.ContentEditor) window.ContentEditor.analyzeAimText();
+        };
+      }
       if (window.RecordSettings) window.RecordSettings.loadSettings().then(() => {
         const c = window.RecordSettings.config;
         if (c) {
@@ -1324,6 +1390,7 @@
   </script>
   <script src="/settings.js"></script>
   <script src="/editor.js"></script>
+  <script src="/word_editor.js"></script>
   <script src="/aim_studio.js"></script>
 </body>
 

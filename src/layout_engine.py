@@ -265,6 +265,7 @@ def _build_outputs_inner_chunks(
     outputs: list[OutputItem],
     config: dict[str, Any],
     inline: bool = False,
+    output_html: str = "",
 ) -> list[str]:
     layout = config["layout"]
     sizes = config["sizes"]
@@ -275,15 +276,28 @@ def _build_outputs_inner_chunks(
     out_align = _align_cmd(headings.get("output_heading_alignment", pd.get("heading_alignment", "left")))
     img_align = _align_cmd(pd.get("image_alignment", "center"))
 
-    pages = _pack_outputs_into_pages(outputs, config)
     chunks: list[str] = []
+    has_html = bool(output_html and output_html.strip())
+
+    if has_html:
+        if not inline:
+            chunks.append(rf"\vspace*{{{layout['output_top_space_mm']}mm}}")
+        if out_heading:
+            chunks.append(
+                rf"{{\noindent{out_align}\headingfont\fontsize{{{sizes['section_heading_pt']}}}{{18}}\selectfont\bfseries {out_heading}\par}}\vspace{{4pt}}"
+            )
+        chunks.append(format_html_to_latex(output_html, {"indent_in": 0.25, "body_pt": sizes.get("aim_pt", 12)}, config, base_dir=Path.cwd()))
+        if outputs:
+            chunks.append(r"\vspace{8pt}")
+
+    pages = _pack_outputs_into_pages(outputs, config)
     for page_idx, (items, is_first) in enumerate(pages):
         if page_idx > 0:
             chunks.append(r"\newpage")
-        if not inline:
+        if not inline and not has_html:
             top_space = layout["output_top_space_mm"] if is_first else layout["output_cont_top_space_mm"]
             chunks.append(rf"\vspace*{{{top_space}mm}}")
-        if is_first and out_heading:
+        if is_first and out_heading and not has_html:
             chunks.append(
                 rf"{{\noindent{out_align}\headingfont\fontsize{{{sizes['section_heading_pt']}}}{{18}}\selectfont\bfseries {out_heading}\par}}\vspace{{6pt}}"
             )
@@ -318,7 +332,7 @@ def _build_outputs_tex(
     config: dict[str, Any],
 ) -> str:
     tpl = (templates_dir / "experiment_outputs.tex.tpl").read_text(encoding="utf-8")
-    chunks = _build_outputs_inner_chunks(exp.outputs, config, inline=False)
+    chunks = _build_outputs_inner_chunks(exp.outputs, config, inline=False, output_html=exp.output_html)
     return _render_template(
         tpl,
         {
@@ -453,9 +467,14 @@ def _build_writeup_tex(
         elif sec_id == "program":
             if is_manual and manual.get("page_break_before_program"):
                 body_parts.append(r"\newpage")
-            if not exp.program:
+            prog_notes = (exp.program_notes_html or "").strip()
+            if not exp.program and not prog_notes:
                 continue
             body_parts.append(_render_section_heading_tex(sec, config))
+            if prog_notes:
+                body_parts.append(format_html_to_latex(prog_notes, {"indent_in": 0.25, "body_pt": sizes.get("aim_pt", 12)}, config))
+                if exp.program:
+                    body_parts.append(r"\vspace{4pt}")
             for idx, block in enumerate(exp.program, start=1):
                 if block.filename:
                     if idx > 1:
@@ -547,12 +566,12 @@ def _build_writeup_tex(
                     )
                 )
 
-    if inline_outputs and not outputs_first and exp.outputs:
+    if inline_outputs and not outputs_first and (exp.outputs or exp.output_html.strip()):
         if is_manual and manual.get("page_break_before_output"):
             body_parts.append(r"\newpage")
         else:
             body_parts.append(r"\vspace{10pt}")
-        body_parts.extend(_build_outputs_inner_chunks(exp.outputs, config, inline=True))
+        body_parts.extend(_build_outputs_inner_chunks(exp.outputs, config, inline=True, output_html=exp.output_html))
 
     return _render_template(
         tpl,
@@ -647,6 +666,7 @@ def _page_number_flags(page_type: str, config: dict[str, Any], physical_page: in
     pn = config.get("page_numbering", {})
     mode = pn.get("mode", "writeup_only")
     include_cycle = bool(pn.get("include_cycle_in_count", False))
+    count_hidden = bool(pn.get("count_hidden_pages", False))
     hide_on_cycle = bool(pn.get("hide_on_cycle", True))
     start_phys = max(1, int(pn.get("start_from_physical_page", 1) or 1))
     skip_pages = _parse_page_set(pn.get("custom_skip_pages", ""))
@@ -656,32 +676,40 @@ def _page_number_flags(page_type: str, config: dict[str, Any], physical_page: in
     if physical_page < start_phys or physical_page in skip_pages:
         return 0, 0
 
+    def _ret(show: int, step_default: int) -> tuple[int, int]:
+        step = 1 if (show or step_default or count_hidden) else 0
+        return show, step
+
     if mode == "all":
         if page_type == "cycle":
             if not include_cycle:
-                return 0, 0
-            return (0 if hide_on_cycle else 1), 1
+                return _ret(0, 0)
+            return _ret(0 if hide_on_cycle else 1, 1)
         return 1, 1
     if mode == "writeup_only":
-        return (1, 1) if page_type == "program" else (0, 0)
+        return _ret(1 if page_type == "program" else 0, 1 if page_type == "program" else 0)
     if mode == "output_only":
-        return (1, 1) if page_type == "output" else (0, 0)
+        return _ret(1 if page_type == "output" else 0, 1 if page_type == "output" else 0)
     if mode == "program_and_output":
-        return (1, 1) if page_type in ("program", "output") else (0, 0)
+        s = 1 if page_type in ("program", "output") else 0
+        return _ret(s, s)
+    if mode == "program_and_cycle":
+        s = 1 if page_type in ("program", "cycle") else 0
+        return _ret(s, s)
     if mode == "program_output_no_cycle":
         if page_type == "cycle":
-            return 0, (1 if include_cycle else 0)
-        return (1, 1) if page_type in ("program", "output") else (0, 0)
+            return _ret(0, 1 if include_cycle else 0)
+        s = 1 if page_type in ("program", "output") else 0
+        return _ret(s, s)
     if mode == "cycle_only":
-        return (1, 1) if page_type == "cycle" else (0, 0)
+        return _ret(1 if page_type == "cycle" else 0, 1 if page_type == "cycle" else 0)
     if mode == "custom":
         cp = pn.get("custom_pages", {})
         show = 1 if cp.get(page_type, False) else 0
         if page_type == "cycle" and hide_on_cycle:
             show = 0
-        step = 1 if (show or (page_type == "cycle" and include_cycle)) else 0
-        return show, step
-    return (1, 1) if page_type == "program" else (0, 0)
+        return _ret(show, 1 if (show or (page_type == "cycle" and include_cycle)) else 0)
+    return _ret(1 if page_type == "program" else 0, 1 if page_type == "program" else 0)
 
 
 def _build_cycle_cover_tex(cycle_num: int, config: dict[str, Any]) -> str:
@@ -881,7 +909,7 @@ def generate_record_pdf(
 
                 out_pages_count = 0
                 out_pdf_part: Path | None = None
-                if exp.outputs:
+                if exp.outputs or (exp.output_html and exp.output_html.strip()):
                     out_tex = exp_dir / "outputs.tex"
                     out_tex.write_text(_build_outputs_tex(exp, tpl_dir, preamble_common, cfg), encoding="utf-8")
                     out_pdf_part = compile_tex(out_tex, exp_dir, engine=engine, extra_args=extra_args, passes=1)
@@ -934,7 +962,7 @@ def generate_record_pdf(
                         body_commands.append(rf"\IncludeRecordPage{{{_tex_path_str(writeup_pdf_part)}}}{{{p_idx}}}{{{sn}}}{{{sc}}}{{{db}}}")
                         pdf_page_cursor += 1
 
-                if exp.outputs:
+                if exp.outputs or (exp.output_html and exp.output_html.strip()):
                     out_tex = exp_dir / "outputs.tex"
                     out_tex.write_text(_build_outputs_tex(exp, tpl_dir, preamble_common, cfg), encoding="utf-8")
                     out_pdf_part = compile_tex(out_tex, exp_dir, engine=engine, extra_args=extra_args, passes=1)

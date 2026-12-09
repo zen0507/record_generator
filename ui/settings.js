@@ -729,6 +729,7 @@
             <label>Which pages display page numbers?</label>
             <select id="pnMode">
               <option value="writeup_only" ${pn.mode === "writeup_only" ? "selected" : ""}>Program pages only (Original)</option>
+              <option value="program_and_cycle" ${pn.mode === "program_and_cycle" ? "selected" : ""}>Program Pages + Cycle Divider Pages Only</option>
               <option value="all" ${pn.mode === "all" ? "selected" : ""}>All pages</option>
               <option value="output_only" ${pn.mode === "output_only" ? "selected" : ""}>Output pages only</option>
               <option value="program_and_output" ${pn.mode === "program_and_output" ? "selected" : ""}>Both Program and Output pages</option>
@@ -760,7 +761,8 @@
         </div>
         <div class="toggle-grid" style="margin-top:10px;">
           <label class="toggle-row"><input type="checkbox" id="pnIncludeCycleCount" ${pn.include_cycle_in_count ? "checked" : ""} /> Include cycle divider pages in page count</label>
-          <label class="toggle-row"><input type="checkbox" id="pnHideOnCycle" ${pn.hide_on_cycle !== false ? "checked" : ""} /> Hide printed number on cycle divider pages</label>
+          <label class="toggle-row"><input type="checkbox" id="pnCountHidden" ${pn.count_hidden_pages ? "checked" : ""} /> Count hidden pages in numbering sequence (e.g. skip printed number on Output, keep sequence)</label>
+          <label class="toggle-row"><input type="checkbox" id="pnHideOnCycle" ${pn.hide_on_cycle !== false ? "checked" : ""} /> Hide printed number on cycle divider pages (except in Cycle-only / Program+Cycle modes)</label>
         </div>
       </div>
 
@@ -831,6 +833,7 @@
     document.getElementById("pnCustBlank").onchange = (e) => { cp.blank = e.target.checked; refreshAllPn(); };
     document.getElementById("pnSkipPages").oninput = (e) => { pn.custom_skip_pages = e.target.value; refreshAllPn(); };
     document.getElementById("pnIncludeCycleCount").onchange = (e) => { pn.include_cycle_in_count = e.target.checked; refreshAllPn(); };
+    document.getElementById("pnCountHidden").onchange = (e) => { pn.count_hidden_pages = e.target.checked; refreshAllPn(); };
     document.getElementById("pnHideOnCycle").onchange = (e) => { pn.hide_on_cycle = e.target.checked; refreshAllPn(); };
     document.getElementById("pnStyle").onchange = (e) => { pn.style = e.target.value; refreshAllPn(); };
     document.getElementById("pnSize").oninput = (e) => { pn.size_pt = parseFloat(e.target.value) || 8; S.config.sizes.page_num_pt = pn.size_pt; S.renderLivePreview(); };
