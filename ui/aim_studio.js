@@ -56,7 +56,7 @@
       } else if (bulMatch) {
         const body = escapeHtml(bulMatch[2].trim());
         if (inOl && inLi) {
-          if (!inNestedUl) { out.push("<ul>"); inNestedUl = true; }
+          if (!inNestedUl) { out.push('<ul type="circle">'); inNestedUl = true; }
           out.push(`<li>${body}</li>`);
         } else {
           if (inOl) closeAllLists();
@@ -105,6 +105,12 @@
     while (node && node !== document.getElementById("wordEditor")) {
       if (node.nodeType === 1 && node.tagName === tagName) {
         node.setAttribute("type", attrVal);
+        if (tagName === "UL") {
+          node.style.listStyleType = attrVal;
+        } else if (tagName === "OL") {
+          const map = { "1": "decimal", "A": "upper-alpha", "a": "lower-alpha", "I": "upper-roman", "i": "lower-roman" };
+          node.style.listStyleType = map[attrVal] || "decimal";
+        }
         break;
       }
       node = node.parentNode;

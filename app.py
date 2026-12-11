@@ -134,6 +134,7 @@ def api_save_experiment():
         "section_formats": exp_data.get("section_formats", {}),
         "aim_style": exp_data.get("aim_style", {}),
         "aim_html": str(exp_data.get("aim_html", "")),
+        "experiment_desc_html": str(exp_data.get("experiment_desc_html", "")),
         "program_notes_html": str(exp_data.get("program_notes_html", "")),
         "output_html": str(exp_data.get("output_html", "")),
         "manual_layout": exp_data.get("manual_layout", {}),

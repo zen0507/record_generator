@@ -990,9 +990,13 @@ body.beginner-mode .advanced-only { display: none !important; }
     color: #f1f5f9;
   }
 }
-.word-doc-page p { margin: 0 0 6pt; }
-.word-doc-page ol, .word-doc-page ul { margin: 4pt 0 6pt; padding-left: 24px; }
-.word-doc-page li { margin-bottom: 3pt; }
+.word-doc-page p { margin: 0 0 2pt; }
+.word-doc-page ol, .word-doc-page ul { margin: 1.5pt 0 2pt; padding-left: 24px; }
+.word-doc-page ul ul, .word-doc-page ol ul { list-style-type: circle; margin: 1pt 0; }
+.word-doc-page ul[type="circle"] { list-style-type: circle; }
+.word-doc-page ul[type="disc"] { list-style-type: disc; }
+.word-doc-page ul[type="square"] { list-style-type: square; }
+.word-doc-page li { margin-bottom: 1.5pt; }
 .word-doc-page table { border-collapse: collapse; width: 100%; margin: 8pt 0; }
 .word-doc-page td, .word-doc-page th { border: 1px solid #94a3b8; padding: 5px 8px; }
 .word-defaults-popover {

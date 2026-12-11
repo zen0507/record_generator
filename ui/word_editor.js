@@ -33,7 +33,7 @@
       } else if (bulMatch) {
         const body = escapeHtml(bulMatch[2].trim());
         if (inOl && inLi) {
-          if (!inNestedUl) { out.push("<ul>"); inNestedUl = true; }
+          if (!inNestedUl) { out.push('<ul type="circle">'); inNestedUl = true; }
           out.push(`<li>${body}</li>`);
         } else {
           if (inOl) closeAll();
@@ -174,10 +174,24 @@
     "Cambria", "Garamond", "Trebuchet MS", "Courier New", "Consolas"
   ];
 
-  function mountMiniToolbar(toolbarEl, edEl, onChange) {
+  function styleClosestList(rootEl, tagName, attrVal) {
+    const sel = window.getSelection();
+    if (!sel || !sel.rangeCount) return;
+    let node = sel.anchorNode;
+    while (node && node !== rootEl) {
+      if (node.nodeType === 1 && node.tagName === tagName) {
+        node.setAttribute("type", attrVal);
+        node.style.listStyleType = attrVal === "circle" ? "circle" : (attrVal === "square" ? "square" : (attrVal === "disc" ? "disc" : ""));
+        break;
+      }
+      node = node.parentNode;
+    }
+  }
+
+  function mountMiniToolbar(toolbarEl, edEl, onChange, opts = {}) {
     toolbarEl.innerHTML = `
-      <button type="button" class="btn btn-sm" data-we="undo" title="Undo">↩</button>
-      <button type="button" class="btn btn-sm" data-we="redo" title="Redo">↪</button>
+      <button type="button" class="btn btn-sm" data-we="undo" title="Undo (Ctrl+Z)">↩</button>
+      <button type="button" class="btn btn-sm" data-we="redo" title="Redo (Ctrl+Y)">↪</button>
       <span class="word-tb-sep"></span>
       <select data-we-font style="width:auto;" title="Font family">
         ${FONT_OPTIONS.map((f) => `<option value="${f}">${f}</option>`).join("")}
@@ -191,14 +205,22 @@
         <option value="16pt">16 pt</option>
         <option value="18pt">18 pt</option>
       </select>
-      <button type="button" class="btn btn-sm" data-we="bold" title="Bold"><strong>B</strong></button>
-      <button type="button" class="btn btn-sm" data-we="italic" title="Italic"><em>I</em></button>
-      <button type="button" class="btn btn-sm" data-we="underline" title="Underline"><u>U</u></button>
+      <button type="button" class="btn btn-sm" data-we="bold" title="Bold (Ctrl+B)"><strong>B</strong></button>
+      <button type="button" class="btn btn-sm" data-we="italic" title="Italic (Ctrl+I)"><em>I</em></button>
+      <button type="button" class="btn btn-sm" data-we="underline" title="Underline (Ctrl+U)"><u>U</u></button>
+      <input type="color" data-we-color value="#000000" title="Text colour" style="width:26px;height:26px;padding:1px;border:1px solid var(--border-strong);border-radius:4px;cursor:pointer;" />
+      <input type="color" data-we-hilite value="#fef08a" title="Highlight colour" style="width:26px;height:26px;padding:1px;border:1px solid var(--border-strong);border-radius:4px;cursor:pointer;" />
       <span class="word-tb-sep"></span>
       <button type="button" class="btn btn-sm" data-we="justifyLeft" title="Align Left">⯇</button>
       <button type="button" class="btn btn-sm" data-we="justifyCenter" title="Center">≡</button>
       <button type="button" class="btn btn-sm" data-we="justifyRight" title="Align Right">⯈</button>
       <button type="button" class="btn btn-sm" data-we="justifyFull" title="Justify">☰</button>
+      <select data-we-lh style="width:auto;" title="Line spacing">
+        <option value="1.15">Line 1.15</option>
+        <option value="1.35" selected>Line 1.35</option>
+        <option value="1.5">Line 1.5</option>
+        <option value="2.0">Line 2.0</option>
+      </select>
       <select data-we-para style="width:auto;" title="Paragraph Spacing">
         <option value="">Para Gap</option>
         <option value="0pt">0 pt</option>
@@ -209,10 +231,21 @@
         <option value="12pt">12 pt</option>
       </select>
       <span class="word-tb-sep"></span>
+      <select data-we-numtype style="width:auto;" title="Numbering style">
+        <option value="1">1, 2, 3</option>
+        <option value="A">A, B, C</option>
+        <option value="I">I, II, III</option>
+      </select>
       <button type="button" class="btn btn-sm" data-we="insertOrderedList" title="Numbered List">1. List</button>
+      <select data-we-bultype style="width:auto;" title="Bullet style">
+        <option value="disc">• Filled</option>
+        <option value="circle">◦ Hollow</option>
+        <option value="square">▪ Square</option>
+      </select>
       <button type="button" class="btn btn-sm" data-we="insertUnorderedList" title="Bulleted List">• List</button>
       <button type="button" class="btn btn-sm" data-we="indent" title="Indent (Tab)">⇥</button>
       <button type="button" class="btn btn-sm" data-we="outdent" title="Outdent (Shift+Tab)">⇤</button>
+      <button type="button" class="btn btn-sm" data-we-find title="Find & Replace">Find</button>
     `;
     toolbarEl.querySelectorAll("[data-we]").forEach((btn) => {
       btn.onclick = () => {
@@ -220,10 +253,29 @@
         const cmd = btn.dataset.we;
         if (cmd === "indent") indentListItem(edEl) || document.execCommand("indent");
         else if (cmd === "outdent") outdentListItem(edEl) || document.execCommand("outdent");
-        else document.execCommand(cmd, false, null);
+        else if (cmd === "insertOrderedList") {
+          document.execCommand(cmd, false, null);
+          styleClosestList(edEl, "OL", toolbarEl.querySelector("[data-we-numtype]").value);
+        } else if (cmd === "insertUnorderedList") {
+          document.execCommand(cmd, false, null);
+          styleClosestList(edEl, "UL", toolbarEl.querySelector("[data-we-bultype]").value);
+        } else document.execCommand(cmd, false, null);
         if (onChange) onChange();
       };
     });
+    toolbarEl.querySelector("[data-we-numtype]").onchange = (e) => { edEl.focus(); styleClosestList(edEl, "OL", e.target.value); if (onChange) onChange(); };
+    toolbarEl.querySelector("[data-we-bultype]").onchange = (e) => { edEl.focus(); styleClosestList(edEl, "UL", e.target.value); if (onChange) onChange(); };
+    toolbarEl.querySelector("[data-we-color]").oninput = (e) => { edEl.focus(); document.execCommand("foreColor", false, e.target.value); if (onChange) onChange(); };
+    toolbarEl.querySelector("[data-we-hilite]").oninput = (e) => { edEl.focus(); document.execCommand("hiliteColor", false, e.target.value); if (onChange) onChange(); };
+    toolbarEl.querySelector("[data-we-lh]").onchange = (e) => { edEl.focus(); applyStyleToCurrentBlock(edEl, "lineHeight", e.target.value); if (onChange) onChange(); };
+    toolbarEl.querySelector("[data-we-find]").onclick = () => {
+      const f = prompt("Find text:");
+      if (!f) return;
+      const r = prompt(`Replace "${f}" with:`, "");
+      if (r === null) return;
+      edEl.innerHTML = edEl.innerHTML.split(escapeHtml(f)).join(escapeHtml(r));
+      if (onChange) onChange();
+    };
     toolbarEl.querySelector("[data-we-font]").onchange = (e) => {
       let font = e.target.value;
       if (font === "__custom__") {

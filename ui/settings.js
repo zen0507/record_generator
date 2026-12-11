@@ -1063,14 +1063,43 @@
       <div class="sub-card">
         <h3>Typography &amp; Spacing</h3>
         <div class="grid-3">
-          <div><label>Main Font</label><input type="text" id="desMainFont" value="${f.main || "Times New Roman"}" /></div>
-          <div><label>Heading Font (blank=Main)</label><input type="text" id="desHeadFont" value="${f.heading || ""}" /></div>
-          <div><label>Code Font (blank=Main)</label><input type="text" id="desCodeFont" value="${f.code || ""}" /></div>
+          <div>
+            <label>Main Font Family</label>
+            <select id="desMainFontSel" style="margin-bottom:4px;">
+              ${["Times New Roman", "Calibri", "Georgia", "Arial", "Cambria", "Garamond", "Verdana", "Trebuchet MS", "Courier New", "Consolas"].map((fn) => `<option value="${fn}" ${(f.main || "Times New Roman") === fn ? "selected" : ""}>${fn}</option>`).join("")}
+              <option value="__custom__" ${!["Times New Roman", "Calibri", "Georgia", "Arial", "Cambria", "Garamond", "Verdana", "Trebuchet MS", "Courier New", "Consolas"].includes(f.main || "Times New Roman") ? "selected" : ""}>Custom Font...</option>
+            </select>
+            <input type="text" id="desMainFont" value="${f.main || "Times New Roman"}" placeholder="Or type any installed font" />
+          </div>
+          <div>
+            <label>Heading Font (blank=Main)</label>
+            <select id="desHeadFontSel" style="margin-bottom:4px;">
+              <option value="" ${!f.heading ? "selected" : ""}>Same as Main Font</option>
+              ${["Times New Roman", "Calibri", "Georgia", "Arial", "Cambria", "Garamond", "Verdana", "Trebuchet MS"].map((fn) => `<option value="${fn}" ${f.heading === fn ? "selected" : ""}>${fn}</option>`).join("")}
+              <option value="__custom__" ${f.heading && !["Times New Roman", "Calibri", "Georgia", "Arial", "Cambria", "Garamond", "Verdana", "Trebuchet MS"].includes(f.heading) ? "selected" : ""}>Custom Font...</option>
+            </select>
+            <input type="text" id="desHeadFont" value="${f.heading || ""}" placeholder="Blank = Main Font" />
+          </div>
+          <div>
+            <label>Code Font (blank=Main)</label>
+            <select id="desCodeFontSel" style="margin-bottom:4px;">
+              <option value="" ${!f.code ? "selected" : ""}>Same as Main Font</option>
+              ${["Consolas", "Courier New", "Times New Roman", "Calibri"].map((fn) => `<option value="${fn}" ${f.code === fn ? "selected" : ""}>${fn}</option>`).join("")}
+              <option value="__custom__" ${f.code && !["Consolas", "Courier New", "Times New Roman", "Calibri"].includes(f.code) ? "selected" : ""}>Custom Font...</option>
+            </select>
+            <input type="text" id="desCodeFont" value="${f.code || ""}" placeholder="Blank = Main Font" />
+          </div>
           <div><label>Title Size (pt)</label><input type="number" id="desTitlePt" value="${sz.exp_title_pt}" /></div>
           <div><label>Body / Aim Size (pt)</label><input type="number" id="desAimPt" value="${sz.aim_pt}" /></div>
           <div><label>Code Size (pt)</label><input type="number" id="desCodePt" value="${sz.code_pt}" /></div>
           <div><label>Line Spacing (pt)</label><input type="number" id="desLeadPt" value="${sz.code_leading_pt}" /></div>
-          <div><label>Paragraph Spacing (pt)</label><input type="number" id="desParPt" value="${pd.paragraph_spacing_pt || 0}" /></div>
+          <div>
+            <label>Paragraph Spacing (pt)</label>
+            <input type="number" id="desParPt" value="${pd.paragraph_spacing_pt || 0}" style="margin-bottom:4px;" />
+            <div style="display:flex; gap:4px; flex-wrap:wrap;">
+              ${[0, 2, 4, 6, 8].map((pt) => `<button type="button" class="btn btn-sm" data-par-preset="${pt}">${pt}pt</button>`).join("")}
+            </div>
+          </div>
           <div>
             <label>Title Alignment</label>
             <select id="desTitleAlign">
@@ -1135,6 +1164,41 @@
     bind("desMainFont", (v) => { f.main = v; });
     bind("desHeadFont", (v) => { f.heading = v; });
     bind("desCodeFont", (v) => { f.code = v; });
+    document.getElementById("desMainFontSel").onchange = (e) => {
+      if (e.target.value !== "__custom__") {
+        f.main = e.target.value;
+        document.getElementById("desMainFont").value = f.main;
+        S.renderLivePreview();
+      } else {
+        document.getElementById("desMainFont").focus();
+      }
+    };
+    document.getElementById("desHeadFontSel").onchange = (e) => {
+      if (e.target.value !== "__custom__") {
+        f.heading = e.target.value;
+        document.getElementById("desHeadFont").value = f.heading;
+        S.renderLivePreview();
+      } else {
+        document.getElementById("desHeadFont").focus();
+      }
+    };
+    document.getElementById("desCodeFontSel").onchange = (e) => {
+      if (e.target.value !== "__custom__") {
+        f.code = e.target.value;
+        document.getElementById("desCodeFont").value = f.code;
+        S.renderLivePreview();
+      } else {
+        document.getElementById("desCodeFont").focus();
+      }
+    };
+    el.querySelectorAll("[data-par-preset]").forEach((btn) => {
+      btn.onclick = () => {
+        const pt = parseFloat(btn.dataset.parPreset) || 0;
+        pd.paragraph_spacing_pt = pt;
+        document.getElementById("desParPt").value = pt;
+        S.renderLivePreview();
+      };
+    });
     bind("desTitlePt", (v) => { sz.exp_title_pt = parseFloat(v) || 16; });
     bind("desAimPt", (v) => { sz.aim_pt = parseFloat(v) || 12; sz.result_pt = sz.aim_pt; });
     bind("desCodePt", (v) => { sz.code_pt = parseFloat(v) || 12; });

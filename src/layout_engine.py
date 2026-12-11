@@ -443,6 +443,9 @@ def _build_writeup_tex(
     )
 
     body_parts: list[str] = meta_lines + [title_block]
+    if exp.experiment_desc_html and exp.experiment_desc_html.strip():
+        body_parts.append(format_html_to_latex(exp.experiment_desc_html, {"indent_in": 0.25, "body_pt": sizes.get("aim_pt", 12)}, config))
+        body_parts.append(r"\vspace{4pt}")
 
     if inline_outputs and outputs_first and exp.outputs:
         body_parts.extend(_build_outputs_inner_chunks(exp.outputs, config, inline=True))
@@ -568,6 +571,8 @@ def _build_writeup_tex(
             body_parts.append(_render_section_heading_tex(sec, config))
             if sec_blocks:
                 body_parts.append(format_blocks_latex(sec_blocks, sec, config, exp_work_dir=exp_work_dir))
+            elif "<" in content and ">" in content:
+                body_parts.append(format_html_to_latex(content, sec, config))
             else:
                 indent_in = float(sec.get("indent_in", 0.5))
                 body_parts.append(

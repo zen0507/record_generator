@@ -270,26 +270,48 @@ def format_html_to_latex(
                 acmd = r"\centering " if ta == "center" else (r"\raggedleft " if ta == "right" else (r"\justifying " if ta == "justify" else ""))
                 bold_open = r"\textbf{" if t.startswith("h") else ""
                 bold_close = "}" if t.startswith("h") else ""
+                ind_cmd = ""
+                ml_str = css.get("margin-left") or css.get("padding-left") or ""
+                m_ml = re.match(r"([\d.]+)\s*(pt|px|in)", ml_str)
+                if m_ml:
+                    v = float(m_ml.group(1))
+                    pt_v = v * 0.75 if m_ml.group(2) == "px" else (v * 72.0 if m_ml.group(2) == "in" else v)
+                    if pt_v > 0:
+                        ind_cmd = rf"\hspace*{{{pt_v:.1f}pt}}"
+                lh_cmd = ""
+                lh_str = css.get("line-height", "")
+                m_lh = re.match(r"([\d.]+)\s*(pt|px)?$", lh_str)
+                if m_lh:
+                    v = float(m_lh.group(1))
+                    unit = m_lh.group(2) or ""
+                    if unit == "pt":
+                        lh_cmd = rf"\fontsize{{{font_pt}}}{{{v:.1f}}}\selectfont "
+                    elif unit == "px":
+                        lh_cmd = rf"\fontsize{{{font_pt}}}{{{v * 0.75:.1f}}}\selectfont "
+                    elif 0.8 <= v <= 3.0:
+                        lh_cmd = rf"\fontsize{{{font_pt}}}{{{font_pt * v:.1f}}}\selectfont "
                 mb_val = par_space_pt
                 m_mb = re.match(r"([\d.]+)\s*(pt|px)", css.get("margin-bottom", ""))
                 if m_mb:
                     v = float(m_mb.group(1))
                     mb_val = v * 0.75 if m_mb.group(2) == "px" else v
-                self.out.append(f"{{{acmd}{bold_open}")
+                self.out.append(f"{{{acmd}{lh_cmd}{ind_cmd}{bold_open}")
                 self.block_stack.append(f"{bold_close}\\par}}\\vspace{{{mb_val:.1f}pt}}")
             elif t == "ol":
                 ltype = attr_map.get("type", "") or css.get("list-style-type", "")
                 lbl = r"\Alph*." if ltype in ("A", "upper-alpha") else (r"\alph*." if ltype in ("a", "lower-alpha") else (r"\Roman*." if ltype in ("I", "upper-roman") else (r"\roman*." if ltype in ("i", "lower-roman") else r"\arabic*.")))
                 is_nested = len(self.list_stack) > 0
-                lm = "0.26in" if is_nested else "0.24in"
+                lm = "0.25in" if is_nested else "0.25in"
                 sep = "1pt" if is_nested else "1.5pt"
                 self.out.append(rf"\begin{{enumerate}}[label={lbl}, leftmargin={lm}, itemsep={sep}, parsep=0pt, topsep={sep}, partopsep=0pt]")
                 self.list_stack.append("ol")
             elif t == "ul":
-                ltype = attr_map.get("type", "") or css.get("list-style-type", "")
-                lbl = r"$\circ$" if ltype == "circle" else (r"$\blacksquare$" if ltype == "square" else r"\textbullet")
+                ltype = (attr_map.get("type", "") or css.get("list-style-type", "")).lower()
                 is_nested = len(self.list_stack) > 0
-                lm = "0.26in" if is_nested else "0.24in"
+                if not ltype:
+                    ltype = "circle" if is_nested else "disc"
+                lbl = r"$\circ$" if ltype == "circle" else (r"\rule{0.75ex}{0.75ex}" if ltype == "square" else r"\textbullet")
+                lm = "0.25in" if is_nested else "0.25in"
                 sep = "1pt" if is_nested else "1.5pt"
                 self.out.append(rf"\begin{{itemize}}[label={lbl}, leftmargin={lm}, itemsep={sep}, parsep=0pt, topsep={sep}, partopsep=0pt]")
                 self.list_stack.append("ul")
@@ -870,26 +892,48 @@ def format_html_to_latex(
                 acmd = r"\centering " if ta == "center" else (r"\raggedleft " if ta == "right" else (r"\justifying " if ta == "justify" else ""))
                 bold_open = r"\textbf{" if t.startswith("h") else ""
                 bold_close = "}" if t.startswith("h") else ""
+                ind_cmd = ""
+                ml_str = css.get("margin-left") or css.get("padding-left") or ""
+                m_ml = re.match(r"([\d.]+)\s*(pt|px|in)", ml_str)
+                if m_ml:
+                    v = float(m_ml.group(1))
+                    pt_v = v * 0.75 if m_ml.group(2) == "px" else (v * 72.0 if m_ml.group(2) == "in" else v)
+                    if pt_v > 0:
+                        ind_cmd = rf"\hspace*{{{pt_v:.1f}pt}}"
+                lh_cmd = ""
+                lh_str = css.get("line-height", "")
+                m_lh = re.match(r"([\d.]+)\s*(pt|px)?$", lh_str)
+                if m_lh:
+                    v = float(m_lh.group(1))
+                    unit = m_lh.group(2) or ""
+                    if unit == "pt":
+                        lh_cmd = rf"\fontsize{{{font_pt}}}{{{v:.1f}}}\selectfont "
+                    elif unit == "px":
+                        lh_cmd = rf"\fontsize{{{font_pt}}}{{{v * 0.75:.1f}}}\selectfont "
+                    elif 0.8 <= v <= 3.0:
+                        lh_cmd = rf"\fontsize{{{font_pt}}}{{{font_pt * v:.1f}}}\selectfont "
                 mb_val = par_space_pt
                 m_mb = re.match(r"([\d.]+)\s*(pt|px)", css.get("margin-bottom", ""))
                 if m_mb:
                     v = float(m_mb.group(1))
                     mb_val = v * 0.75 if m_mb.group(2) == "px" else v
-                self.out.append(f"{{{acmd}{bold_open}")
+                self.out.append(f"{{{acmd}{lh_cmd}{ind_cmd}{bold_open}")
                 self.block_stack.append(f"{bold_close}\\par}}\\vspace{{{mb_val:.1f}pt}}")
             elif t == "ol":
                 ltype = attr_map.get("type", "") or css.get("list-style-type", "")
                 lbl = r"\Alph*." if ltype in ("A", "upper-alpha") else (r"\alph*." if ltype in ("a", "lower-alpha") else (r"\Roman*." if ltype in ("I", "upper-roman") else (r"\roman*." if ltype in ("i", "lower-roman") else r"\arabic*.")))
                 is_nested = len(self.list_stack) > 0
-                lm = "0.26in" if is_nested else "0.24in"
+                lm = "0.25in" if is_nested else "0.25in"
                 sep = "1pt" if is_nested else "1.5pt"
                 self.out.append(rf"\begin{{enumerate}}[label={lbl}, leftmargin={lm}, itemsep={sep}, parsep=0pt, topsep={sep}, partopsep=0pt]")
                 self.list_stack.append("ol")
             elif t == "ul":
-                ltype = attr_map.get("type", "") or css.get("list-style-type", "")
-                lbl = r"$\circ$" if ltype == "circle" else (r"$\blacksquare$" if ltype == "square" else r"\textbullet")
+                ltype = (attr_map.get("type", "") or css.get("list-style-type", "")).lower()
                 is_nested = len(self.list_stack) > 0
-                lm = "0.26in" if is_nested else "0.24in"
+                if not ltype:
+                    ltype = "circle" if is_nested else "disc"
+                lbl = r"$\circ$" if ltype == "circle" else (r"\rule{0.75ex}{0.75ex}" if ltype == "square" else r"\textbullet")
+                lm = "0.25in" if is_nested else "0.25in"
                 sep = "1pt" if is_nested else "1.5pt"
                 self.out.append(rf"\begin{{itemize}}[label={lbl}, leftmargin={lm}, itemsep={sep}, parsep=0pt, topsep={sep}, partopsep=0pt]")
                 self.list_stack.append("ul")

@@ -154,6 +154,25 @@
                 <option value="landscape">Landscape</option>
               </select>
             </div>
+            <div>
+              <label>Main Document Font</label>
+              <select id="cfgQuickFont">
+                <option value="Times New Roman">Times New Roman</option>
+                <option value="Calibri">Calibri</option>
+                <option value="Georgia">Georgia</option>
+                <option value="Arial">Arial</option>
+                <option value="Cambria">Cambria</option>
+                <option value="Garamond">Garamond</option>
+                <option value="Verdana">Verdana</option>
+                <option value="Trebuchet MS">Trebuchet MS</option>
+                <option value="Courier New">Courier New</option>
+                <option value="Consolas">Consolas</option>
+              </select>
+            </div>
+            <div>
+              <label>Paragraph Spacing (pt)</label>
+              <input type="number" id="cfgQuickParSpace" min="0" max="24" value="0" />
+            </div>
           </div>
           <div style="margin-top:14px;">
             <label for="resultInput">Default RESULT Statement</label>
@@ -229,6 +248,26 @@
               <div>
                 <label for="dateInput">Date (Optional)</label>
                 <input type="text" id="dateInput" placeholder="DD/MM/YYYY" />
+              </div>
+            </div>
+
+            <div class="sub-card" style="margin-bottom:14px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:8px;">
+                <div>
+                  <h3 style="margin:0;">Experiment Description / Details (Optional)</h3>
+                  <span class="hint">Optional objective, theory, algorithm, or notes for this experiment.</span>
+                </div>
+                <div class="segmented">
+                  <button type="button" id="expDescTabEdit" class="active">Edit</button>
+                  <button type="button" id="expDescTabPreview">Preview</button>
+                </div>
+              </div>
+              <div id="expDescEditWrap">
+                <div class="word-toolbar" id="expDescToolbar" style="border:1px solid var(--border); border-radius:6px 6px 0 0;"></div>
+                <div id="expDescEditor" class="word-doc-page" contenteditable="true" spellcheck="true" style="min-height:130px; padding:14px 18px; border-radius:0 0 6px 6px; max-width:none;"></div>
+              </div>
+              <div id="expDescPreviewWrap" style="display:none;">
+                <div id="expDescPreview" class="word-doc-page" style="min-height:130px; padding:14px 18px; max-width:none;"></div>
               </div>
             </div>
 
@@ -325,21 +364,29 @@
 
         <div class="card">
           <h2>
-            <span>Source Code Editor</span>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <span>Source Code &amp; Program Notes</span>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <div class="segmented">
+                <button type="button" id="progTabCode" class="active">Code Editor</button>
+                <button type="button" id="progTabDoc">Document Editor</button>
+                <button type="button" id="progTabPreview">Preview</button>
+              </div>
               <button class="btn btn-sm" id="btnCopyAllCode" type="button">Copy Code</button>
               <button class="btn btn-sm btn-primary" id="btnAddCodeBlock" type="button">+ Add Another File</button>
             </div>
           </h2>
-          <p class="hint" style="margin:0 0 12px;">Your indentation and code are never modified. Multiple consecutive blank lines are collapsed to at most 1 blank line in PDF output.</p>
-          <div id="codeBlocksContainer"></div>
-          <details style="margin-top:14px;">
-            <summary style="cursor:pointer; font-weight:600; font-size:0.86rem;">Optional: Explanatory Program Text (Word-Style Editor)</summary>
-            <div style="margin-top:8px;">
-              <div class="word-toolbar" id="progNotesToolbar" style="border:1px solid var(--border); border-radius:6px 6px 0 0;"></div>
-              <div id="progNotesEditor" class="word-doc-page" contenteditable="true" spellcheck="true" style="min-height:140px; padding:16px 20px; border-radius:0 0 6px 6px; max-width:none;"></div>
-            </div>
-          </details>
+          <div id="progCodePane">
+            <p class="hint" style="margin:0 0 12px;">Your indentation and code are never modified. Multiple consecutive blank lines are collapsed to at most 1 blank line in PDF output.</p>
+            <div id="codeBlocksContainer"></div>
+          </div>
+          <div id="progDocPane" style="display:none;">
+            <p class="hint" style="margin:0 0 8px;">Optional explanatory notes, headings, or lists to appear above the source code:</p>
+            <div class="word-toolbar" id="progNotesToolbar" style="border:1px solid var(--border); border-radius:6px 6px 0 0;"></div>
+            <div id="progNotesEditor" class="word-doc-page" contenteditable="true" spellcheck="true" style="min-height:160px; padding:16px 20px; border-radius:0 0 6px 6px; max-width:none;"></div>
+          </div>
+          <div id="progPreviewPane" style="display:none;">
+            <div id="progNotesPreview" class="word-doc-page" style="min-height:160px; padding:16px 20px; max-width:none;"></div>
+          </div>
           <div style="display:flex; justify-content:flex-end; margin-top:10px;">
             <button type="button" class="btn btn-primary btn-sm" onclick="saveCurrentProgramNow()">Save Source Code</button>
           </div>
@@ -356,14 +403,23 @@
         <div class="card" style="margin-bottom:16px;">
           <h2>
             <span>Output Document Editor (Text, Lists &amp; Inline Images)</span>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <div class="segmented">
+                <button type="button" id="outTabEdit" class="active">Edit</button>
+                <button type="button" id="outTabPreview">Preview</button>
+              </div>
               <input type="file" id="outDocFileInput" accept=".txt,.md,.docx,.pdf" style="display:none;" />
               <button class="btn btn-sm" id="btnUploadOutDoc" type="button">Upload Text / Doc File</button>
             </div>
           </h2>
-          <p class="hint" style="margin:0 0 8px;">Type or paste text outputs, headings, and lists—or leave blank if using only screenshots below.</p>
-          <div class="word-toolbar" id="outDocToolbar" style="border:1px solid var(--border); border-radius:6px 6px 0 0;"></div>
-          <div id="outDocEditor" class="word-doc-page" contenteditable="true" spellcheck="true" style="min-height:160px; padding:18px 22px; border-radius:0 0 6px 6px; max-width:none;"></div>
+          <div id="outDocEditPane">
+            <p class="hint" style="margin:0 0 8px;">Type or paste text outputs, headings, and lists—or leave blank if using only screenshots below.</p>
+            <div class="word-toolbar" id="outDocToolbar" style="border:1px solid var(--border); border-radius:6px 6px 0 0;"></div>
+            <div id="outDocEditor" class="word-doc-page" contenteditable="true" spellcheck="true" style="min-height:160px; padding:18px 22px; border-radius:0 0 6px 6px; max-width:none;"></div>
+          </div>
+          <div id="outDocPreviewPane" style="display:none;">
+            <div id="outDocPreview" class="word-doc-page" style="min-height:160px; padding:18px 22px; max-width:none;"></div>
+          </div>
         </div>
 
         <div class="card">
@@ -598,6 +654,7 @@
       <select id="wdBulType" style="width:auto;" title="Bullet style">
         <option value="disc">• Filled</option>
         <option value="circle">◦ Hollow</option>
+        <option value="square">▪ Square</option>
       </select>
       <button type="button" class="btn btn-sm" id="wdBulList" title="Bulleted List">• List</button>
       <button type="button" class="btn btn-sm" id="wdIndent" title="Increase Indent (Tab)">⇥</button>
@@ -985,6 +1042,7 @@
       window.currentAimHtml = "";
       window.currentAimBlocks = null;
       window.currentCustomSections = {};
+      const edDesc = document.getElementById("expDescEditor"); if (edDesc) edDesc.innerHTML = "";
       const pnEd = document.getElementById("progNotesEditor"); if (pnEd) pnEd.innerHTML = "";
       const outEd = document.getElementById("outDocEditor"); if (outEd) outEd.innerHTML = "";
       codeBlocks = [{ filename: "", code: "" }];
@@ -1014,6 +1072,7 @@
       if (!codeBlocks.length) codeBlocks = [{ filename: "", code: "" }];
       outputs = (exp.outputs || []).map((o) => ({ path: o.path, caption: o.caption || "", caption_position: o.caption_position || "above" }));
       window.currentCustomSections = Object.assign({}, exp.custom_sections || {});
+      const edDesc = document.getElementById("expDescEditor"); if (edDesc) edDesc.innerHTML = exp.experiment_desc_html || "";
       const pnEd = document.getElementById("progNotesEditor"); if (pnEd) pnEd.innerHTML = exp.program_notes_html || "";
       const outEd = document.getElementById("outDocEditor"); if (outEd) outEd.innerHTML = exp.output_html || "";
       if (window.RecordSettings) window.RecordSettings.syncExperimentFormExtras();
@@ -1048,6 +1107,7 @@
         content_blocks: (window.currentAimBlocks && window.currentAimBlocks.length) ? { aim: window.currentAimBlocks } : {},
         aim_style: window.currentAimStyle || {},
         aim_html: window.currentAimHtml || "",
+        experiment_desc_html: (document.getElementById("expDescEditor")?.innerHTML || "").replace(/^(<p><br><\/p>|<br>)+$/i, ""),
         program_notes_html: (document.getElementById("progNotesEditor")?.innerHTML || "").replace(/^(<p><br><\/p>|<br>)+$/i, ""),
         output_html: (document.getElementById("outDocEditor")?.innerHTML || "").replace(/^(<p><br><\/p>|<br>)+$/i, ""),
         manual_layout: {
@@ -1256,7 +1316,10 @@
       const c = window.RecordSettings.config;
       c.paper = document.getElementById("cfgQuickPaper").value;
       c.orientation = document.getElementById("cfgQuickOrient").value;
+      c.fonts.main = document.getElementById("cfgQuickFont").value;
+      c.page_design.paragraph_spacing_pt = parseFloat(document.getElementById("cfgQuickParSpace").value) || 0;
       c.defaults.result_text = document.getElementById("resultInput").value;
+      window.RecordSettings.renderDesignTab();
       window.RecordSettings.saveSettings(false);
     };
     document.getElementById("btnSavePnSettings").onclick = () => {
@@ -1352,6 +1415,12 @@
     window.addEventListener("DOMContentLoaded", () => {
       if (window.lucide) lucide.createIcons();
       if (window.WordEditor) {
+        const edDesc = document.getElementById("expDescEditor");
+        const edDescTb = document.getElementById("expDescToolbar");
+        if (edDesc && edDescTb) {
+          window.WordEditor.mountMiniToolbar(edDescTb, edDesc, () => setSaveStatus("unsaved"));
+          window.WordEditor.attachWordBehavior(edDesc, () => setSaveStatus("unsaved"));
+        }
         const pnEd = document.getElementById("progNotesEditor");
         const pnTb = document.getElementById("progNotesToolbar");
         if (pnEd && pnTb) {
@@ -1364,6 +1433,59 @@
           window.WordEditor.mountMiniToolbar(outTb, outEd, () => setSaveStatus("unsaved"));
           window.WordEditor.attachWordBehavior(outEd, () => setSaveStatus("unsaved"));
         }
+      }
+      // Edit / Preview tab toggles for Experiment Description, Program Notes, and Output Document
+      const expEditBtn = document.getElementById("expDescTabEdit");
+      const expPrevBtn = document.getElementById("expDescTabPreview");
+      if (expEditBtn && expPrevBtn) {
+        expEditBtn.onclick = () => {
+          expEditBtn.classList.add("active"); expPrevBtn.classList.remove("active");
+          document.getElementById("expDescEditWrap").style.display = "block";
+          document.getElementById("expDescPreviewWrap").style.display = "none";
+        };
+        expPrevBtn.onclick = () => {
+          expPrevBtn.classList.add("active"); expEditBtn.classList.remove("active");
+          document.getElementById("expDescPreview").innerHTML = document.getElementById("expDescEditor").innerHTML || "<p><em>No description entered.</em></p>";
+          document.getElementById("expDescEditWrap").style.display = "none";
+          document.getElementById("expDescPreviewWrap").style.display = "block";
+        };
+      }
+      const pCodeBtn = document.getElementById("progTabCode");
+      const pDocBtn = document.getElementById("progTabDoc");
+      const pPrevBtn = document.getElementById("progTabPreview");
+      if (pCodeBtn && pDocBtn && pPrevBtn) {
+        const setProgTab = (tab) => {
+          [pCodeBtn, pDocBtn, pPrevBtn].forEach((b) => b.classList.remove("active"));
+          document.getElementById("progCodePane").style.display = tab === "code" ? "block" : "none";
+          document.getElementById("progDocPane").style.display = tab === "doc" ? "block" : "none";
+          document.getElementById("progPreviewPane").style.display = tab === "prev" ? "block" : "none";
+          if (tab === "code") pCodeBtn.classList.add("active");
+          if (tab === "doc") pDocBtn.classList.add("active");
+          if (tab === "prev") {
+            pPrevBtn.classList.add("active");
+            const notesHtml = document.getElementById("progNotesEditor").innerHTML || "";
+            const codeEsc = (codeBlocks || []).map((b) => `<pre style="background:#f8fafc;color:#0f172a;padding:10px;border:1px solid #cbd5e1;border-radius:4px;font-family:Consolas,monospace;font-size:10pt;overflow-x:auto;">${(b.code || "").replace(/&/g,"&amp;").replace(/</g,"&lt;")}</pre>`).join("");
+            document.getElementById("progNotesPreview").innerHTML = (notesHtml ? notesHtml + "<hr style='margin:10px 0;border:none;border-top:1px solid #e2e8f0;'/>" : "") + codeEsc;
+          }
+        };
+        pCodeBtn.onclick = () => setProgTab("code");
+        pDocBtn.onclick = () => setProgTab("doc");
+        pPrevBtn.onclick = () => setProgTab("prev");
+      }
+      const oEditBtn = document.getElementById("outTabEdit");
+      const oPrevBtn = document.getElementById("outTabPreview");
+      if (oEditBtn && oPrevBtn) {
+        oEditBtn.onclick = () => {
+          oEditBtn.classList.add("active"); oPrevBtn.classList.remove("active");
+          document.getElementById("outDocEditPane").style.display = "block";
+          document.getElementById("outDocPreviewPane").style.display = "none";
+        };
+        oPrevBtn.onclick = () => {
+          oPrevBtn.classList.add("active"); oEditBtn.classList.remove("active");
+          document.getElementById("outDocPreview").innerHTML = document.getElementById("outDocEditor").innerHTML || "<p><em>No output document text entered.</em></p>";
+          document.getElementById("outDocEditPane").style.display = "none";
+          document.getElementById("outDocPreviewPane").style.display = "block";
+        };
       }
       document.getElementById("btnUploadOutDoc").onclick = () => document.getElementById("outDocFileInput").click();
       document.getElementById("outDocFileInput").onchange = async (e) => {
@@ -1395,6 +1517,8 @@
         if (c) {
           document.getElementById("cfgQuickPaper").value = c.paper || "a4paper";
           document.getElementById("cfgQuickOrient").value = c.orientation || "portrait";
+          document.getElementById("cfgQuickFont").value = c.fonts?.main || "Times New Roman";
+          document.getElementById("cfgQuickParSpace").value = c.page_design?.paragraph_spacing_pt ?? 0;
           document.getElementById("cycIncludeDividers").checked = !!c.cycle_layout.include_cycle_pages;
           document.getElementById("cycShowOnEveryPage").checked = c.cycle_layout.show_cycle_on_every_page !== false;
           document.getElementById("cycIncludeDividers").onchange = (e) => { c.cycle_layout.include_cycle_pages = e.target.checked; c.layout.include_cycle_pages = e.target.checked; window.RecordSettings.saveSettings(true); };
