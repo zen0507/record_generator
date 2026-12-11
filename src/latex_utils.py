@@ -214,12 +214,19 @@ def format_html_to_latex(
             self.list_stack: list[str] = []
             self.in_li = False
             self.li_has_text = False
+            self.pending_para = False
+            self.block_has_content = False
             self.in_table = False
             self.table_rows: list[list[str]] = []
             self.cur_row: list[str] = []
             self.in_cell = False
             self.cell_buf: list[str] = []
             self.block_stack: list[str] = []
+
+        def _flush_pending_para(self) -> None:
+            if self.pending_para:
+                self.out.append(rf"\par\vspace{{{par_space_pt:.1f}pt}}" if par_space_pt > 0 else r"\par ")
+                self.pending_para = False
 
         def _wrap_inline(self, text_tex: str) -> str:
             res = text_tex
@@ -265,7 +272,11 @@ def format_html_to_latex(
                 self.inline_stack.append(("".join(opens), "".join(closes)))
             elif t in ("p", "div", "h1", "h2", "h3", "h4"):
                 if self.in_li:
+                    if self.li_has_text:
+                        self.out.append(r"\par ")
+                        self.li_has_text = False
                     return
+                self._flush_pending_para()
                 ta = css.get("text-align", "")
                 acmd = r"\centering " if ta == "center" else (r"\raggedleft " if ta == "right" else (r"\justifying " if ta == "justify" else ""))
                 bold_open = r"\textbf{" if t.startswith("h") else ""
@@ -295,9 +306,15 @@ def format_html_to_latex(
                 if m_mb:
                     v = float(m_mb.group(1))
                     mb_val = v * 0.75 if m_mb.group(2) == "px" else v
+                self.block_has_content = False
                 self.out.append(f"{{{acmd}{lh_cmd}{ind_cmd}{bold_open}")
                 self.block_stack.append(f"{bold_close}\\par}}\\vspace{{{mb_val:.1f}pt}}")
+            elif t == "blockquote":
+                if not self.in_li and not self.in_cell:
+                    self._flush_pending_para()
             elif t == "ol":
+                if not self.in_li and not self.in_cell:
+                    self._flush_pending_para()
                 ltype = attr_map.get("type", "") or css.get("list-style-type", "")
                 lbl = r"\Alph*." if ltype in ("A", "upper-alpha") else (r"\alph*." if ltype in ("a", "lower-alpha") else (r"\Roman*." if ltype in ("I", "upper-roman") else (r"\roman*." if ltype in ("i", "lower-roman") else r"\arabic*.")))
                 is_nested = len(self.list_stack) > 0
@@ -306,6 +323,8 @@ def format_html_to_latex(
                 self.out.append(rf"\begin{{enumerate}}[label={lbl}, leftmargin={lm}, itemsep={sep}, parsep=0pt, topsep={sep}, partopsep=0pt]")
                 self.list_stack.append("ol")
             elif t == "ul":
+                if not self.in_li and not self.in_cell:
+                    self._flush_pending_para()
                 ltype = (attr_map.get("type", "") or css.get("list-style-type", "")).lower()
                 is_nested = len(self.list_stack) > 0
                 if not ltype:
@@ -341,8 +360,14 @@ def format_html_to_latex(
                 self.out.append(r"\item ")
             elif t == "br":
                 if not self.in_cell:
-                    self.out.append(r"\\ ")
+                    if self.block_stack and not self.block_has_content and not self.in_li:
+                        self.out.append(r"\mbox{}")
+                        self.block_has_content = True
+                    else:
+                        self.out.append(r"\leavevmode\\ ")
             elif t == "table":
+                if not self.in_li and not self.in_cell:
+                    self._flush_pending_para()
                 self.in_table = True
                 self.table_rows = []
             elif t == "tr" and self.in_table:
@@ -361,6 +386,11 @@ def format_html_to_latex(
                     return
                 if self.block_stack:
                     self.out.append(self.block_stack.pop())
+                self.pending_para = False
+                self.block_has_content = False
+            elif t == "blockquote":
+                if not self.in_li and not self.in_cell:
+                    self._flush_pending_para()
             elif t == "ol":
                 if self.list_stack and self.list_stack[-1] == "ol":
                     self.list_stack.pop()
@@ -404,9 +434,15 @@ def format_html_to_latex(
             if self.in_cell:
                 self.cell_buf.append(tex)
             else:
+                if self.in_li:
+                    self.li_has_text = True
+                else:
+                    self.pending_para = True
+                    self.block_has_content = True
                 self.out.append(tex)
 
         def finish(self) -> str:
+            self._flush_pending_para()
             while self.block_stack:
                 self.out.append(self.block_stack.pop())
             while self.list_stack:
@@ -836,12 +872,19 @@ def format_html_to_latex(
             self.list_stack: list[str] = []
             self.in_li = False
             self.li_has_text = False
+            self.pending_para = False
+            self.block_has_content = False
             self.in_table = False
             self.table_rows: list[list[str]] = []
             self.cur_row: list[str] = []
             self.in_cell = False
             self.cell_buf: list[str] = []
             self.block_stack: list[str] = []
+
+        def _flush_pending_para(self) -> None:
+            if self.pending_para:
+                self.out.append(rf"\par\vspace{{{par_space_pt:.1f}pt}}" if par_space_pt > 0 else r"\par ")
+                self.pending_para = False
 
         def _wrap_inline(self, text_tex: str) -> str:
             res = text_tex
@@ -887,7 +930,11 @@ def format_html_to_latex(
                 self.inline_stack.append(("".join(opens), "".join(closes)))
             elif t in ("p", "div", "h1", "h2", "h3", "h4"):
                 if self.in_li:
+                    if self.li_has_text:
+                        self.out.append(r"\par ")
+                        self.li_has_text = False
                     return
+                self._flush_pending_para()
                 ta = css.get("text-align", "")
                 acmd = r"\centering " if ta == "center" else (r"\raggedleft " if ta == "right" else (r"\justifying " if ta == "justify" else ""))
                 bold_open = r"\textbf{" if t.startswith("h") else ""
@@ -917,9 +964,15 @@ def format_html_to_latex(
                 if m_mb:
                     v = float(m_mb.group(1))
                     mb_val = v * 0.75 if m_mb.group(2) == "px" else v
+                self.block_has_content = False
                 self.out.append(f"{{{acmd}{lh_cmd}{ind_cmd}{bold_open}")
                 self.block_stack.append(f"{bold_close}\\par}}\\vspace{{{mb_val:.1f}pt}}")
+            elif t == "blockquote":
+                if not self.in_li and not self.in_cell:
+                    self._flush_pending_para()
             elif t == "ol":
+                if not self.in_li and not self.in_cell:
+                    self._flush_pending_para()
                 ltype = attr_map.get("type", "") or css.get("list-style-type", "")
                 lbl = r"\Alph*." if ltype in ("A", "upper-alpha") else (r"\alph*." if ltype in ("a", "lower-alpha") else (r"\Roman*." if ltype in ("I", "upper-roman") else (r"\roman*." if ltype in ("i", "lower-roman") else r"\arabic*.")))
                 is_nested = len(self.list_stack) > 0
@@ -928,6 +981,8 @@ def format_html_to_latex(
                 self.out.append(rf"\begin{{enumerate}}[label={lbl}, leftmargin={lm}, itemsep={sep}, parsep=0pt, topsep={sep}, partopsep=0pt]")
                 self.list_stack.append("ol")
             elif t == "ul":
+                if not self.in_li and not self.in_cell:
+                    self._flush_pending_para()
                 ltype = (attr_map.get("type", "") or css.get("list-style-type", "")).lower()
                 is_nested = len(self.list_stack) > 0
                 if not ltype:
@@ -963,8 +1018,14 @@ def format_html_to_latex(
                 self.out.append(r"\item ")
             elif t == "br":
                 if not self.in_cell:
-                    self.out.append(r"\\ ")
+                    if self.block_stack and not self.block_has_content and not self.in_li:
+                        self.out.append(r"\mbox{}")
+                        self.block_has_content = True
+                    else:
+                        self.out.append(r"\leavevmode\\ ")
             elif t == "table":
+                if not self.in_li and not self.in_cell:
+                    self._flush_pending_para()
                 self.in_table = True
                 self.table_rows = []
             elif t == "tr" and self.in_table:
@@ -983,6 +1044,11 @@ def format_html_to_latex(
                     return
                 if self.block_stack:
                     self.out.append(self.block_stack.pop())
+                self.pending_para = False
+                self.block_has_content = False
+            elif t == "blockquote":
+                if not self.in_li and not self.in_cell:
+                    self._flush_pending_para()
             elif t == "ol":
                 if self.list_stack and self.list_stack[-1] == "ol":
                     self.list_stack.pop()
@@ -1026,9 +1092,15 @@ def format_html_to_latex(
             if self.in_cell:
                 self.cell_buf.append(tex)
             else:
+                if self.in_li:
+                    self.li_has_text = True
+                else:
+                    self.pending_para = True
+                    self.block_has_content = True
                 self.out.append(tex)
 
         def finish(self) -> str:
+            self._flush_pending_para()
             while self.block_stack:
                 self.out.append(self.block_stack.pop())
             while self.list_stack:
