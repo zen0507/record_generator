@@ -257,6 +257,9 @@ body {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+#btnMobileMenu { display: none; }
+  gap: 10px;
   flex-wrap: wrap;
 }
 
@@ -1167,6 +1170,7 @@ body.beginner-mode .advanced-only { display: none !important; }
 }
 
 @media (max-width: 768px) {
+  #btnMobileMenu { display: inline-flex; }
   .sidebar { position: fixed; left: 0; top: 0; bottom: 0; transform: translateX(-100%); }
   .sidebar.mobile-open { transform: translateX(0); }
   .form-grid { grid-template-columns: 1fr 1fr; }
