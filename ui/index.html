@@ -42,17 +42,21 @@
       </div>
 
       <nav class="sb-nav" id="verticalWorkflowNav">
-        <button type="button" class="sb-item active" data-step="1"><span class="sb-step-num">1</span><span class="sb-label">Create Document</span></button>
-        <button type="button" class="sb-item" data-step="2"><span class="sb-step-num">2</span><span class="sb-label">Configure</span></button>
-        <button type="button" class="sb-item" data-step="3"><span class="sb-step-num">3</span><span class="sb-label">Cycles</span></button>
-        <button type="button" class="sb-item" data-step="4"><span class="sb-step-num">4</span><span class="sb-label">Programs</span></button>
-        <button type="button" class="sb-item" data-step="5"><span class="sb-step-num">5</span><span class="sb-label">AIM &amp; Content</span></button>
-        <button type="button" class="sb-item" data-step="6"><span class="sb-step-num">6</span><span class="sb-label">Source Code</span></button>
-        <button type="button" class="sb-item" data-step="7"><span class="sb-step-num">7</span><span class="sb-label">Output Images</span></button>
-        <button type="button" class="sb-item" data-step="8"><span class="sb-step-num">8</span><span class="sb-label">Page Design</span></button>
-        <button type="button" class="sb-item" data-step="9"><span class="sb-step-num">9</span><span class="sb-label">Page Numbering</span></button>
-        <button type="button" class="sb-item" data-step="10"><span class="sb-step-num">10</span><span class="sb-label">Preview</span></button>
-        <button type="button" class="sb-item" data-step="11"><span class="sb-step-num">11</span><span class="sb-label">Generate PDF</span></button>
+        <div class="sb-group-label">Document</div>
+        <button type="button" class="sb-item active" data-step="1" title="Document Details"><span class="sb-step-num">1</span><i data-lucide="file-text" class="sb-icon"></i><span class="sb-label">Document Details</span></button>
+        <button type="button" class="sb-item" data-step="2" title="Configure Document"><span class="sb-step-num">2</span><i data-lucide="sliders-horizontal" class="sb-icon"></i><span class="sb-label">Configure</span></button>
+        <button type="button" class="sb-item" data-step="3" title="Cycles"><span class="sb-step-num">3</span><i data-lucide="layers" class="sb-icon"></i><span class="sb-label">Cycles</span></button>
+        <button type="button" class="sb-item" data-step="4" title="Programs"><span class="sb-step-num">4</span><i data-lucide="folder-kanban" class="sb-icon"></i><span class="sb-label">Programs</span></button>
+        <div class="sb-group-label">Content</div>
+        <button type="button" class="sb-item" data-step="5" title="AIM & Content"><span class="sb-step-num">5</span><i data-lucide="align-left" class="sb-icon"></i><span class="sb-label">AIM &amp; Content</span></button>
+        <button type="button" class="sb-item" data-step="6" title="Source Code"><span class="sb-step-num">6</span><i data-lucide="code-2" class="sb-icon"></i><span class="sb-label">Source Code</span></button>
+        <button type="button" class="sb-item" data-step="7" title="Output"><span class="sb-step-num">7</span><i data-lucide="image" class="sb-icon"></i><span class="sb-label">Output</span></button>
+        <div class="sb-group-label">Design</div>
+        <button type="button" class="sb-item" data-step="8" title="Page Design"><span class="sb-step-num">8</span><i data-lucide="palette" class="sb-icon"></i><span class="sb-label">Page Design</span></button>
+        <button type="button" class="sb-item" data-step="9" title="Page Numbering"><span class="sb-step-num">9</span><i data-lucide="hash" class="sb-icon"></i><span class="sb-label">Page Numbering</span></button>
+        <div class="sb-group-label">Finalize</div>
+        <button type="button" class="sb-item" data-step="10" title="Preview"><span class="sb-step-num">10</span><i data-lucide="eye" class="sb-icon"></i><span class="sb-label">Preview</span></button>
+        <button type="button" class="sb-item" data-step="11" title="Generate PDF"><span class="sb-step-num">11</span><i data-lucide="file-check-2" class="sb-icon"></i><span class="sb-label">Generate PDF</span></button>
       </nav>
 
       <div class="sb-footer">
@@ -89,6 +93,9 @@
           </button>
           <button class="btn btn-success btn-sm" id="btnGenerate" type="button" title="Ctrl+Enter">
             <i data-lucide="file-check" style="width:15px;height:15px;"></i> Generate PDF
+          </button>
+          <button type="button" class="btn btn-icon btn-sm btn-ghost" id="btnShortcuts" title="Keyboard shortcuts">
+            <i data-lucide="help-circle" style="width:16px;height:16px;"></i>
           </button>
           <a class="btn btn-sm" id="btnOpenPdf" href="/api/download-pdf" target="_blank" style="display:none;">
             <i data-lucide="download" style="width:15px;height:15px;"></i> Download
@@ -769,6 +776,37 @@
     </div>
   </div>
 
+  <!-- Unsaved Changes Confirmation Modal -->
+  <div id="unsavedModal" class="modal-backdrop">
+    <div class="modal-card" style="max-width:440px;">
+      <h3 style="margin:0 0 6px;">Unsaved Changes</h3>
+      <p class="hint" style="margin:0 0 14px;">You have unsaved edits in the current program. Would you like to save them before continuing?</p>
+      <div style="display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap;">
+        <button type="button" class="btn btn-ghost" id="btnUnsavedStay">Stay Here</button>
+        <button type="button" class="btn btn-outline" id="btnUnsavedDiscard">Discard</button>
+        <button type="button" class="btn btn-primary" id="btnUnsavedSave">Save &amp; Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Keyboard Shortcuts Modal -->
+  <div id="shortcutsModal" class="modal-backdrop">
+    <div class="modal-card" style="max-width:440px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="margin:0;">Keyboard Shortcuts</h3>
+        <button type="button" class="btn btn-icon btn-sm btn-ghost" id="btnCloseShortcuts" title="Close">✕</button>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr auto; gap:8px 14px; font-size:0.86rem;">
+        <span>Save current program or settings</span><kbd>Ctrl + S</kbd>
+        <span>Compile &amp; Generate PDF</span><kbd>Ctrl + Enter</kbd>
+        <span>Indent list item (nested level)</span><kbd>Tab</kbd>
+        <span>Outdent list item</span><kbd>Shift + Tab</kbd>
+        <span>Bold / Italic / Underline</span><kbd>Ctrl + B / I / U</kbd>
+        <span>Close open modal</span><kbd>Esc</kbd>
+      </div>
+    </div>
+  </div>
+
   <script>
     const DEFAULT_RESULT = document.getElementById("resultInput").value;
     let experiments = [];
@@ -823,7 +861,8 @@
     document.getElementById("btnModeAdvanced").onclick = () => setAppMode("advanced");
 
     /* ---------------- VERTICAL WORKFLOW NAVIGATION ---------------- */
-    function goToStep(stepNum) {
+    let _pendingStepTarget = null;
+    function _applyStepNavigation(stepNum) {
       currentStep = Math.max(1, Math.min(11, stepNum));
       document.querySelectorAll(".view-pane").forEach((v) => v.classList.remove("active"));
       document.getElementById("step-" + currentStep).classList.add("active");
@@ -854,6 +893,16 @@
         document.getElementById("genSummaryText").textContent =
           `Ready to compile ${experiments.length} program(s) across ${cycCount} cycle(s) using your current Page Design and Page Numbering settings.`;
       }
+    }
+    function goToStep(stepNum, skipDirtyCheck = false) {
+      const target = Math.max(1, Math.min(11, stepNum));
+      const editingSteps = new Set([4, 5, 6, 7]);
+      if (!skipDirtyCheck && window._hasUnsavedProgramChanges && editingSteps.has(currentStep) && !editingSteps.has(target) && target !== currentStep) {
+        _pendingStepTarget = target;
+        document.getElementById("unsavedModal").style.display = "flex";
+        return;
+      }
+      _applyStepNavigation(target);
     }
 
     document.querySelectorAll("#verticalWorkflowNav .sb-item").forEach((btn) => {
@@ -1493,8 +1542,39 @@
       }
     };
 
+    document.getElementById("btnShortcuts").onclick = () => { document.getElementById("shortcutsModal").style.display = "flex"; };
+    document.getElementById("btnCloseShortcuts").onclick = () => { document.getElementById("shortcutsModal").style.display = "none"; };
+    document.getElementById("btnUnsavedStay").onclick = () => {
+      _pendingStepTarget = null;
+      document.getElementById("unsavedModal").style.display = "none";
+    };
+    document.getElementById("btnUnsavedDiscard").onclick = () => {
+      const target = _pendingStepTarget;
+      _pendingStepTarget = null;
+      document.getElementById("unsavedModal").style.display = "none";
+      setSaveStatus("saved");
+      if (target) goToStep(target, true);
+    };
+    document.getElementById("btnUnsavedSave").onclick = async () => {
+      const ok = await saveCurrentProgramNow();
+      if (!ok) return;
+      const target = _pendingStepTarget;
+      _pendingStepTarget = null;
+      document.getElementById("unsavedModal").style.display = "none";
+      if (target) goToStep(target, true);
+    };
+    ["unsavedModal", "shortcutsModal", "extractModal", "aiModal"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener("click", (e) => { if (e.target === el) el.style.display = "none"; });
+    });
+
     document.addEventListener("keydown", (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+      if (e.key === "Escape") {
+        ["unsavedModal", "shortcutsModal", "extractModal", "aiModal"].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el && el.style.display === "flex") el.style.display = "none";
+        });
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
         e.preventDefault();
         if (currentStep === 8 || currentStep === 9) document.getElementById("btnSaveSettings").click();
         else saveCurrentProgramNow();
