@@ -202,95 +202,316 @@ def format_html_to_latex(
     par_space_pt = float(section_cfg.get("paragraph_spacing_pt", 2))
     align = section_cfg.get("body_alignment", "left")
     align_cmd = r"\centering" if align == "center" else (r"\raggedleft" if align == "right" else r"\justifying" if align == "justify" else r"\raggedright")
+    body_font = (section_cfg.get("body_font") or "").strip()
+    global_main_font = (global_cfg.get("fonts", {}).get("main") or "").strip()
+    font_cmd = rf"\fontspec{{{body_font}}}" if (body_font and body_font != global_main_font) else ""
 
-    class _AimHtmlParser(HTMLParser):
+    class _Node:
+        __slots__ = ("tag", "attrs", "css", "children", "text")
+
+        def __init__(self, tag: str, attrs: dict[str, str] | None = None, css: dict[str, str] | None = None, text: str = "") -> None:
+            self.tag = tag
+            self.attrs = attrs or {}
+            self.css = css or {}
+            self.children: list[_Node] = []
+            self.text = text
+
+    class _DomBuilder(HTMLParser):
+        _VOID_TAGS = frozenset({"br", "img", "hr", "meta", "link", "input"})
+
         def __init__(self) -> None:
             super().__init__(convert_charrefs=True)
-            self.out: list[str] = [
-                rf"\begin{{list}}{{}}{{\setlength{{\leftmargin}}{{{indent_in}in}}\setlength{{\itemindent}}{{0pt}}\setlength{{\parsep}}{{0pt}}\setlength{{\topsep}}{{0pt}}\setlength{{\partopsep}}{{0pt}}}}",
-                rf"\item[] \fontsize{{{font_pt}}}{{{leading_pt}}}\selectfont{align_cmd}",
-            ]
-            self.inline_stack: list[tuple[str, str]] = []
-            self.list_stack: list[str] = []
-            self.in_li = False
-            self.li_has_text = False
-            self.pending_para = False
-            self.block_has_content = False
-            self.in_table = False
-            self.table_rows: list[list[str]] = []
-            self.cur_row: list[str] = []
-            self.in_cell = False
-            self.cell_buf: list[str] = []
-            self.block_stack: list[str] = []
-
-        def _flush_pending_para(self) -> None:
-            if self.pending_para:
-                self.out.append(rf"\par\vspace{{{par_space_pt:.1f}pt}}" if par_space_pt > 0 else r"\par ")
-                self.pending_para = False
-
-        def _wrap_inline(self, text_tex: str) -> str:
-            res = text_tex
-            for open_cmd, close_cmd in reversed(self.inline_stack):
-                res = f"{open_cmd}{res}{close_cmd}"
-            return res
+            self.root = _Node("#root")
+            self.stack: list[_Node] = [self.root]
 
         def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
             t = tag.lower()
             attr_map = {k.lower(): (v or "") for k, v in attrs}
             css = _parse_css_style(attr_map.get("style", ""))
+            node = _Node(t, attr_map, css)
+            self.stack[-1].children.append(node)
+            if t not in self._VOID_TAGS:
+                self.stack.append(node)
 
-            if t in ("b", "strong"):
-                self.inline_stack.append((r"\textbf{", "}"))
-            elif t in ("i", "em"):
-                self.inline_stack.append((r"\textit{", "}"))
-            elif t == "u":
-                self.inline_stack.append((r"\underline{", "}"))
-            elif t in ("span", "font"):
-                opens, closes = [], []
-                fw = css.get("font-weight", "")
-                if fw in ("bold", "700", "600"):
-                    opens.append(r"\textbf{"); closes.insert(0, "}")
-                if css.get("font-style") == "italic":
-                    opens.append(r"\textit{"); closes.insert(0, "}")
-                if "underline" in css.get("text-decoration", ""):
-                    opens.append(r"\underline{"); closes.insert(0, "}")
-                col = _css_color_to_hex(css.get("color") or attr_map.get("color", ""))
-                if col:
-                    opens.append(rf"{{\color[HTML]{{{col}}}"); closes.insert(0, "}")
-                bg = _css_color_to_hex(css.get("background-color", ""))
-                if bg:
-                    opens.append(rf"\colorbox[HTML]{{{bg}}}{{"); closes.insert(0, "}")
-                fs = css.get("font-size", "")
-                m_fs = re.match(r"([\d.]+)\s*(pt|px)", fs)
-                if m_fs:
-                    val = float(m_fs.group(1))
-                    pt = val * 0.75 if m_fs.group(2) == "px" else val
-                    opens.append(rf"{{\fontsize{{{pt:.1f}}}{{{pt + 4:.1f}}}\selectfont "); closes.insert(0, "}")
-                ff = (css.get("font-family") or attr_map.get("face", "")).split(",")[0].strip(" '\"")
-                if ff:
-                    opens.append(rf"{{\fontspec{{{ff}}}"); closes.insert(0, "}")
-                self.inline_stack.append(("".join(opens), "".join(closes)))
-            elif t in ("p", "div", "h1", "h2", "h3", "h4"):
-                if self.in_li:
-                    if self.li_has_text:
-                        self.out.append(r"\par ")
-                        self.li_has_text = False
-                    return
-                self._flush_pending_para()
-                ta = css.get("text-align", "")
+        def handle_endtag(self, tag: str) -> None:
+            t = tag.lower()
+            for i in range(len(self.stack) - 1, 0, -1):
+                if self.stack[i].tag == t:
+                    del self.stack[i:]
+                    break
+
+        def handle_data(self, data: str) -> None:
+            if not data:
+                return
+            clean = data.replace("\r\n", "\n").replace("\u00a0", " ")
+            if not clean.strip() and "\n" in clean:
+                return
+            self.stack[-1].children.append(_Node("#text", text=clean))
+
+    builder = _DomBuilder()
+    builder.feed(html_str)
+    builder.close()
+
+    _BLOCK_TAGS = frozenset({"p", "div", "h1", "h2", "h3", "h4", "blockquote", "ol", "ul", "table", "hr"})
+    _INLINE_TAGS = frozenset({"#text", "b", "strong", "i", "em", "u", "span", "font", "a", "br", "code"})
+    _HEADING_PTS = {"h1": font_pt + 4.0, "h2": font_pt + 2.5, "h3": font_pt + 1.5, "h4": font_pt + 0.5}
+
+    def _has_content(node: _Node, include_lists: bool = True) -> bool:
+        if node.tag == "#text":
+            return bool(node.text.strip())
+        if node.tag in ("img", "table", "hr"):
+            return True
+        if node.tag in ("ol", "ul"):
+            if not include_lists:
+                return False
+            return any(_has_content(c, True) for c in node.children if c.tag in ("li", "ol", "ul"))
+        return any(_has_content(c, include_lists) for c in node.children)
+
+    def _has_only_br(nodes: list[_Node]) -> bool:
+        has_br = False
+        for n in nodes:
+            if n.tag == "br":
+                has_br = True
+            elif n.tag == "#text" and not n.text.strip():
+                continue
+            elif _has_content(n, True):
+                return False
+        return has_br
+
+    def _trim_trailing_br(nodes: list[_Node]) -> list[_Node]:
+        res = list(nodes)
+        while res and (res[-1].tag == "br" or (res[-1].tag == "#text" and not res[-1].text.strip())):
+            res.pop()
+        return res
+
+    def _parse_pt_len(val: str) -> float:
+        m = re.match(r"([\d.]+)\s*(pt|px|in)", val or "")
+        if not m:
+            return 0.0
+        v = float(m.group(1))
+        u = m.group(2)
+        return v * 0.75 if u == "px" else (v * 72.0 if u == "in" else v)
+
+    def _render_inline_node(node: _Node) -> str:
+        if node.tag == "#text":
+            return escape_latex_text(node.text)
+        if node.tag == "br":
+            return r"\leavevmode\\ "
+        if node.tag == "img":
+            raw_path = node.attrs.get("data-path", "").strip()
+            if not raw_path:
+                src = node.attrs.get("src", "")
+                if "path=" in src:
+                    qs = parse_qs(urlparse(src).query)
+                    raw_path = unquote(qs.get("path", [""])[0])
+            if raw_path:
+                p = Path(raw_path)
+                if not p.is_absolute() and base_dir is not None:
+                    p = (base_dir / p).resolve()
+                if p.exists():
+                    w_pct = 0.85
+                    mw = node.css.get("max-width", "") or node.css.get("width", "")
+                    m_w = re.match(r"(\d+)\s*%", mw)
+                    if m_w:
+                        w_pct = max(0.2, min(1.0, int(m_w.group(1)) / 100.0))
+                    return rf"\par\vspace{{4pt}}{{\centering\includegraphics[width={w_pct:.2f}\linewidth,keepaspectratio]{{{p.as_posix()}}}\par}}\vspace{{4pt}}"
+            return ""
+        inner = "".join(_render_inline_node(c) for c in node.children)
+        if not inner:
+            return ""
+        if node.tag in ("b", "strong"):
+            return rf"\textbf{{{inner}}}"
+        if node.tag in ("i", "em"):
+            return rf"\textit{{{inner}}}"
+        if node.tag == "u":
+            return rf"\underline{{{inner}}}"
+        if node.tag == "a":
+            return rf"{{\color[HTML]{{1D4ED8}}\underline{{{inner}}}}}"
+        if node.tag in ("span", "font"):
+            opens, closes = [], []
+            fw = node.css.get("font-weight", "")
+            if fw in ("bold", "700", "600"):
+                opens.append(r"\textbf{"); closes.insert(0, "}")
+            if node.css.get("font-style") == "italic":
+                opens.append(r"\textit{"); closes.insert(0, "}")
+            if "underline" in node.css.get("text-decoration", ""):
+                opens.append(r"\underline{"); closes.insert(0, "}")
+            col = _css_color_to_hex(node.css.get("color") or node.attrs.get("color", ""))
+            if col:
+                opens.append(rf"{{\color[HTML]{{{col}}}"); closes.insert(0, "}")
+            bg = _css_color_to_hex(node.css.get("background-color", ""))
+            if bg:
+                opens.append(rf"\colorbox[HTML]{{{bg}}}{{"); closes.insert(0, "}")
+            fs = node.css.get("font-size", "")
+            m_fs = re.match(r"([\d.]+)\s*(pt|px)", fs)
+            if m_fs:
+                val = float(m_fs.group(1))
+                pt = val * 0.75 if m_fs.group(2) == "px" else val
+                opens.append(rf"{{\fontsize{{{pt:.1f}}}{{{pt + 4:.1f}}}\selectfont "); closes.insert(0, "}")
+            ff = (node.css.get("font-family") or node.attrs.get("face", "")).split(",")[0].strip(" '\"")
+            if ff:
+                opens.append(rf"{{\fontspec{{{ff}}}"); closes.insert(0, "}")
+            return "".join(opens) + inner + "".join(closes)
+        return inner
+
+    def _render_table(tbl: _Node) -> str:
+        rows: list[list[str]] = []
+        def _collect_rows(n: _Node) -> None:
+            for c in n.children:
+                if c.tag == "tr":
+                    cur = []
+                    for cell in c.children:
+                        if cell.tag in ("td", "th"):
+                            cur.append("".join(_render_inline_node(cc) for cc in cell.children).strip())
+                    if cur:
+                        rows.append(cur)
+                elif c.tag in ("thead", "tbody", "tfoot"):
+                    _collect_rows(c)
+        _collect_rows(tbl)
+        if not rows:
+            return ""
+        cols = max(len(r) for r in rows)
+        col_spec = "|" + "l|" * cols
+        parts = [r"\vspace{4pt}\begin{longtable}{" + col_spec + r"}\hline"]
+        for ri, row in enumerate(rows):
+            padded = list(row) + [""] * (cols - len(row))
+            cells = [rf"\textbf{{{c}}}" if ri == 0 else c for c in padded]
+            parts.append(" & ".join(cells) + r" \\ \hline")
+            if ri == 0:
+                parts.append(r"\endhead")
+        parts.append(r"\end{longtable}\vspace{4pt}")
+        return "\n".join(parts)
+
+    def _render_list(list_node: _Node, depth: int) -> str:
+        items = [c for c in list_node.children if c.tag in ("li", "ol", "ul") and _has_content(c, True)]
+        if not items:
+            return ""
+        is_ol = list_node.tag == "ol"
+        sep = "1pt" if depth > 0 else "1.5pt"
+        if is_ol:
+            ltype = list_node.attrs.get("type", "") or list_node.css.get("list-style-type", "")
+            lbl = r"\Alph*." if ltype in ("A", "upper-alpha") else (r"\alph*." if ltype in ("a", "lower-alpha") else (r"\Roman*." if ltype in ("I", "upper-roman") else (r"\roman*." if ltype in ("i", "lower-roman") else r"\arabic*.")))
+            env_open = rf"\begin{{enumerate}}[label={lbl}, leftmargin=0.25in, itemsep={sep}, parsep=0pt, topsep={sep}, partopsep=0pt]"
+            env_close = r"\end{enumerate}"
+        else:
+            ltype = (list_node.attrs.get("type", "") or list_node.css.get("list-style-type", "")).lower()
+            if not ltype:
+                ltype = "circle" if depth > 0 else "disc"
+            lbl = r"$\circ$" if ltype == "circle" else (r"\rule{0.75ex}{0.75ex}" if ltype == "square" else r"\textbullet")
+            env_open = rf"\begin{{itemize}}[label={lbl}, leftmargin=0.25in, itemsep={sep}, parsep=0pt, topsep={sep}, partopsep=0pt]"
+            env_close = r"\end{itemize}"
+
+        parts = [env_open]
+        for child in items:
+            if child.tag in ("ol", "ul"):
+                parts.append(r"\item[] " + _render_list(child, depth + 1) + "\n")
+                continue
+            has_own_content = _has_content(child, include_lists=False)
+            if not has_own_content:
+                sub_parts = [_render_list(sub, depth + 1) for sub in child.children if sub.tag in ("ol", "ul") and _has_content(sub, True)]
+                if sub_parts:
+                    parts.append(r"\item[] " + "".join(sub_parts) + "\n")
+                continue
+            li_parts = [r"\item "]
+            # Render children of <li> preserving paragraphs and nested lists
+            inline_buf: list[_Node] = []
+            emitted_para_in_li = False
+            def _flush_li_inline() -> None:
+                nonlocal emitted_para_in_li
+                trimmed = _trim_trailing_br(inline_buf)
+                inline_buf.clear()
+                txt = "".join(_render_inline_node(x) for x in trimmed)
+                if txt.strip():
+                    if emitted_para_in_li:
+                        li_parts.append(r"\par ")
+                    li_parts.append(txt)
+                    emitted_para_in_li = True
+            for lc in child.children:
+                if lc.tag in ("ol", "ul"):
+                    _flush_li_inline()
+                    li_parts.append(_render_list(lc, depth + 1))
+                elif lc.tag in ("p", "div", "h1", "h2", "h3", "h4"):
+                    _flush_li_inline()
+                    sub_trimmed = _trim_trailing_br(lc.children)
+                    sub_txt = "".join(_render_inline_node(x) for x in sub_trimmed)
+                    if sub_txt.strip():
+                        if emitted_para_in_li:
+                            li_parts.append(r"\par ")
+                        if lc.tag.startswith("h"):
+                            sub_txt = rf"\textbf{{{sub_txt}}}"
+                        li_parts.append(sub_txt)
+                        emitted_para_in_li = True
+                elif lc.tag == "table":
+                    _flush_li_inline()
+                    li_parts.append(_render_table(lc))
+                else:
+                    inline_buf.append(lc)
+            _flush_li_inline()
+            li_parts.append("\n")
+            parts.append("".join(li_parts))
+        parts.append(env_close)
+        return "".join(parts)
+
+    def _render_block_sequence(nodes: list[_Node], depth: int = 0) -> str:
+        parts: list[str] = []
+        inline_buf: list[_Node] = []
+
+        def _flush_inline_para() -> None:
+            if not inline_buf:
+                return
+            if _has_only_br(inline_buf):
+                inline_buf.clear()
+                parts.append(rf"{{\mbox{{}}\par}}\vspace{{{par_space_pt:.1f}pt}}")
+                return
+            trimmed = _trim_trailing_br(inline_buf)
+            inline_buf.clear()
+            txt = "".join(_render_inline_node(x) for x in trimmed)
+            if txt.strip():
+                parts.append(rf"{{{txt}\par}}\vspace{{{par_space_pt:.1f}pt}}")
+
+        for n in nodes:
+            if n.tag in _INLINE_TAGS or n.tag not in _BLOCK_TAGS:
+                inline_buf.append(n)
+                continue
+            _flush_inline_para()
+            if n.tag == "hr":
+                parts.append(r"\par\vspace{3pt}\noindent\rule{\linewidth}{0.4pt}\par\vspace{3pt}")
+            elif n.tag in ("ol", "ul"):
+                parts.append(_render_list(n, depth))
+            elif n.tag == "table":
+                parts.append(_render_table(n))
+            elif n.tag == "blockquote":
+                if not _has_content(n, True):
+                    continue
+                ml_pt = _parse_pt_len(n.css.get("margin-left") or n.css.get("padding-left") or "")
+                skip_pt = ml_pt if ml_pt > 0 else 28.0
+                inner = _render_block_sequence(n.children, depth)
+                if inner.strip():
+                    parts.append(rf"{{\addtolength{{\leftskip}}{{{skip_pt:.1f}pt}}{inner}}}")
+            elif n.tag in ("p", "div", "h1", "h2", "h3", "h4"):
+                # If block contains nested block tags (e.g. div wrapping p/ol/ul), recurse
+                if any(c.tag in _BLOCK_TAGS for c in n.children):
+                    ml_pt = _parse_pt_len(n.css.get("margin-left") or n.css.get("padding-left") or "")
+                    inner = _render_block_sequence(n.children, depth)
+                    if inner.strip():
+                        if ml_pt > 0:
+                            parts.append(rf"{{\addtolength{{\leftskip}}{{{ml_pt:.1f}pt}}{inner}}}")
+                        else:
+                            parts.append(inner)
+                    continue
+                if _has_only_br(n.children):
+                    parts.append(rf"{{\mbox{{}}\par}}\vspace{{{par_space_pt:.1f}pt}}")
+                    continue
+                trimmed = _trim_trailing_br(n.children)
+                txt = "".join(_render_inline_node(x) for x in trimmed)
+                if not txt.strip():
+                    continue
+                ta = n.css.get("text-align", "")
                 acmd = r"\centering " if ta == "center" else (r"\raggedleft " if ta == "right" else (r"\justifying " if ta == "justify" else ""))
-                bold_open = r"\textbf{" if t.startswith("h") else ""
-                bold_close = "}" if t.startswith("h") else ""
-                ind_cmd = ""
-                ml_str = css.get("margin-left") or css.get("padding-left") or ""
-                m_ml = re.match(r"([\d.]+)\s*(pt|px|in)", ml_str)
-                if m_ml:
-                    v = float(m_ml.group(1))
-                    pt_v = v * 0.75 if m_ml.group(2) == "px" else (v * 72.0 if m_ml.group(2) == "in" else v)
-                    if pt_v > 0:
-                        ind_cmd = rf"\hspace*{{{pt_v:.1f}pt}}"
+                ml_pt = _parse_pt_len(n.css.get("margin-left") or n.css.get("padding-left") or "")
+                ind_cmd = rf"\addtolength{{\leftskip}}{{{ml_pt:.1f}pt}}" if ml_pt > 0 else ""
                 lh_cmd = ""
-                lh_str = css.get("line-height", "")
+                lh_str = n.css.get("line-height", "")
                 m_lh = re.match(r"([\d.]+)\s*(pt|px)?$", lh_str)
                 if m_lh:
                     v = float(m_lh.group(1))
@@ -301,160 +522,24 @@ def format_html_to_latex(
                         lh_cmd = rf"\fontsize{{{font_pt}}}{{{v * 0.75:.1f}}}\selectfont "
                     elif 0.8 <= v <= 3.0:
                         lh_cmd = rf"\fontsize{{{font_pt}}}{{{font_pt * v:.1f}}}\selectfont "
+                if n.tag in _HEADING_PTS:
+                    hpt = _HEADING_PTS[n.tag]
+                    txt = rf"{{\fontsize{{{hpt:.1f}}}{{{hpt + 4:.1f}}}\selectfont\textbf{{{txt}}}}}"
                 mb_val = par_space_pt
-                m_mb = re.match(r"([\d.]+)\s*(pt|px)", css.get("margin-bottom", ""))
-                if m_mb:
-                    v = float(m_mb.group(1))
-                    mb_val = v * 0.75 if m_mb.group(2) == "px" else v
-                self.block_has_content = False
-                self.out.append(f"{{{acmd}{lh_cmd}{ind_cmd}{bold_open}")
-                self.block_stack.append(f"{bold_close}\\par}}\\vspace{{{mb_val:.1f}pt}}")
-            elif t == "blockquote":
-                if not self.in_li and not self.in_cell:
-                    self._flush_pending_para()
-            elif t == "ol":
-                if not self.in_li and not self.in_cell:
-                    self._flush_pending_para()
-                ltype = attr_map.get("type", "") or css.get("list-style-type", "")
-                lbl = r"\Alph*." if ltype in ("A", "upper-alpha") else (r"\alph*." if ltype in ("a", "lower-alpha") else (r"\Roman*." if ltype in ("I", "upper-roman") else (r"\roman*." if ltype in ("i", "lower-roman") else r"\arabic*.")))
-                is_nested = len(self.list_stack) > 0
-                lm = "0.25in" if is_nested else "0.25in"
-                sep = "1pt" if is_nested else "1.5pt"
-                self.out.append(rf"\begin{{enumerate}}[label={lbl}, leftmargin={lm}, itemsep={sep}, parsep=0pt, topsep={sep}, partopsep=0pt]")
-                self.list_stack.append("ol")
-            elif t == "ul":
-                if not self.in_li and not self.in_cell:
-                    self._flush_pending_para()
-                ltype = (attr_map.get("type", "") or css.get("list-style-type", "")).lower()
-                is_nested = len(self.list_stack) > 0
-                if not ltype:
-                    ltype = "circle" if is_nested else "disc"
-                lbl = r"$\circ$" if ltype == "circle" else (r"\rule{0.75ex}{0.75ex}" if ltype == "square" else r"\textbullet")
-                lm = "0.25in" if is_nested else "0.25in"
-                sep = "1pt" if is_nested else "1.5pt"
-                self.out.append(rf"\begin{{itemize}}[label={lbl}, leftmargin={lm}, itemsep={sep}, parsep=0pt, topsep={sep}, partopsep=0pt]")
-                self.list_stack.append("ul")
-            elif t == "img":
-                raw_path = attr_map.get("data-path", "").strip()
-                if not raw_path:
-                    src = attr_map.get("src", "")
-                    if "path=" in src:
-                        qs = parse_qs(urlparse(src).query)
-                        raw_path = unquote(qs.get("path", [""])[0])
-                if raw_path:
-                    p = Path(raw_path)
-                    if not p.is_absolute() and base_dir is not None:
-                        p = (base_dir / p).resolve()
-                    if p.exists():
-                        w_pct = 0.85
-                        mw = css.get("max-width", "") or css.get("width", "")
-                        m_w = re.match(r"(\d+)\s*%", mw)
-                        if m_w:
-                            w_pct = max(0.2, min(1.0, int(m_w.group(1)) / 100.0))
-                        self.out.append(
-                            rf"\par\vspace{{4pt}}{{\centering\includegraphics[width={w_pct:.2f}\linewidth,keepaspectratio]{{{p.as_posix()}}}\par}}\vspace{{4pt}}"
-                        )
-            elif t == "li":
-                self.in_li = True
-                self.li_has_text = False
-                self.out.append(r"\item ")
-            elif t == "br":
-                if not self.in_cell:
-                    if self.block_stack and not self.block_has_content and not self.in_li:
-                        self.out.append(r"\mbox{}")
-                        self.block_has_content = True
-                    else:
-                        self.out.append(r"\leavevmode\\ ")
-            elif t == "table":
-                if not self.in_li and not self.in_cell:
-                    self._flush_pending_para()
-                self.in_table = True
-                self.table_rows = []
-            elif t == "tr" and self.in_table:
-                self.cur_row = []
-            elif t in ("td", "th") and self.in_table:
-                self.in_cell = True
-                self.cell_buf = []
+                if n.css.get("margin-bottom"):
+                    mb_val = _parse_pt_len(n.css.get("margin-bottom", ""))
+                parts.append(f"{{{acmd}{lh_cmd}{ind_cmd}{txt}\\par}}\\vspace{{{mb_val:.1f}pt}}")
 
-        def handle_endtag(self, tag: str) -> None:
-            t = tag.lower()
-            if t in ("b", "strong", "i", "em", "u", "span", "font"):
-                if self.inline_stack:
-                    self.inline_stack.pop()
-            elif t in ("p", "div", "h1", "h2", "h3", "h4"):
-                if self.in_li:
-                    return
-                if self.block_stack:
-                    self.out.append(self.block_stack.pop())
-                self.pending_para = False
-                self.block_has_content = False
-            elif t == "blockquote":
-                if not self.in_li and not self.in_cell:
-                    self._flush_pending_para()
-            elif t == "ol":
-                if self.list_stack and self.list_stack[-1] == "ol":
-                    self.list_stack.pop()
-                    self.out.append(r"\end{enumerate}")
-            elif t == "ul":
-                if self.list_stack and self.list_stack[-1] == "ul":
-                    self.list_stack.pop()
-                    self.out.append(r"\end{itemize}")
-            elif t == "li":
-                self.in_li = False
-                self.out.append("\n")
-            elif t in ("td", "th") and self.in_table:
-                self.in_cell = False
-                self.cur_row.append("".join(self.cell_buf).strip())
-            elif t == "tr" and self.in_table:
-                if self.cur_row:
-                    self.table_rows.append(self.cur_row)
-            elif t == "table" and self.in_table:
-                self.in_table = False
-                if self.table_rows:
-                    cols = max(len(r) for r in self.table_rows)
-                    col_spec = "|" + "l|" * cols
-                    self.out.append(r"\vspace{4pt}\begin{longtable}{" + col_spec + r"}\hline")
-                    for ri, row in enumerate(self.table_rows):
-                        padded = list(row) + [""] * (cols - len(row))
-                        cells = [rf"\textbf{{{c}}}" if ri == 0 else c for c in padded]
-                        self.out.append(" & ".join(cells) + r" \\ \hline")
-                        if ri == 0:
-                            self.out.append(r"\endhead")
-                    self.out.append(r"\end{longtable}\vspace{4pt}")
+        _flush_inline_para()
+        return "".join(parts)
 
-        def handle_data(self, data: str) -> None:
-            if not data:
-                return
-            clean = data.replace("\r\n", "\n").replace("\u00a0", " ")
-            if not clean.strip() and not self.in_cell:
-                if "\n" not in clean:
-                    self.out.append(" ")
-                return
-            tex = self._wrap_inline(escape_latex_text(clean))
-            if self.in_cell:
-                self.cell_buf.append(tex)
-            else:
-                if self.in_li:
-                    self.li_has_text = True
-                else:
-                    self.pending_para = True
-                    self.block_has_content = True
-                self.out.append(tex)
-
-        def finish(self) -> str:
-            self._flush_pending_para()
-            while self.block_stack:
-                self.out.append(self.block_stack.pop())
-            while self.list_stack:
-                k = self.list_stack.pop()
-                self.out.append(r"\end{enumerate}" if k == "ol" else r"\end{itemize}")
-            self.out.append(r"\end{list}")
-            return "".join(self.out)
-
-    parser = _AimHtmlParser()
-    parser.feed(html_str)
-    parser.close()
-    return parser.finish()
+    body_tex = _render_block_sequence(builder.root.children, 0)
+    return (
+        rf"\begin{{list}}{{}}{{\setlength{{\leftmargin}}{{{indent_in}in}}\setlength{{\itemindent}}{{0pt}}\setlength{{\parsep}}{{0pt}}\setlength{{\topsep}}{{0pt}}\setlength{{\partopsep}}{{0pt}}}}"
+        rf"\item[] {font_cmd}\fontsize{{{font_pt}}}{{{leading_pt}}}\selectfont{align_cmd}"
+        + body_tex
+        + r"\end{list}"
+    )
 
 
 def prepare_code_file(code: str, target_path: Path) -> tuple[Path, str, str]:
@@ -860,95 +945,316 @@ def format_html_to_latex(
     par_space_pt = float(section_cfg.get("paragraph_spacing_pt", 2))
     align = section_cfg.get("body_alignment", "left")
     align_cmd = r"\centering" if align == "center" else (r"\raggedleft" if align == "right" else r"\justifying" if align == "justify" else r"\raggedright")
+    body_font = (section_cfg.get("body_font") or "").strip()
+    global_main_font = (global_cfg.get("fonts", {}).get("main") or "").strip()
+    font_cmd = rf"\fontspec{{{body_font}}}" if (body_font and body_font != global_main_font) else ""
 
-    class _AimHtmlParser(HTMLParser):
+    class _Node:
+        __slots__ = ("tag", "attrs", "css", "children", "text")
+
+        def __init__(self, tag: str, attrs: dict[str, str] | None = None, css: dict[str, str] | None = None, text: str = "") -> None:
+            self.tag = tag
+            self.attrs = attrs or {}
+            self.css = css or {}
+            self.children: list[_Node] = []
+            self.text = text
+
+    class _DomBuilder(HTMLParser):
+        _VOID_TAGS = frozenset({"br", "img", "hr", "meta", "link", "input"})
+
         def __init__(self) -> None:
             super().__init__(convert_charrefs=True)
-            self.out: list[str] = [
-                rf"\begin{{list}}{{}}{{\setlength{{\leftmargin}}{{{indent_in}in}}\setlength{{\itemindent}}{{0pt}}\setlength{{\parsep}}{{0pt}}\setlength{{\topsep}}{{0pt}}\setlength{{\partopsep}}{{0pt}}}}",
-                rf"\item[] \fontsize{{{font_pt}}}{{{leading_pt}}}\selectfont{align_cmd}",
-            ]
-            self.inline_stack: list[tuple[str, str]] = []
-            self.list_stack: list[str] = []
-            self.in_li = False
-            self.li_has_text = False
-            self.pending_para = False
-            self.block_has_content = False
-            self.in_table = False
-            self.table_rows: list[list[str]] = []
-            self.cur_row: list[str] = []
-            self.in_cell = False
-            self.cell_buf: list[str] = []
-            self.block_stack: list[str] = []
-
-        def _flush_pending_para(self) -> None:
-            if self.pending_para:
-                self.out.append(rf"\par\vspace{{{par_space_pt:.1f}pt}}" if par_space_pt > 0 else r"\par ")
-                self.pending_para = False
-
-        def _wrap_inline(self, text_tex: str) -> str:
-            res = text_tex
-            for open_cmd, close_cmd in reversed(self.inline_stack):
-                res = f"{open_cmd}{res}{close_cmd}"
-            return res
+            self.root = _Node("#root")
+            self.stack: list[_Node] = [self.root]
 
         def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
             t = tag.lower()
             attr_map = {k.lower(): (v or "") for k, v in attrs}
             css = _parse_css_style(attr_map.get("style", ""))
+            node = _Node(t, attr_map, css)
+            self.stack[-1].children.append(node)
+            if t not in self._VOID_TAGS:
+                self.stack.append(node)
 
-            if t in ("b", "strong"):
-                self.inline_stack.append((r"\textbf{", "}"))
-            elif t in ("i", "em"):
-                self.inline_stack.append((r"\textit{", "}"))
-            elif t == "u":
-                self.inline_stack.append((r"\underline{", "}"))
-            elif t in ("span", "font"):
-                opens, closes = [], []
-                fw = css.get("font-weight", "")
-                if fw in ("bold", "700", "600"):
-                    opens.append(r"\textbf{"); closes.insert(0, "}")
-                if css.get("font-style") == "italic":
-                    opens.append(r"\textit{"); closes.insert(0, "}")
-                if "underline" in css.get("text-decoration", ""):
-                    opens.append(r"\underline{"); closes.insert(0, "}")
-                col = _css_color_to_hex(css.get("color") or attr_map.get("color", ""))
-                if col:
-                    opens.append(rf"{{\color[HTML]{{{col}}}"); closes.insert(0, "}")
-                bg = _css_color_to_hex(css.get("background-color", ""))
-                if bg:
-                    opens.append(rf"\colorbox[HTML]{{{bg}}}{{"); closes.insert(0, "}")
-                fs = css.get("font-size", "")
-                m_fs = re.match(r"([\d.]+)\s*(pt|px)", fs)
-                if m_fs:
-                    val = float(m_fs.group(1))
-                    pt = val * 0.75 if m_fs.group(2) == "px" else val
-                    opens.append(rf"{{\fontsize{{{pt:.1f}}}{{{pt + 4:.1f}}}\selectfont "); closes.insert(0, "}")
-                ff = (css.get("font-family") or attr_map.get("face", "")).split(",")[0].strip(" '\"")
-                if ff:
-                    opens.append(rf"{{\fontspec{{{ff}}}"); closes.insert(0, "}")
-                self.inline_stack.append(("".join(opens), "".join(closes)))
-            elif t in ("p", "div", "h1", "h2", "h3", "h4"):
-                if self.in_li:
-                    if self.li_has_text:
-                        self.out.append(r"\par ")
-                        self.li_has_text = False
-                    return
-                self._flush_pending_para()
-                ta = css.get("text-align", "")
+        def handle_endtag(self, tag: str) -> None:
+            t = tag.lower()
+            for i in range(len(self.stack) - 1, 0, -1):
+                if self.stack[i].tag == t:
+                    del self.stack[i:]
+                    break
+
+        def handle_data(self, data: str) -> None:
+            if not data:
+                return
+            clean = data.replace("\r\n", "\n").replace("\u00a0", " ")
+            if not clean.strip() and "\n" in clean:
+                return
+            self.stack[-1].children.append(_Node("#text", text=clean))
+
+    builder = _DomBuilder()
+    builder.feed(html_str)
+    builder.close()
+
+    _BLOCK_TAGS = frozenset({"p", "div", "h1", "h2", "h3", "h4", "blockquote", "ol", "ul", "table", "hr"})
+    _INLINE_TAGS = frozenset({"#text", "b", "strong", "i", "em", "u", "span", "font", "a", "br", "code"})
+    _HEADING_PTS = {"h1": font_pt + 4.0, "h2": font_pt + 2.5, "h3": font_pt + 1.5, "h4": font_pt + 0.5}
+
+    def _has_content(node: _Node, include_lists: bool = True) -> bool:
+        if node.tag == "#text":
+            return bool(node.text.strip())
+        if node.tag in ("img", "table", "hr"):
+            return True
+        if node.tag in ("ol", "ul"):
+            if not include_lists:
+                return False
+            return any(_has_content(c, True) for c in node.children if c.tag in ("li", "ol", "ul"))
+        return any(_has_content(c, include_lists) for c in node.children)
+
+    def _has_only_br(nodes: list[_Node]) -> bool:
+        has_br = False
+        for n in nodes:
+            if n.tag == "br":
+                has_br = True
+            elif n.tag == "#text" and not n.text.strip():
+                continue
+            elif _has_content(n, True):
+                return False
+        return has_br
+
+    def _trim_trailing_br(nodes: list[_Node]) -> list[_Node]:
+        res = list(nodes)
+        while res and (res[-1].tag == "br" or (res[-1].tag == "#text" and not res[-1].text.strip())):
+            res.pop()
+        return res
+
+    def _parse_pt_len(val: str) -> float:
+        m = re.match(r"([\d.]+)\s*(pt|px|in)", val or "")
+        if not m:
+            return 0.0
+        v = float(m.group(1))
+        u = m.group(2)
+        return v * 0.75 if u == "px" else (v * 72.0 if u == "in" else v)
+
+    def _render_inline_node(node: _Node) -> str:
+        if node.tag == "#text":
+            return escape_latex_text(node.text)
+        if node.tag == "br":
+            return r"\leavevmode\\ "
+        if node.tag == "img":
+            raw_path = node.attrs.get("data-path", "").strip()
+            if not raw_path:
+                src = node.attrs.get("src", "")
+                if "path=" in src:
+                    qs = parse_qs(urlparse(src).query)
+                    raw_path = unquote(qs.get("path", [""])[0])
+            if raw_path:
+                p = Path(raw_path)
+                if not p.is_absolute() and base_dir is not None:
+                    p = (base_dir / p).resolve()
+                if p.exists():
+                    w_pct = 0.85
+                    mw = node.css.get("max-width", "") or node.css.get("width", "")
+                    m_w = re.match(r"(\d+)\s*%", mw)
+                    if m_w:
+                        w_pct = max(0.2, min(1.0, int(m_w.group(1)) / 100.0))
+                    return rf"\par\vspace{{4pt}}{{\centering\includegraphics[width={w_pct:.2f}\linewidth,keepaspectratio]{{{p.as_posix()}}}\par}}\vspace{{4pt}}"
+            return ""
+        inner = "".join(_render_inline_node(c) for c in node.children)
+        if not inner:
+            return ""
+        if node.tag in ("b", "strong"):
+            return rf"\textbf{{{inner}}}"
+        if node.tag in ("i", "em"):
+            return rf"\textit{{{inner}}}"
+        if node.tag == "u":
+            return rf"\underline{{{inner}}}"
+        if node.tag == "a":
+            return rf"{{\color[HTML]{{1D4ED8}}\underline{{{inner}}}}}"
+        if node.tag in ("span", "font"):
+            opens, closes = [], []
+            fw = node.css.get("font-weight", "")
+            if fw in ("bold", "700", "600"):
+                opens.append(r"\textbf{"); closes.insert(0, "}")
+            if node.css.get("font-style") == "italic":
+                opens.append(r"\textit{"); closes.insert(0, "}")
+            if "underline" in node.css.get("text-decoration", ""):
+                opens.append(r"\underline{"); closes.insert(0, "}")
+            col = _css_color_to_hex(node.css.get("color") or node.attrs.get("color", ""))
+            if col:
+                opens.append(rf"{{\color[HTML]{{{col}}}"); closes.insert(0, "}")
+            bg = _css_color_to_hex(node.css.get("background-color", ""))
+            if bg:
+                opens.append(rf"\colorbox[HTML]{{{bg}}}{{"); closes.insert(0, "}")
+            fs = node.css.get("font-size", "")
+            m_fs = re.match(r"([\d.]+)\s*(pt|px)", fs)
+            if m_fs:
+                val = float(m_fs.group(1))
+                pt = val * 0.75 if m_fs.group(2) == "px" else val
+                opens.append(rf"{{\fontsize{{{pt:.1f}}}{{{pt + 4:.1f}}}\selectfont "); closes.insert(0, "}")
+            ff = (node.css.get("font-family") or node.attrs.get("face", "")).split(",")[0].strip(" '\"")
+            if ff:
+                opens.append(rf"{{\fontspec{{{ff}}}"); closes.insert(0, "}")
+            return "".join(opens) + inner + "".join(closes)
+        return inner
+
+    def _render_table(tbl: _Node) -> str:
+        rows: list[list[str]] = []
+        def _collect_rows(n: _Node) -> None:
+            for c in n.children:
+                if c.tag == "tr":
+                    cur = []
+                    for cell in c.children:
+                        if cell.tag in ("td", "th"):
+                            cur.append("".join(_render_inline_node(cc) for cc in cell.children).strip())
+                    if cur:
+                        rows.append(cur)
+                elif c.tag in ("thead", "tbody", "tfoot"):
+                    _collect_rows(c)
+        _collect_rows(tbl)
+        if not rows:
+            return ""
+        cols = max(len(r) for r in rows)
+        col_spec = "|" + "l|" * cols
+        parts = [r"\vspace{4pt}\begin{longtable}{" + col_spec + r"}\hline"]
+        for ri, row in enumerate(rows):
+            padded = list(row) + [""] * (cols - len(row))
+            cells = [rf"\textbf{{{c}}}" if ri == 0 else c for c in padded]
+            parts.append(" & ".join(cells) + r" \\ \hline")
+            if ri == 0:
+                parts.append(r"\endhead")
+        parts.append(r"\end{longtable}\vspace{4pt}")
+        return "\n".join(parts)
+
+    def _render_list(list_node: _Node, depth: int) -> str:
+        items = [c for c in list_node.children if c.tag in ("li", "ol", "ul") and _has_content(c, True)]
+        if not items:
+            return ""
+        is_ol = list_node.tag == "ol"
+        sep = "1pt" if depth > 0 else "1.5pt"
+        if is_ol:
+            ltype = list_node.attrs.get("type", "") or list_node.css.get("list-style-type", "")
+            lbl = r"\Alph*." if ltype in ("A", "upper-alpha") else (r"\alph*." if ltype in ("a", "lower-alpha") else (r"\Roman*." if ltype in ("I", "upper-roman") else (r"\roman*." if ltype in ("i", "lower-roman") else r"\arabic*.")))
+            env_open = rf"\begin{{enumerate}}[label={lbl}, leftmargin=0.25in, itemsep={sep}, parsep=0pt, topsep={sep}, partopsep=0pt]"
+            env_close = r"\end{enumerate}"
+        else:
+            ltype = (list_node.attrs.get("type", "") or list_node.css.get("list-style-type", "")).lower()
+            if not ltype:
+                ltype = "circle" if depth > 0 else "disc"
+            lbl = r"$\circ$" if ltype == "circle" else (r"\rule{0.75ex}{0.75ex}" if ltype == "square" else r"\textbullet")
+            env_open = rf"\begin{{itemize}}[label={lbl}, leftmargin=0.25in, itemsep={sep}, parsep=0pt, topsep={sep}, partopsep=0pt]"
+            env_close = r"\end{itemize}"
+
+        parts = [env_open]
+        for child in items:
+            if child.tag in ("ol", "ul"):
+                parts.append(r"\item[] " + _render_list(child, depth + 1) + "\n")
+                continue
+            has_own_content = _has_content(child, include_lists=False)
+            if not has_own_content:
+                sub_parts = [_render_list(sub, depth + 1) for sub in child.children if sub.tag in ("ol", "ul") and _has_content(sub, True)]
+                if sub_parts:
+                    parts.append(r"\item[] " + "".join(sub_parts) + "\n")
+                continue
+            li_parts = [r"\item "]
+            # Render children of <li> preserving paragraphs and nested lists
+            inline_buf: list[_Node] = []
+            emitted_para_in_li = False
+            def _flush_li_inline() -> None:
+                nonlocal emitted_para_in_li
+                trimmed = _trim_trailing_br(inline_buf)
+                inline_buf.clear()
+                txt = "".join(_render_inline_node(x) for x in trimmed)
+                if txt.strip():
+                    if emitted_para_in_li:
+                        li_parts.append(r"\par ")
+                    li_parts.append(txt)
+                    emitted_para_in_li = True
+            for lc in child.children:
+                if lc.tag in ("ol", "ul"):
+                    _flush_li_inline()
+                    li_parts.append(_render_list(lc, depth + 1))
+                elif lc.tag in ("p", "div", "h1", "h2", "h3", "h4"):
+                    _flush_li_inline()
+                    sub_trimmed = _trim_trailing_br(lc.children)
+                    sub_txt = "".join(_render_inline_node(x) for x in sub_trimmed)
+                    if sub_txt.strip():
+                        if emitted_para_in_li:
+                            li_parts.append(r"\par ")
+                        if lc.tag.startswith("h"):
+                            sub_txt = rf"\textbf{{{sub_txt}}}"
+                        li_parts.append(sub_txt)
+                        emitted_para_in_li = True
+                elif lc.tag == "table":
+                    _flush_li_inline()
+                    li_parts.append(_render_table(lc))
+                else:
+                    inline_buf.append(lc)
+            _flush_li_inline()
+            li_parts.append("\n")
+            parts.append("".join(li_parts))
+        parts.append(env_close)
+        return "".join(parts)
+
+    def _render_block_sequence(nodes: list[_Node], depth: int = 0) -> str:
+        parts: list[str] = []
+        inline_buf: list[_Node] = []
+
+        def _flush_inline_para() -> None:
+            if not inline_buf:
+                return
+            if _has_only_br(inline_buf):
+                inline_buf.clear()
+                parts.append(rf"{{\mbox{{}}\par}}\vspace{{{par_space_pt:.1f}pt}}")
+                return
+            trimmed = _trim_trailing_br(inline_buf)
+            inline_buf.clear()
+            txt = "".join(_render_inline_node(x) for x in trimmed)
+            if txt.strip():
+                parts.append(rf"{{{txt}\par}}\vspace{{{par_space_pt:.1f}pt}}")
+
+        for n in nodes:
+            if n.tag in _INLINE_TAGS or n.tag not in _BLOCK_TAGS:
+                inline_buf.append(n)
+                continue
+            _flush_inline_para()
+            if n.tag == "hr":
+                parts.append(r"\par\vspace{3pt}\noindent\rule{\linewidth}{0.4pt}\par\vspace{3pt}")
+            elif n.tag in ("ol", "ul"):
+                parts.append(_render_list(n, depth))
+            elif n.tag == "table":
+                parts.append(_render_table(n))
+            elif n.tag == "blockquote":
+                if not _has_content(n, True):
+                    continue
+                ml_pt = _parse_pt_len(n.css.get("margin-left") or n.css.get("padding-left") or "")
+                skip_pt = ml_pt if ml_pt > 0 else 28.0
+                inner = _render_block_sequence(n.children, depth)
+                if inner.strip():
+                    parts.append(rf"{{\addtolength{{\leftskip}}{{{skip_pt:.1f}pt}}{inner}}}")
+            elif n.tag in ("p", "div", "h1", "h2", "h3", "h4"):
+                # If block contains nested block tags (e.g. div wrapping p/ol/ul), recurse
+                if any(c.tag in _BLOCK_TAGS for c in n.children):
+                    ml_pt = _parse_pt_len(n.css.get("margin-left") or n.css.get("padding-left") or "")
+                    inner = _render_block_sequence(n.children, depth)
+                    if inner.strip():
+                        if ml_pt > 0:
+                            parts.append(rf"{{\addtolength{{\leftskip}}{{{ml_pt:.1f}pt}}{inner}}}")
+                        else:
+                            parts.append(inner)
+                    continue
+                if _has_only_br(n.children):
+                    parts.append(rf"{{\mbox{{}}\par}}\vspace{{{par_space_pt:.1f}pt}}")
+                    continue
+                trimmed = _trim_trailing_br(n.children)
+                txt = "".join(_render_inline_node(x) for x in trimmed)
+                if not txt.strip():
+                    continue
+                ta = n.css.get("text-align", "")
                 acmd = r"\centering " if ta == "center" else (r"\raggedleft " if ta == "right" else (r"\justifying " if ta == "justify" else ""))
-                bold_open = r"\textbf{" if t.startswith("h") else ""
-                bold_close = "}" if t.startswith("h") else ""
-                ind_cmd = ""
-                ml_str = css.get("margin-left") or css.get("padding-left") or ""
-                m_ml = re.match(r"([\d.]+)\s*(pt|px|in)", ml_str)
-                if m_ml:
-                    v = float(m_ml.group(1))
-                    pt_v = v * 0.75 if m_ml.group(2) == "px" else (v * 72.0 if m_ml.group(2) == "in" else v)
-                    if pt_v > 0:
-                        ind_cmd = rf"\hspace*{{{pt_v:.1f}pt}}"
+                ml_pt = _parse_pt_len(n.css.get("margin-left") or n.css.get("padding-left") or "")
+                ind_cmd = rf"\addtolength{{\leftskip}}{{{ml_pt:.1f}pt}}" if ml_pt > 0 else ""
                 lh_cmd = ""
-                lh_str = css.get("line-height", "")
+                lh_str = n.css.get("line-height", "")
                 m_lh = re.match(r"([\d.]+)\s*(pt|px)?$", lh_str)
                 if m_lh:
                     v = float(m_lh.group(1))
@@ -959,157 +1265,21 @@ def format_html_to_latex(
                         lh_cmd = rf"\fontsize{{{font_pt}}}{{{v * 0.75:.1f}}}\selectfont "
                     elif 0.8 <= v <= 3.0:
                         lh_cmd = rf"\fontsize{{{font_pt}}}{{{font_pt * v:.1f}}}\selectfont "
+                if n.tag in _HEADING_PTS:
+                    hpt = _HEADING_PTS[n.tag]
+                    txt = rf"{{\fontsize{{{hpt:.1f}}}{{{hpt + 4:.1f}}}\selectfont\textbf{{{txt}}}}}"
                 mb_val = par_space_pt
-                m_mb = re.match(r"([\d.]+)\s*(pt|px)", css.get("margin-bottom", ""))
-                if m_mb:
-                    v = float(m_mb.group(1))
-                    mb_val = v * 0.75 if m_mb.group(2) == "px" else v
-                self.block_has_content = False
-                self.out.append(f"{{{acmd}{lh_cmd}{ind_cmd}{bold_open}")
-                self.block_stack.append(f"{bold_close}\\par}}\\vspace{{{mb_val:.1f}pt}}")
-            elif t == "blockquote":
-                if not self.in_li and not self.in_cell:
-                    self._flush_pending_para()
-            elif t == "ol":
-                if not self.in_li and not self.in_cell:
-                    self._flush_pending_para()
-                ltype = attr_map.get("type", "") or css.get("list-style-type", "")
-                lbl = r"\Alph*." if ltype in ("A", "upper-alpha") else (r"\alph*." if ltype in ("a", "lower-alpha") else (r"\Roman*." if ltype in ("I", "upper-roman") else (r"\roman*." if ltype in ("i", "lower-roman") else r"\arabic*.")))
-                is_nested = len(self.list_stack) > 0
-                lm = "0.25in" if is_nested else "0.25in"
-                sep = "1pt" if is_nested else "1.5pt"
-                self.out.append(rf"\begin{{enumerate}}[label={lbl}, leftmargin={lm}, itemsep={sep}, parsep=0pt, topsep={sep}, partopsep=0pt]")
-                self.list_stack.append("ol")
-            elif t == "ul":
-                if not self.in_li and not self.in_cell:
-                    self._flush_pending_para()
-                ltype = (attr_map.get("type", "") or css.get("list-style-type", "")).lower()
-                is_nested = len(self.list_stack) > 0
-                if not ltype:
-                    ltype = "circle" if is_nested else "disc"
-                lbl = r"$\circ$" if ltype == "circle" else (r"\rule{0.75ex}{0.75ex}" if ltype == "square" else r"\textbullet")
-                lm = "0.25in" if is_nested else "0.25in"
-                sep = "1pt" if is_nested else "1.5pt"
-                self.out.append(rf"\begin{{itemize}}[label={lbl}, leftmargin={lm}, itemsep={sep}, parsep=0pt, topsep={sep}, partopsep=0pt]")
-                self.list_stack.append("ul")
-            elif t == "img":
-                raw_path = attr_map.get("data-path", "").strip()
-                if not raw_path:
-                    src = attr_map.get("src", "")
-                    if "path=" in src:
-                        qs = parse_qs(urlparse(src).query)
-                        raw_path = unquote(qs.get("path", [""])[0])
-                if raw_path:
-                    p = Path(raw_path)
-                    if not p.is_absolute() and base_dir is not None:
-                        p = (base_dir / p).resolve()
-                    if p.exists():
-                        w_pct = 0.85
-                        mw = css.get("max-width", "") or css.get("width", "")
-                        m_w = re.match(r"(\d+)\s*%", mw)
-                        if m_w:
-                            w_pct = max(0.2, min(1.0, int(m_w.group(1)) / 100.0))
-                        self.out.append(
-                            rf"\par\vspace{{4pt}}{{\centering\includegraphics[width={w_pct:.2f}\linewidth,keepaspectratio]{{{p.as_posix()}}}\par}}\vspace{{4pt}}"
-                        )
-            elif t == "li":
-                self.in_li = True
-                self.li_has_text = False
-                self.out.append(r"\item ")
-            elif t == "br":
-                if not self.in_cell:
-                    if self.block_stack and not self.block_has_content and not self.in_li:
-                        self.out.append(r"\mbox{}")
-                        self.block_has_content = True
-                    else:
-                        self.out.append(r"\leavevmode\\ ")
-            elif t == "table":
-                if not self.in_li and not self.in_cell:
-                    self._flush_pending_para()
-                self.in_table = True
-                self.table_rows = []
-            elif t == "tr" and self.in_table:
-                self.cur_row = []
-            elif t in ("td", "th") and self.in_table:
-                self.in_cell = True
-                self.cell_buf = []
+                if n.css.get("margin-bottom"):
+                    mb_val = _parse_pt_len(n.css.get("margin-bottom", ""))
+                parts.append(f"{{{acmd}{lh_cmd}{ind_cmd}{txt}\\par}}\\vspace{{{mb_val:.1f}pt}}")
 
-        def handle_endtag(self, tag: str) -> None:
-            t = tag.lower()
-            if t in ("b", "strong", "i", "em", "u", "span", "font"):
-                if self.inline_stack:
-                    self.inline_stack.pop()
-            elif t in ("p", "div", "h1", "h2", "h3", "h4"):
-                if self.in_li:
-                    return
-                if self.block_stack:
-                    self.out.append(self.block_stack.pop())
-                self.pending_para = False
-                self.block_has_content = False
-            elif t == "blockquote":
-                if not self.in_li and not self.in_cell:
-                    self._flush_pending_para()
-            elif t == "ol":
-                if self.list_stack and self.list_stack[-1] == "ol":
-                    self.list_stack.pop()
-                    self.out.append(r"\end{enumerate}")
-            elif t == "ul":
-                if self.list_stack and self.list_stack[-1] == "ul":
-                    self.list_stack.pop()
-                    self.out.append(r"\end{itemize}")
-            elif t == "li":
-                self.in_li = False
-                self.out.append("\n")
-            elif t in ("td", "th") and self.in_table:
-                self.in_cell = False
-                self.cur_row.append("".join(self.cell_buf).strip())
-            elif t == "tr" and self.in_table:
-                if self.cur_row:
-                    self.table_rows.append(self.cur_row)
-            elif t == "table" and self.in_table:
-                self.in_table = False
-                if self.table_rows:
-                    cols = max(len(r) for r in self.table_rows)
-                    col_spec = "|" + "l|" * cols
-                    self.out.append(r"\vspace{4pt}\begin{longtable}{" + col_spec + r"}\hline")
-                    for ri, row in enumerate(self.table_rows):
-                        padded = list(row) + [""] * (cols - len(row))
-                        cells = [rf"\textbf{{{c}}}" if ri == 0 else c for c in padded]
-                        self.out.append(" & ".join(cells) + r" \\ \hline")
-                        if ri == 0:
-                            self.out.append(r"\endhead")
-                    self.out.append(r"\end{longtable}\vspace{4pt}")
+        _flush_inline_para()
+        return "".join(parts)
 
-        def handle_data(self, data: str) -> None:
-            if not data:
-                return
-            clean = data.replace("\r\n", "\n").replace("\u00a0", " ")
-            if not clean.strip() and not self.in_cell:
-                if "\n" not in clean:
-                    self.out.append(" ")
-                return
-            tex = self._wrap_inline(escape_latex_text(clean))
-            if self.in_cell:
-                self.cell_buf.append(tex)
-            else:
-                if self.in_li:
-                    self.li_has_text = True
-                else:
-                    self.pending_para = True
-                    self.block_has_content = True
-                self.out.append(tex)
-
-        def finish(self) -> str:
-            self._flush_pending_para()
-            while self.block_stack:
-                self.out.append(self.block_stack.pop())
-            while self.list_stack:
-                k = self.list_stack.pop()
-                self.out.append(r"\end{enumerate}" if k == "ol" else r"\end{itemize}")
-            self.out.append(r"\end{list}")
-            return "".join(self.out)
-
-    parser = _AimHtmlParser()
-    parser.feed(html_str)
-    parser.close()
-    return parser.finish()
+    body_tex = _render_block_sequence(builder.root.children, 0)
+    return (
+        rf"\begin{{list}}{{}}{{\setlength{{\leftmargin}}{{{indent_in}in}}\setlength{{\itemindent}}{{0pt}}\setlength{{\parsep}}{{0pt}}\setlength{{\topsep}}{{0pt}}\setlength{{\partopsep}}{{0pt}}}}"
+        rf"\item[] {font_cmd}\fontsize{{{font_pt}}}{{{leading_pt}}}\selectfont{align_cmd}"
+        + body_tex
+        + r"\end{list}"
+    )

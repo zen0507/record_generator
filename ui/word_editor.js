@@ -189,15 +189,16 @@
   }
 
   function mountMiniToolbar(toolbarEl, edEl, onChange, opts = {}) {
+    toolbarEl.classList.add("word-toolbar-compact");
     toolbarEl.innerHTML = `
       <button type="button" class="btn btn-sm" data-we="undo" title="Undo (Ctrl+Z)">↩</button>
       <button type="button" class="btn btn-sm" data-we="redo" title="Redo (Ctrl+Y)">↪</button>
       <span class="word-tb-sep"></span>
-      <select data-we-font style="width:auto;" title="Font family">
+      <select data-we-font style="width:auto;max-width:118px;" title="Font family">
         ${FONT_OPTIONS.map((f) => `<option value="${f}">${f}</option>`).join("")}
         <option value="__custom__">Custom font...</option>
       </select>
-      <select data-we-size style="width:auto;" title="Font size">
+      <select data-we-size style="width:auto;max-width:62px;" title="Font size">
         <option value="10pt">10 pt</option>
         <option value="11pt">11 pt</option>
         <option value="12pt" selected>12 pt</option>
@@ -208,20 +209,20 @@
       <button type="button" class="btn btn-sm" data-we="bold" title="Bold (Ctrl+B)"><strong>B</strong></button>
       <button type="button" class="btn btn-sm" data-we="italic" title="Italic (Ctrl+I)"><em>I</em></button>
       <button type="button" class="btn btn-sm" data-we="underline" title="Underline (Ctrl+U)"><u>U</u></button>
-      <input type="color" data-we-color value="#000000" title="Text colour" style="width:26px;height:26px;padding:1px;border:1px solid var(--border-strong);border-radius:4px;cursor:pointer;" />
-      <input type="color" data-we-hilite value="#fef08a" title="Highlight colour" style="width:26px;height:26px;padding:1px;border:1px solid var(--border-strong);border-radius:4px;cursor:pointer;" />
+      <input type="color" data-we-color value="#000000" title="Text colour" style="width:24px;height:24px;padding:1px;border:1px solid var(--border-strong);border-radius:4px;cursor:pointer;flex-shrink:0;" />
+      <input type="color" data-we-hilite value="#fef08a" title="Highlight colour" style="width:24px;height:24px;padding:1px;border:1px solid var(--border-strong);border-radius:4px;cursor:pointer;flex-shrink:0;" />
       <span class="word-tb-sep"></span>
       <button type="button" class="btn btn-sm" data-we="justifyLeft" title="Align Left">⯇</button>
       <button type="button" class="btn btn-sm" data-we="justifyCenter" title="Center">≡</button>
       <button type="button" class="btn btn-sm" data-we="justifyRight" title="Align Right">⯈</button>
       <button type="button" class="btn btn-sm" data-we="justifyFull" title="Justify">☰</button>
-      <select data-we-lh style="width:auto;" title="Line spacing">
+      <select data-we-lh style="width:auto;max-width:78px;" title="Line spacing">
         <option value="1.15">Line 1.15</option>
         <option value="1.35" selected>Line 1.35</option>
         <option value="1.5">Line 1.5</option>
         <option value="2.0">Line 2.0</option>
       </select>
-      <select data-we-para style="width:auto;" title="Paragraph Spacing">
+      <select data-we-para style="width:auto;max-width:78px;" title="Paragraph Spacing">
         <option value="">Para Gap</option>
         <option value="0pt">0 pt</option>
         <option value="2pt">2 pt</option>
@@ -231,18 +232,18 @@
         <option value="12pt">12 pt</option>
       </select>
       <span class="word-tb-sep"></span>
-      <select data-we-numtype style="width:auto;" title="Numbering style">
-        <option value="1">1, 2, 3</option>
-        <option value="A">A, B, C</option>
-        <option value="I">I, II, III</option>
+      <select data-we-numtype style="width:auto;max-width:62px;" title="Numbering style">
+        <option value="1">1,2,3</option>
+        <option value="A">A,B,C</option>
+        <option value="I">I,II,III</option>
       </select>
-      <button type="button" class="btn btn-sm" data-we="insertOrderedList" title="Numbered List">1. List</button>
-      <select data-we-bultype style="width:auto;" title="Bullet style">
-        <option value="disc">• Filled</option>
-        <option value="circle">◦ Hollow</option>
-        <option value="square">▪ Square</option>
+      <button type="button" class="btn btn-sm" data-we="insertOrderedList" title="Numbered List">1.</button>
+      <select data-we-bultype style="width:auto;max-width:68px;" title="Bullet style">
+        <option value="disc">• Fill</option>
+        <option value="circle">◦ Hol</option>
+        <option value="square">▪ Sq</option>
       </select>
-      <button type="button" class="btn btn-sm" data-we="insertUnorderedList" title="Bulleted List">• List</button>
+      <button type="button" class="btn btn-sm" data-we="insertUnorderedList" title="Bulleted List">•</button>
       <button type="button" class="btn btn-sm" data-we="indent" title="Indent (Tab)">⇥</button>
       <button type="button" class="btn btn-sm" data-we="outdent" title="Outdent (Shift+Tab)">⇤</button>
       <button type="button" class="btn btn-sm" data-we-find title="Find & Replace">Find</button>
@@ -299,6 +300,133 @@
     };
   }
 
+  function insertImageIntoEditor(edEl, filePath, caption, onChange) {
+    if (!edEl || !filePath) return;
+    edEl.focus();
+    const imgUrl = "/api/image?path=" + encodeURIComponent(filePath);
+    const capHtml = caption ? `<p style="text-align:center;font-size:10pt;"><i>${escapeHtml(caption)}</i></p>` : "";
+    const html = `<p style="text-align:center;"><img src="${imgUrl}" data-path="${escapeHtml(filePath)}" style="max-width:80%;height:auto;" /></p>${capHtml}<p><br></p>`;
+    document.execCommand("insertHTML", false, html);
+    if (onChange) onChange();
+  }
+
+  function attachImageSupport(edEl, imgBarEl, onChange) {
+    if (!edEl) return;
+    let selectedImg = null;
+
+    // Direct Ctrl+V image paste inside the document editor
+    edEl.addEventListener("paste", async (e) => {
+      const items = (e.clipboardData || window.clipboardData)?.items || [];
+      for (const item of items) {
+        if (item.type && item.type.startsWith("image/")) {
+          e.preventDefault();
+          const blob = item.getAsFile();
+          if (!blob) return;
+          const reader = new FileReader();
+          reader.onload = async () => {
+            try {
+              const res = await fetch("/api/upload-output-base64", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ data_url: reader.result, filename: `pasted_${Date.now()}.png` }),
+              });
+              const data = await res.json();
+              if (res.ok && data.path) {
+                insertImageIntoEditor(edEl, data.path, "", onChange);
+              }
+            } catch (err) {
+              console.error("Image paste upload failed:", err);
+            }
+          };
+          reader.readAsDataURL(blob);
+          return;
+        }
+      }
+    });
+
+    if (!imgBarEl) return;
+    imgBarEl.innerHTML = `
+      <strong>Selected Image:</strong>
+      <button type="button" class="btn btn-sm" data-iw="25%">25%</button>
+      <button type="button" class="btn btn-sm" data-iw="50%">50%</button>
+      <button type="button" class="btn btn-sm" data-iw="75%">75%</button>
+      <button type="button" class="btn btn-sm" data-iw="100%">100%</button>
+      <span class="word-tb-sep"></span>
+      <button type="button" class="btn btn-sm" data-ia="left">Left</button>
+      <button type="button" class="btn btn-sm" data-ia="center">Center</button>
+      <button type="button" class="btn btn-sm" data-ia="right">Right</button>
+      <span class="word-tb-sep"></span>
+      <button type="button" class="btn btn-sm" data-icap>Add Caption</button>
+      <button type="button" class="btn btn-sm btn-danger" data-irm>Remove</button>
+    `;
+
+    edEl.addEventListener("click", (e) => {
+      edEl.querySelectorAll("img.word-img-selected").forEach((im) => im.classList.remove("word-img-selected"));
+      if (e.target && e.target.tagName === "IMG") {
+        selectedImg = e.target;
+        selectedImg.classList.add("word-img-selected");
+        imgBarEl.style.display = "flex";
+      } else {
+        selectedImg = null;
+        imgBarEl.style.display = "none";
+      }
+    });
+
+    imgBarEl.querySelectorAll("[data-iw]").forEach((b) => {
+      b.onclick = () => {
+        if (!selectedImg) return;
+        selectedImg.style.maxWidth = b.dataset.iw;
+        selectedImg.style.width = b.dataset.iw;
+        selectedImg.style.height = "auto";
+        if (onChange) onChange();
+      };
+    });
+    imgBarEl.querySelectorAll("[data-ia]").forEach((b) => {
+      b.onclick = () => {
+        if (!selectedImg) return;
+        const p = selectedImg.closest("p,div");
+        if (p && p !== edEl) p.style.textAlign = b.dataset.ia;
+        if (onChange) onChange();
+      };
+    });
+    imgBarEl.querySelector("[data-icap]").onclick = () => {
+      if (!selectedImg) return;
+      const cap = prompt("Image caption:", "");
+      if (cap === null || !cap.trim()) return;
+      const p = selectedImg.closest("p,div");
+      const capEl = document.createElement("p");
+      capEl.style.textAlign = "center";
+      capEl.style.fontSize = "10pt";
+      capEl.innerHTML = `<i>${escapeHtml(cap.trim())}</i>`;
+      if (p && p !== edEl && p.parentNode) p.parentNode.insertBefore(capEl, p.nextSibling);
+      else edEl.appendChild(capEl);
+      if (onChange) onChange();
+    };
+    imgBarEl.querySelector("[data-irm]").onclick = () => {
+      if (!selectedImg) return;
+      selectedImg.remove();
+      selectedImg = null;
+      imgBarEl.style.display = "none";
+      if (onChange) onChange();
+    };
+  }
+
+  function stripEmptyListItems(html) {
+    if (!html) return html;
+    const tmp = document.createElement("div");
+    tmp.innerHTML = html;
+    tmp.querySelectorAll("li").forEach((li) => {
+      const hasSubList = li.querySelector("ul, ol");
+      const hasMedia = li.querySelector("img, table");
+      const txt = (li.textContent || "").replace(/\u00a0/g, " ").trim();
+      if (!txt && !hasSubList && !hasMedia) li.remove();
+    });
+    tmp.querySelectorAll("ul, ol").forEach((lst) => {
+      if (!lst.querySelector("li")) lst.remove();
+    });
+    return tmp.innerHTML;
+  }
+
   window.WordEditor = {
     plainTextToWordHtml,
     indentListItem,
@@ -306,5 +434,8 @@
     attachWordBehavior,
     mountMiniToolbar,
     applyStyleToCurrentBlock,
+    insertImageIntoEditor,
+    attachImageSupport,
+    stripEmptyListItems,
   };
 })();

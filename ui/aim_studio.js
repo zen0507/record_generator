@@ -136,9 +136,10 @@
 
     if (tab === "preview") {
       const ed = document.getElementById("wordEditor");
+      const cleanHtml = window.WordEditor?.stripEmptyListItems ? window.WordEditor.stripEmptyListItems(ed.innerHTML) : ed.innerHTML;
       document.getElementById("asPaperPreview").innerHTML =
         `<div style="font-weight:700; font-size:14pt; margin-bottom:6pt;">AIM:</div>` +
-        `<div style="padding-left:24px; font-family:'${ST.defaults.body_font}',serif; font-size:${ST.defaults.body_pt}pt; line-height:${ST.defaults.line_spacing_pt}pt; text-align:${ST.defaults.body_alignment};">${ed.innerHTML}</div>`;
+        `<div style="padding-left:24px; font-family:'${ST.defaults.body_font}',serif; font-size:${ST.defaults.body_pt}pt; line-height:${ST.defaults.line_spacing_pt}pt; text-align:${ST.defaults.body_alignment};">${cleanHtml}</div>`;
     } else if (tab === "original") {
       document.getElementById("asOriginalBox").textContent = ST.originalText || "(No original text)";
     }
@@ -299,12 +300,21 @@
     };
 
     document.getElementById("asBtnCancel").onclick = window.AimStudio.close;
-    document.getElementById("asBtnSave").onclick = () => {
-      window.currentAimHtml = ed.innerHTML;
+    document.getElementById("asBtnSave").onclick = async () => {
+      const nextHtml = ed.innerHTML;
+      const nextStyle = Object.assign({}, ST.defaults);
+      const nextPlain = wordHtmlToPlainText(ed);
+      window.currentAimHtml = nextHtml;
       window.currentAimBlocks = null; // use Word HTML as primary source
-      window.currentAimStyle = Object.assign({}, ST.defaults);
-      document.getElementById("aimInput").value = wordHtmlToPlainText(ed);
+      window.currentAimStyle = nextStyle;
+      document.getElementById("aimInput").value = nextPlain;
+      const inlineEd = document.getElementById("aimInlineEditor");
+      if (inlineEd) inlineEd.innerHTML = nextHtml || "<p><br></p>";
       if (window.updateAimMetaBadge) window.updateAimMetaBadge();
+      if (window.saveCurrentProgramNow) {
+        const ok = await window.saveCurrentProgramNow();
+        if (!ok) return;
+      }
       window.AimStudio.close();
       if (window.showStatus) window.showStatus("AIM formatting saved!", "success");
     };

@@ -262,12 +262,16 @@
                   <button type="button" id="expDescTabPreview">Preview</button>
                 </div>
               </div>
-              <div id="expDescEditWrap">
-                <div class="word-toolbar" id="expDescToolbar" style="border:1px solid var(--border); border-radius:6px 6px 0 0;"></div>
-                <div id="expDescEditor" class="word-doc-page" contenteditable="true" spellcheck="true" style="min-height:130px; padding:14px 18px; border-radius:0 0 6px 6px; max-width:none;"></div>
+              <div id="expDescEditWrap" class="word-inline-shell">
+                <div class="word-toolbar" id="expDescToolbar"></div>
+                <div class="word-inline-canvas">
+                  <div id="expDescEditor" class="word-doc-page" contenteditable="true" spellcheck="true" style="min-height:130px; max-height:380px;"></div>
+                </div>
               </div>
-              <div id="expDescPreviewWrap" style="display:none;">
-                <div id="expDescPreview" class="word-doc-page" style="min-height:130px; padding:14px 18px; max-width:none;"></div>
+              <div id="expDescPreviewWrap" class="word-inline-shell" style="display:none;">
+                <div class="word-inline-canvas">
+                  <div id="expDescPreview" class="word-doc-page" style="min-height:130px; max-height:380px;"></div>
+                </div>
               </div>
             </div>
 
@@ -331,6 +335,11 @@
           <h2>
             <span>AIM &amp; Content</span>
             <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <div class="segmented">
+                <button type="button" id="aimTabEdit" class="active">Editor</button>
+                <button type="button" id="aimTabPrev">Preview</button>
+                <button type="button" id="aimTabOrig">Original Content</button>
+              </div>
               <span id="aimMetaBadge" class="badge badge-blue">Original formatting preserved</span>
               <span id="aimWordCount" class="hint" style="margin:0;">0 words</span>
               <input type="file" id="extractFileInput" accept=".docx,.pdf,.png,.jpg,.jpeg,.webp,.bmp,.txt" style="display:none;" />
@@ -339,12 +348,24 @@
             </div>
           </h2>
 
-          <p class="hint" style="margin:0 0 10px;">
-            Your original AIM structure (introductory paragraph, numbered requirements, and nested bullets) is preserved as entered. Click <strong>Customize AIM</strong> for rich formatting, structure conversion, list styles, and live preview.
-          </p>
+          <div id="aimTabEditPane" class="word-inline-shell">
+            <div class="word-toolbar" id="aimInlineToolbar"></div>
+            <div class="word-inline-canvas">
+              <div id="aimInlineEditor" class="word-doc-page" contenteditable="true" spellcheck="true" style="min-height:360px;"></div>
+            </div>
+          </div>
 
-          <textarea id="aimInput" rows="10" spellcheck="true"
-            placeholder="Enter or paste your AIM / question here. Nested bullets (  - ...) and numbered items (1. ...) are preserved exactly as entered."></textarea>
+          <div id="aimTabPrevPane" class="word-inline-shell" style="display:none;">
+            <div class="word-inline-canvas">
+              <div id="aimInlinePreview" class="word-doc-page" style="min-height:360px;"></div>
+            </div>
+          </div>
+
+          <div id="aimTabOrigPane" style="display:none;">
+            <p class="hint" style="margin:0 0 8px;">Plain-text / original AIM content. Edits here sync when you switch back to the formatted Editor.</p>
+            <textarea id="aimInput" rows="12" spellcheck="true"
+              placeholder="Enter or paste your AIM / question here. Nested bullets (  - ...) and numbered items (1. ...) are preserved exactly as entered."></textarea>
+          </div>
 
           <div id="customSectionsContainer" style="display:none; margin-top:16px;"></div>
 
@@ -381,11 +402,17 @@
           </div>
           <div id="progDocPane" style="display:none;">
             <p class="hint" style="margin:0 0 8px;">Optional explanatory notes, headings, or lists to appear above the source code:</p>
-            <div class="word-toolbar" id="progNotesToolbar" style="border:1px solid var(--border); border-radius:6px 6px 0 0;"></div>
-            <div id="progNotesEditor" class="word-doc-page" contenteditable="true" spellcheck="true" style="min-height:160px; padding:16px 20px; border-radius:0 0 6px 6px; max-width:none;"></div>
+            <div class="word-inline-shell">
+              <div class="word-toolbar" id="progNotesToolbar"></div>
+              <div class="word-inline-canvas">
+                <div id="progNotesEditor" class="word-doc-page" contenteditable="true" spellcheck="true" style="min-height:280px;"></div>
+              </div>
+            </div>
           </div>
-          <div id="progPreviewPane" style="display:none;">
-            <div id="progNotesPreview" class="word-doc-page" style="min-height:160px; padding:16px 20px; max-width:none;"></div>
+          <div id="progPreviewPane" class="word-inline-shell" style="display:none;">
+            <div class="word-inline-canvas">
+              <div id="progNotesPreview" class="word-doc-page" style="min-height:280px;"></div>
+            </div>
           </div>
           <div style="display:flex; justify-content:flex-end; margin-top:10px;">
             <button type="button" class="btn btn-primary btn-sm" onclick="saveCurrentProgramNow()">Save Source Code</button>
@@ -413,12 +440,19 @@
             </div>
           </h2>
           <div id="outDocEditPane">
-            <p class="hint" style="margin:0 0 8px;">Type or paste text outputs, headings, and lists—or leave blank if using only screenshots below.</p>
-            <div class="word-toolbar" id="outDocToolbar" style="border:1px solid var(--border); border-radius:6px 6px 0 0;"></div>
-            <div id="outDocEditor" class="word-doc-page" contenteditable="true" spellcheck="true" style="min-height:160px; padding:18px 22px; border-radius:0 0 6px 6px; max-width:none;"></div>
+            <p class="hint" style="margin:0 0 8px;">Type output text, paste screenshots directly with <strong>Ctrl+V</strong>, or click <strong>Insert in Doc</strong> on any screenshot below to mix text &amp; images.</p>
+            <div class="word-inline-shell">
+              <div class="word-toolbar" id="outDocToolbar"></div>
+              <div class="word-inline-img-bar" id="outImgBar"></div>
+              <div class="word-inline-canvas">
+                <div id="outDocEditor" class="word-doc-page" contenteditable="true" spellcheck="true" style="min-height:280px;"></div>
+              </div>
+            </div>
           </div>
-          <div id="outDocPreviewPane" style="display:none;">
-            <div id="outDocPreview" class="word-doc-page" style="min-height:160px; padding:18px 22px; max-width:none;"></div>
+          <div id="outDocPreviewPane" class="word-inline-shell" style="display:none;">
+            <div class="word-inline-canvas">
+              <div id="outDocPreview" class="word-doc-page" style="min-height:280px;"></div>
+            </div>
           </div>
         </div>
 
@@ -760,7 +794,9 @@
       setTimeout(() => t.remove(), 4500);
     }
 
+    window._hasUnsavedProgramChanges = false;
     function setSaveStatus(state) {
+      window._hasUnsavedProgramChanges = (state === "unsaved");
       const pill = document.getElementById("saveStatusPill");
       pill.className = "save-pill " + state;
       pill.textContent = state === "saving" ? "Saving..." : (state === "unsaved" ? "Unsaved changes" : "All changes saved");
@@ -831,6 +867,23 @@
     document.getElementById("btnToggleRightPanel").onclick = () => document.getElementById("editorThreePanel").classList.toggle("right-collapsed");
 
     /* ---------------- AIM META & WORD COUNT ---------------- */
+    function syncInlineAimFromState() {
+      const ed = document.getElementById("aimInlineEditor");
+      const prev = document.getElementById("aimInlinePreview");
+      const plain = document.getElementById("aimInput").value || "";
+      const html = (window.currentAimHtml && window.currentAimHtml.trim())
+        ? window.currentAimHtml
+        : (window.WordEditor ? window.WordEditor.plainTextToWordHtml(plain) : "");
+      if (ed && ed.innerHTML !== html && document.activeElement !== ed) {
+        ed.innerHTML = html || "<p><br></p>";
+      }
+      if (prev) {
+        const cleanPrev = window.WordEditor?.stripEmptyListItems ? window.WordEditor.stripEmptyListItems(html) : html;
+        prev.innerHTML = cleanPrev || "<p><em>No AIM entered yet.</em></p>";
+      }
+    }
+    window.syncInlineAimFromState = syncInlineAimFromState;
+
     function updateAimMetaBadge() {
       const txt = document.getElementById("aimInput").value || "";
       const words = txt.trim() ? txt.trim().split(/\s+/).length : 0;
@@ -838,9 +891,13 @@
       const badge = document.getElementById("aimMetaBadge");
       const hasCustom = window.currentAimStyle && (window.currentAimStyle.list_number_style || window.currentAimStyle.structure !== "preserve");
       badge.textContent = hasCustom ? "Custom AIM formatting active" : "Original formatting preserved";
+      syncInlineAimFromState();
     }
     window.updateAimMetaBadge = updateAimMetaBadge;
     document.getElementById("aimInput").addEventListener("input", () => {
+      if (window.WordEditor) {
+        window.currentAimHtml = window.WordEditor.plainTextToWordHtml(document.getElementById("aimInput").value || "");
+      }
       updateAimMetaBadge();
       setSaveStatus("unsaved");
     });
@@ -951,10 +1008,20 @@
         card.appendChild(pos);
 
         const actions = document.createElement("div");
-        actions.style.cssText = "display:flex; gap:6px; justify-content:space-between;";
+        actions.style.cssText = "display:flex; gap:6px; justify-content:space-between; flex-wrap:wrap;";
+        const ins = document.createElement("button");
+        ins.type = "button"; ins.className = "btn btn-sm"; ins.textContent = "Insert in Doc";
+        ins.onclick = () => {
+          const outEd = document.getElementById("outDocEditor");
+          if (window.WordEditor && outEd) {
+            window.WordEditor.insertImageIntoEditor(outEd, out.path, out.caption || "", () => setSaveStatus("unsaved"));
+            showStatus("Inserted screenshot into Output Document.", "success");
+          }
+        };
         const rm = document.createElement("button");
         rm.type = "button"; rm.className = "btn btn-sm btn-danger"; rm.textContent = "Remove";
         rm.onclick = () => { outputs.splice(idx, 1); renderOutputs(); };
+        actions.appendChild(ins);
         actions.appendChild(rm);
         card.appendChild(actions);
         container.appendChild(card);
@@ -1093,6 +1160,12 @@
     }
 
     function collectCurrentExperimentPayload() {
+      const aimInlineEd = document.getElementById("aimInlineEditor");
+      const aimOrigPane = document.getElementById("aimTabOrigPane");
+      if (aimInlineEd && (!aimOrigPane || aimOrigPane.style.display === "none")) {
+        const inlineHtml = (aimInlineEd.innerHTML || "").replace(/^(<p><br><\/p>|<br>)+$/i, "");
+        if (inlineHtml) window.currentAimHtml = inlineHtml;
+      }
       const cleanCodeBlocks = codeBlocks.map((b) => ({ filename: b.filename || "", code: normalizeSourceCode(b.code || "") }));
       return {
         cycle: parseInt(document.getElementById("cycleInput").value, 10) || 1,
@@ -1124,18 +1197,29 @@
 
     async function saveCurrentProgramNow() {
       setSaveStatus("saving");
-      const res = await fetch("/api/experiments", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ edit_index: editIndex, experiment: collectCurrentExperimentPayload() }),
-      });
-      const data = await res.json();
-      if (!res.ok) { setSaveStatus("unsaved"); return showStatus(data.error || "Failed to save", "error"); }
-      experiments = data.experiments;
-      if (editIndex === null) editIndex = experiments.length - 1;
-      setSaveStatus("saved");
-      showStatus("Program saved!", "success");
-      renderDashboardAndLists();
+      try {
+        const res = await fetch("/api/experiments", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ edit_index: editIndex, experiment: collectCurrentExperimentPayload() }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setSaveStatus("unsaved");
+          showStatus(data.error || "Failed to save", "error");
+          return false;
+        }
+        experiments = data.experiments;
+        if (editIndex === null) editIndex = experiments.length - 1;
+        setSaveStatus("saved");
+        showStatus("Program saved!", "success");
+        renderDashboardAndLists();
+        return true;
+      } catch (err) {
+        setSaveStatus("unsaved");
+        showStatus("Save failed: " + err.message, "error");
+        return false;
+      }
     }
     window.saveCurrentProgramNow = saveCurrentProgramNow;
 
@@ -1262,6 +1346,10 @@
       const btn = document.getElementById("btnGenerate");
       const errPanel = document.getElementById("pdfErrorPanel");
       errPanel.style.display = "none";
+      if (window._hasUnsavedProgramChanges) {
+        const savedOk = await saveCurrentProgramNow();
+        if (!savedOk) return;
+      }
       btn.disabled = true; btn.textContent = "Compiling...";
       showStatus("Compiling LaTeX PDF...", "info");
       try {
@@ -1361,7 +1449,9 @@
       e.target.value = "";
     };
     document.getElementById("btnExtractInsertText").onclick = () => {
-      document.getElementById("aimInput").value = document.getElementById("extractPreviewText").value;
+      const txt = document.getElementById("extractPreviewText").value;
+      document.getElementById("aimInput").value = txt;
+      if (window.WordEditor) window.currentAimHtml = window.WordEditor.plainTextToWordHtml(txt);
       document.getElementById("extractModal").style.display = "none";
       updateAimMetaBadge();
     };
@@ -1379,7 +1469,9 @@
             (b.subquestions || []).forEach((s) => lines.push(`  - ${s}`));
           }
         });
-        document.getElementById("aimInput").value = lines.join("\n");
+        const txt = lines.join("\n");
+        document.getElementById("aimInput").value = txt;
+        if (window.WordEditor) window.currentAimHtml = window.WordEditor.plainTextToWordHtml(txt);
         updateAimMetaBadge();
       }
       document.getElementById("aiModal").style.display = "none";
@@ -1415,6 +1507,19 @@
     window.addEventListener("DOMContentLoaded", () => {
       if (window.lucide) lucide.createIcons();
       if (window.WordEditor) {
+        const aimEd = document.getElementById("aimInlineEditor");
+        const aimTb = document.getElementById("aimInlineToolbar");
+        if (aimEd && aimTb) {
+          const onAimEdit = () => {
+            window.currentAimHtml = aimEd.innerHTML;
+            document.getElementById("aimInput").value = (aimEd.innerText || "").trim();
+            updateAimMetaBadge();
+            setSaveStatus("unsaved");
+          };
+          window.WordEditor.mountMiniToolbar(aimTb, aimEd, onAimEdit);
+          window.WordEditor.attachWordBehavior(aimEd, onAimEdit);
+          syncInlineAimFromState();
+        }
         const edDesc = document.getElementById("expDescEditor");
         const edDescTb = document.getElementById("expDescToolbar");
         if (edDesc && edDescTb) {
@@ -1429,10 +1534,30 @@
         }
         const outEd = document.getElementById("outDocEditor");
         const outTb = document.getElementById("outDocToolbar");
+        const outImgBar = document.getElementById("outImgBar");
         if (outEd && outTb) {
           window.WordEditor.mountMiniToolbar(outTb, outEd, () => setSaveStatus("unsaved"));
           window.WordEditor.attachWordBehavior(outEd, () => setSaveStatus("unsaved"));
+          window.WordEditor.attachImageSupport(outEd, outImgBar, () => setSaveStatus("unsaved"));
         }
+      }
+      // AIM Step 5 Editor | Preview | Original Content tab toggles
+      const aEditBtn = document.getElementById("aimTabEdit");
+      const aPrevBtn = document.getElementById("aimTabPrev");
+      const aOrigBtn = document.getElementById("aimTabOrig");
+      if (aEditBtn && aPrevBtn && aOrigBtn) {
+        const setAimTab = (tab) => {
+          [aEditBtn, aPrevBtn, aOrigBtn].forEach((b) => b.classList.remove("active"));
+          document.getElementById("aimTabEditPane").style.display = tab === "edit" ? "block" : "none";
+          document.getElementById("aimTabPrevPane").style.display = tab === "prev" ? "block" : "none";
+          document.getElementById("aimTabOrigPane").style.display = tab === "orig" ? "block" : "none";
+          if (tab === "edit") { aEditBtn.classList.add("active"); syncInlineAimFromState(); }
+          if (tab === "prev") { aPrevBtn.classList.add("active"); syncInlineAimFromState(); }
+          if (tab === "orig") aOrigBtn.classList.add("active");
+        };
+        aEditBtn.onclick = () => setAimTab("edit");
+        aPrevBtn.onclick = () => setAimTab("prev");
+        aOrigBtn.onclick = () => setAimTab("orig");
       }
       // Edit / Preview tab toggles for Experiment Description, Program Notes, and Output Document
       const expEditBtn = document.getElementById("expDescTabEdit");
