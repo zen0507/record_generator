@@ -66,10 +66,6 @@
           <button type="button" data-theme-val="dark" title="Dark Mode" style="flex:1; padding:4px 6px;">☾ Dark</button>
           <button type="button" data-theme-val="system" title="System Default" style="flex:1; padding:4px 6px;">⚙ Sys</button>
         </div>
-        <button type="button" class="btn btn-sm" id="btnLoadSample" title="Load sample practical record">
-          <i data-lucide="sparkles" style="width:14px;height:14px;"></i>
-          <span class="sb-label">Load Sample</span>
-        </button>
       </div>
     </aside>
 
@@ -1608,11 +1604,6 @@
       const res = await fetch(`/api/experiments/${editIndex}/duplicate`, { method: "POST" });
       const data = await res.json();
       if (res.ok) { experiments = data.experiments; showStatus("Program duplicated!", "success"); renderDashboardAndLists(); }
-    };
-    document.getElementById("btnLoadSample").onclick = async () => {
-      const res = await fetch("/api/load-sample", { method: "POST" });
-      const data = await res.json();
-      if (res.ok) { experiments = data.experiments; resetForm(); showStatus("Sample record loaded.", "success"); }
     };
 
     document.querySelectorAll(".cat-tab").forEach((btn) => {
