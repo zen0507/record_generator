@@ -61,11 +61,11 @@
 
       <div class="sb-footer">
         <label class="sb-footer-text" style="margin:0; font-size:0.74rem;">Appearance</label>
-        <select id="themeSelect" title="Theme mode">
-          <option value="system">System Default</option>
-          <option value="light">Light Mode</option>
-          <option value="dark">Dark Mode</option>
-        </select>
+        <div class="segmented sb-theme-seg" id="themeSegmented" style="width:100%; justify-content:space-between;">
+          <button type="button" data-theme-val="light" title="Light Mode" style="flex:1; padding:4px 6px;">☀ Light</button>
+          <button type="button" data-theme-val="dark" title="Dark Mode" style="flex:1; padding:4px 6px;">☾ Dark</button>
+          <button type="button" data-theme-val="system" title="System Default" style="flex:1; padding:4px 6px;">⚙ Sys</button>
+        </div>
         <button type="button" class="btn btn-sm" id="btnLoadSample" title="Load sample practical record">
           <i data-lucide="sparkles" style="width:14px;height:14px;"></i>
           <span class="sb-label">Load Sample</span>
@@ -88,52 +88,60 @@
             <button type="button" id="btnModeBeginner" class="active">Beginner</button>
             <button type="button" id="btnModeAdvanced">Advanced</button>
           </div>
-          <button class="btn btn-primary btn-sm" id="btnSaveActiveProgram" type="button" title="Ctrl+S">
+          <button class="btn btn-primary btn-sm" id="btnSaveActiveProgram" type="button" title="Save current program (Ctrl+S)" style="display:none;">
             <i data-lucide="save" style="width:15px;height:15px;"></i> Save Program
           </button>
-          <button class="btn btn-success btn-sm" id="btnGenerate" type="button" title="Ctrl+Enter">
+          <button class="btn btn-success btn-sm" id="btnGenerate" type="button" title="Compile PDF (Ctrl+Enter)" style="display:none;">
             <i data-lucide="file-check" style="width:15px;height:15px;"></i> Generate PDF
           </button>
+          <a class="btn btn-sm btn-outline" id="btnOpenPdf" href="/api/download-pdf" target="_blank" style="display:none;">
+            <i data-lucide="download" style="width:15px;height:15px;"></i> Download
+          </a>
           <button type="button" class="btn btn-icon btn-sm btn-ghost" id="btnShortcuts" title="Keyboard shortcuts">
             <i data-lucide="help-circle" style="width:16px;height:16px;"></i>
           </button>
-          <a class="btn btn-sm" id="btnOpenPdf" href="/api/download-pdf" target="_blank" style="display:none;">
-            <i data-lucide="download" style="width:15px;height:15px;"></i> Download
-          </a>
         </div>
       </header>
 
-      <!-- STEP 1: CREATE DOCUMENT (DASHBOARD) -->
+      <!-- STEP 1: DOCUMENT DETAILS (DASHBOARD) -->
       <section id="step-1" class="view-pane active">
         <div class="card" style="margin-bottom:18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
           <div>
-            <h2 style="margin:0 0 4px; font-size:1.15rem;">Welcome to Practical Record Studio</h2>
-            <p class="hint" style="margin:0;">Create, organize, customize, and compile your practical record PDF step by step.</p>
+            <h2 style="margin:0 0 4px; font-size:1.15rem;">Create Document</h2>
+            <p class="hint" style="margin:0;">Create and organize your practical record before adding programs and customizing its layout.</p>
           </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-primary" id="btnDashNewProgram">+ Create New Program</button>
-            <button type="button" class="btn" id="btnDashOpenStudio">Design Presets</button>
-          </div>
+          <button type="button" class="btn btn-primary" id="btnDashNewProgram">
+            <i data-lucide="plus" style="width:16px;height:16px;"></i> Create New Document
+          </button>
         </div>
 
         <div class="dash-grid">
           <div class="card">
             <h2>
-              <span>Recent Programs &amp; Unfinished Drafts</span>
-              <button type="button" class="btn btn-sm" id="btnRestoreDraftDash">Restore Draft</button>
+              <span>Continue Working</span>
+              <button type="button" class="btn btn-sm btn-ghost" id="btnRestoreDraftDash">Restore Draft</button>
             </h2>
             <div id="dashRecentList"></div>
           </div>
-          <div class="card">
-            <h2><span>Saved Templates &amp; Recently Generated PDF</span></h2>
-            <div style="display:flex; flex-direction:column; gap:10px;">
-              <div id="dashPresetsSummary" class="sub-card" style="margin:0;">
+
+          <div style="display:flex; flex-direction:column; gap:16px;">
+            <div class="card">
+              <h2>
+                <span>Templates</span>
+                <button type="button" class="btn btn-sm btn-outline" id="btnDashOpenStudio">Manage Templates</button>
+              </h2>
+              <div id="dashPresetsSummary">
                 <div class="hint">Loading templates...</div>
               </div>
-              <div id="dashPdfMeta" class="sub-card" style="margin:0;">
-                <div class="hint">No PDF generated yet.</div>
+            </div>
+
+            <div class="card" id="dashPdfCard" style="display:none;">
+              <h2><span>Recently Generated PDF</span></h2>
+              <div id="dashPdfMeta" style="margin-bottom:10px;"></div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-sm btn-outline" id="btnDashOpenPreview">Open Preview</button>
+                <a class="btn btn-sm btn-primary" id="btnDashDownloadPdf" href="/api/download-pdf" target="_blank">Download PDF</a>
               </div>
-              <button type="button" class="btn" id="btnDashOpenPreview">Open Live PDF Preview</button>
             </div>
           </div>
         </div>
@@ -583,8 +591,8 @@
       <!-- Shared Bottom Step Navigation -->
       <div style="padding:0 20px 24px; max-width:1440px; width:100%; margin:0 auto;">
         <div class="step-footer-bar">
-          <button type="button" class="btn" id="btnStepPrev">← Previous Step</button>
-          <button type="button" class="btn" id="btnStepSaveDraft">Save Draft</button>
+          <button type="button" class="btn btn-outline" id="btnStepPrev" style="visibility:hidden;">← Previous Step</button>
+          <button type="button" class="btn btn-ghost" id="btnStepSaveDraft" style="display:none;">Save Draft</button>
           <button type="button" class="btn btn-primary" id="btnStepNext">Next Step →</button>
         </div>
       </div>
@@ -776,6 +784,58 @@
     </div>
   </div>
 
+  <!-- Create New Document Modal -->
+  <div id="newDocModal" class="modal-backdrop">
+    <div class="modal-card" style="max-width:480px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <h3 style="margin:0;">Create New Document</h3>
+        <button type="button" class="btn btn-icon btn-sm btn-ghost" id="btnCloseNewDoc" title="Close">✕</button>
+      </div>
+      <p class="hint" style="margin:0 0 14px;">Enter the first experiment or document details to get started.</p>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div>
+          <label for="newDocTitle">Document / Experiment Title</label>
+          <input type="text" id="newDocTitle" placeholder="e.g., Static Webpage for College" />
+        </div>
+        <div class="grid-2">
+          <div>
+            <label for="newDocCycle">Cycle</label>
+            <input type="number" id="newDocCycle" min="1" value="1" />
+          </div>
+          <div>
+            <label for="newDocExp">Program / Exp No.</label>
+            <input type="number" id="newDocExp" min="1" value="1" />
+          </div>
+        </div>
+        <details>
+          <summary style="cursor:pointer; font-size:0.82rem; font-weight:600; color:var(--text-secondary);">Advanced Options</summary>
+          <div style="margin-top:8px; display:flex; flex-direction:column; gap:8px;">
+            <div>
+              <label for="newDocDate">Date (Optional)</label>
+              <input type="text" id="newDocDate" placeholder="DD/MM/YYYY" />
+            </div>
+          </div>
+        </details>
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:16px;">
+        <button type="button" class="btn btn-ghost" id="btnNewDocCancel">Cancel</button>
+        <button type="button" class="btn btn-primary" id="btnNewDocCreate">Create Document</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div id="confirmModal" class="modal-backdrop">
+    <div class="modal-card" style="max-width:420px;">
+      <h3 style="margin:0 0 6px;" id="confirmModalTitle">Confirm Deletion</h3>
+      <p class="hint" style="margin:0 0 14px;" id="confirmModalMsg">Are you sure you want to delete this item? This action cannot be undone.</p>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button type="button" class="btn btn-ghost" id="btnConfirmCancel">Cancel</button>
+        <button type="button" class="btn btn-danger" id="btnConfirmOk">Delete</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Unsaved Changes Confirmation Modal -->
   <div id="unsavedModal" class="modal-backdrop">
     <div class="modal-card" style="max-width:440px;">
@@ -841,14 +901,18 @@
     }
 
     /* ---------------- THEME & BEGINNER/ADVANCED MODE ---------------- */
-    const themeSel = document.getElementById("themeSelect");
-    const savedTheme = localStorage.getItem("record_theme") || "system";
-    themeSel.value = savedTheme;
-    document.documentElement.setAttribute("data-theme", savedTheme);
-    themeSel.onchange = (e) => {
-      document.documentElement.setAttribute("data-theme", e.target.value);
-      localStorage.setItem("record_theme", e.target.value);
-    };
+    function applyThemeMode(mode) {
+      const m = ["light", "dark", "system"].includes(mode) ? mode : "system";
+      document.documentElement.setAttribute("data-theme", m);
+      localStorage.setItem("record_theme", m);
+      document.querySelectorAll("#themeSegmented [data-theme-val]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.themeVal === m);
+      });
+    }
+    applyThemeMode(localStorage.getItem("record_theme") || "system");
+    document.querySelectorAll("#themeSegmented [data-theme-val]").forEach((b) => {
+      b.onclick = () => applyThemeMode(b.dataset.themeVal);
+    });
 
     function setAppMode(mode) {
       document.body.classList.toggle("beginner-mode", mode === "beginner");
@@ -875,8 +939,24 @@
       const pct = Math.round((currentStep / 11) * 100);
       document.getElementById("sbProgressPct").textContent = pct + "%";
       document.getElementById("sbProgressFill").style.width = pct + "%";
-      document.getElementById("btnStepPrev").disabled = currentStep === 1;
-      document.getElementById("btnStepNext").disabled = currentStep === 11;
+      const prevBtn = document.getElementById("btnStepPrev");
+      const draftBtn = document.getElementById("btnStepSaveDraft");
+      const nextBtn = document.getElementById("btnStepNext");
+      prevBtn.style.visibility = currentStep === 1 ? "hidden" : "visible";
+      draftBtn.style.display = (currentStep >= 4 && currentStep <= 7) ? "inline-flex" : "none";
+      if (currentStep === 11) {
+        nextBtn.textContent = "Compile & Generate PDF";
+        nextBtn.onclick = generatePdfNow;
+      } else {
+        nextBtn.textContent = "Next Step →";
+        nextBtn.onclick = () => goToStep(currentStep + 1);
+      }
+
+      // Context-aware topbar buttons
+      document.getElementById("btnSaveActiveProgram").style.display = currentStep === 4 ? "inline-flex" : "none";
+      document.getElementById("btnGenerate").style.display = (currentStep === 10 || currentStep === 11) ? "inline-flex" : "none";
+      document.getElementById("btnOpenPdf").style.display = (window._pdfExists && (currentStep === 10 || currentStep === 11)) ? "inline-flex" : "none";
+
       document.getElementById("appSidebar").classList.remove("mobile-open");
 
       if (currentStep === 6) setTimeout(() => cmInstances.forEach((cm) => cm.refresh()), 50);
@@ -1090,17 +1170,44 @@
         lbl.textContent = cur ? `Cycle ${cur.cycle} • Exp ${cur.experiment}: ${cur.title}` : (document.getElementById("titleInput").value || "New Program");
       });
 
-      // Dashboard recent
+      // Dashboard recent (Continue Working)
       const dashList = document.getElementById("dashRecentList");
       dashList.innerHTML = experiments.length
         ? experiments.slice(0, 6).map((exp, idx) => `
-            <div class="exp-item" data-dash-idx="${idx}">
-              <div class="exp-item-title">Cycle ${exp.cycle} • Exp ${exp.experiment}: ${exp.title}</div>
-              <div class="exp-item-meta"><span>${exp.date || "No date"}</span><span>${(exp.outputs || []).length} img(s)</span></div>
+            <div class="exp-item" style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+              <div data-dash-idx="${idx}" style="flex:1; min-width:0; cursor:pointer;">
+                <div class="exp-item-title">Cycle ${exp.cycle} • Exp ${exp.experiment}: ${exp.title}</div>
+                <div class="exp-item-meta"><span>${exp.date || "No date"}</span><span>${(exp.outputs || []).length} img(s)</span></div>
+              </div>
+              <div style="display:flex; gap:4px; flex-shrink:0;">
+                <button type="button" class="btn btn-sm btn-outline" data-dash-edit="${idx}">Continue</button>
+                <button type="button" class="btn btn-sm btn-ghost" data-dash-dup="${idx}" title="Duplicate">Copy</button>
+                <button type="button" class="btn btn-sm btn-ghost" data-dash-del="${idx}" title="Delete" style="color:var(--danger);">✕</button>
+              </div>
             </div>`).join("")
-        : `<div class="hint">No programs yet. Click <strong>+ Create New Program</strong> or <strong>Load Sample</strong>.</div>`;
-      dashList.querySelectorAll("[data-dash-idx]").forEach((el) => {
-        el.onclick = () => { loadIntoForm(+el.dataset.dashIdx); goToStep(4); };
+        : `<div style="padding:18px; text-align:center;">
+            <p class="hint" style="margin:0 0 10px;">No saved programs yet. Start by creating your first document.</p>
+            <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('btnDashNewProgram').click()">+ Create Document</button>
+          </div>`;
+      dashList.querySelectorAll("[data-dash-idx], [data-dash-edit]").forEach((el) => {
+        el.onclick = () => { loadIntoForm(+(el.dataset.dashIdx ?? el.dataset.dashEdit)); goToStep(4); };
+      });
+      dashList.querySelectorAll("[data-dash-dup]").forEach((el) => {
+        el.onclick = async () => {
+          const res = await fetch(`/api/experiments/${+el.dataset.dashDup}/duplicate`, { method: "POST" });
+          const data = await res.json();
+          if (res.ok) { experiments = data.experiments; showStatus("Program duplicated!", "success"); renderDashboardAndLists(); }
+        };
+      });
+      dashList.querySelectorAll("[data-dash-del]").forEach((el) => {
+        el.onclick = () => {
+          const delIdx = +el.dataset.dashDel;
+          showConfirmModal("Delete Program", "Are you sure you want to delete this program from your practical record?", async () => {
+            const res = await fetch(`/api/experiments/${delIdx}`, { method: "DELETE" });
+            const data = await res.json();
+            if (res.ok) { experiments = data.experiments; resetForm(); showStatus("Program deleted.", "info"); }
+          });
+        };
       });
 
       // Cycles overview (Step 3)
@@ -1325,14 +1432,20 @@
       const res = await fetch("/api/pdf-info");
       const info = await res.json();
       const dashMeta = document.getElementById("dashPdfMeta");
+      const dashCard = document.getElementById("dashPdfCard");
+      window._pdfExists = !!info.exists;
       if (!info.exists) {
+        if (dashCard) dashCard.style.display = "none";
+        document.getElementById("btnOpenPdf").style.display = "none";
+        document.getElementById("btnFinalDownload").style.display = "none";
         document.getElementById("pdfEmptyMsg").style.display = "block";
         document.getElementById("pdfPageImg").style.display = "none";
         document.getElementById("pdfThumbsList").innerHTML = `<div class="hint">No PDF generated yet.</div>`;
         return;
       }
-      dashMeta.innerHTML = `<strong>Latest PDF Ready</strong><div class="hint">${info.page_count} pages • ${info.size_kb} KB • ${info.modified_at}</div>`;
-      document.getElementById("btnOpenPdf").style.display = "inline-flex";
+      if (dashCard) dashCard.style.display = "block";
+      dashMeta.innerHTML = `<strong>practical_record.pdf</strong><div class="hint">${info.page_count} pages • ${info.size_kb} KB • ${info.modified_at}</div>`;
+      document.getElementById("btnOpenPdf").style.display = (currentStep === 10 || currentStep === 11) ? "inline-flex" : "none";
       document.getElementById("btnFinalDownload").style.display = "inline-flex";
 
       const warnBar = document.getElementById("pdfWarningsBar");
@@ -1435,7 +1548,29 @@
     document.getElementById("btnRegeneratePdf").onclick = () => { clearTimeout(regenDebounce); regenDebounce = setTimeout(generatePdfNow, 150); };
     document.getElementById("btnSaveActiveProgram").onclick = saveCurrentProgramNow;
     document.getElementById("btnSaveProgramInline").onclick = saveCurrentProgramNow;
-    document.getElementById("btnDashNewProgram").onclick = () => { resetForm(); goToStep(4); };
+    document.getElementById("btnDashNewProgram").onclick = () => {
+      const maxCycle = experiments.length ? Math.max(...experiments.map((e) => e.cycle)) : 1;
+      const maxExp = experiments.length ? Math.max(...experiments.map((e) => e.experiment)) + 1 : 1;
+      document.getElementById("newDocTitle").value = "";
+      document.getElementById("newDocCycle").value = maxCycle;
+      document.getElementById("newDocExp").value = maxExp;
+      document.getElementById("newDocDate").value = "";
+      document.getElementById("newDocModal").style.display = "flex";
+      setTimeout(() => document.getElementById("newDocTitle").focus(), 40);
+    };
+    document.getElementById("btnCloseNewDoc").onclick = () => { document.getElementById("newDocModal").style.display = "none"; };
+    document.getElementById("btnNewDocCancel").onclick = () => { document.getElementById("newDocModal").style.display = "none"; };
+    document.getElementById("btnNewDocCreate").onclick = () => {
+      const title = (document.getElementById("newDocTitle").value || "").trim() || "Untitled Program";
+      resetForm();
+      document.getElementById("titleInput").value = title;
+      document.getElementById("cycleInput").value = parseInt(document.getElementById("newDocCycle").value, 10) || 1;
+      document.getElementById("expNumInput").value = parseInt(document.getElementById("newDocExp").value, 10) || 1;
+      document.getElementById("dateInput").value = document.getElementById("newDocDate").value || "";
+      document.getElementById("newDocModal").style.display = "none";
+      setSaveStatus("unsaved");
+      goToStep(4, true);
+    };
     document.getElementById("btnDashOpenStudio").onclick = () => goToStep(8);
     document.getElementById("btnDashOpenPreview").onclick = () => goToStep(10);
     document.getElementById("btnNewExp").onclick = resetForm;
@@ -1563,14 +1698,32 @@
       document.getElementById("unsavedModal").style.display = "none";
       if (target) goToStep(target, true);
     };
-    ["unsavedModal", "shortcutsModal", "extractModal", "aiModal"].forEach((id) => {
+    let _confirmAction = null;
+    function showConfirmModal(title, msg, onConfirm) {
+      document.getElementById("confirmModalTitle").textContent = title || "Confirm Action";
+      document.getElementById("confirmModalMsg").textContent = msg || "Are you sure?";
+      _confirmAction = onConfirm;
+      document.getElementById("confirmModal").style.display = "flex";
+    }
+    document.getElementById("btnConfirmCancel").onclick = () => {
+      _confirmAction = null;
+      document.getElementById("confirmModal").style.display = "none";
+    };
+    document.getElementById("btnConfirmOk").onclick = async () => {
+      const fn = _confirmAction;
+      _confirmAction = null;
+      document.getElementById("confirmModal").style.display = "none";
+      if (fn) await fn();
+    };
+
+    ["confirmModal", "newDocModal", "unsavedModal", "shortcutsModal", "extractModal", "aiModal"].forEach((id) => {
       const el = document.getElementById(id);
       if (el) el.addEventListener("click", (e) => { if (e.target === el) el.style.display = "none"; });
     });
 
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
-        ["unsavedModal", "shortcutsModal", "extractModal", "aiModal"].forEach((id) => {
+        ["confirmModal", "newDocModal", "unsavedModal", "shortcutsModal", "extractModal", "aiModal"].forEach((id) => {
           const el = document.getElementById(id);
           if (el && el.style.display === "flex") el.style.display = "none";
         });
@@ -1584,6 +1737,7 @@
     });
 
     refreshExperiments();
+    refreshPdfPreview();
     window.addEventListener("DOMContentLoaded", () => {
       if (window.lucide) lucide.createIcons();
       if (window.WordEditor) {
